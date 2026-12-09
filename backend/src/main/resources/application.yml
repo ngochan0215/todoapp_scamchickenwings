@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: todoapp-server
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/todoapp}
+    username: ${DB_USER:todoapp}
+    password: ${DB_PASSWORD:todoapp}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # schema chỉ do Flyway tạo (db/migration), Hibernate chỉ kiểm tra
+  flyway:
+    enabled: true
+
+app:
+  jwt:
+    access-token-ttl: 15m      # mục A2
+    refresh-token-ttl: 30d
+  soft-delete-retention: 90d   # mục A5: dọn bản ghi xóa mềm sau 90 ngày
