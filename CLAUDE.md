@@ -4,6 +4,8 @@ Todo + habit tracker. `android/` is phase 1 (local-first, no server). `backend/`
 
 Design doc (DB schema + architecture, Vietnamese): https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit (tab "Kiến trúc" for architecture). Read it before adding tables or packages.
 
+Progress: `docs/PLAN.md`. Check it before starting a feature, and tick items in the same change that finishes them.
+
 ## Build
 
 Both projects need JDK 17. On this machine: `export JAVA_HOME="/c/Program Files/Java/jdk-17"`.
