@@ -6,7 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-/** darkTheme sẽ lấy từ theme_mode trong DataStore (F02, F03); tạm thời theo hệ thống. */
+/** darkTheme will come from theme_mode in DataStore (F02, F03); for now it follows the system. */
 @Composable
 fun TodoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

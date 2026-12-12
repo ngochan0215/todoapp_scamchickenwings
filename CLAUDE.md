@@ -26,6 +26,7 @@ Run the relevant build after every change; don't report work as done without it 
 - Business rules live in Repositories (cancel alarm before delete, write `habit_schedules` in the same transaction, validate `log_date`).
 - `domain/stats` (ScheduleResolver, StreakCalculator, WeeklyStats) is pure Kotlin with no Android imports, unit-tested in `app/src/test`.
 - Room schema changes: bump the DB version and add a Migration; exported schemas go in `app/schemas/` and are committed.
+- Room has no CHECK support, so the doc's CHECK constraints are BEFORE INSERT/UPDATE triggers in `data/local/CheckConstraints.kt`. A migration that recreates a table must re-run `CheckConstraints.statementsFor(table)`; a new CHECK goes in its `rules` map.
 - No use-case layer until an action needs several Repositories.
 
 ## Versions — don't upgrade blindly
@@ -41,5 +42,33 @@ Run the relevant build after every change; don't report work as done without it 
 
 ## Conventions
 
-- Code comments are in Vietnamese; keep that style.
+- Code comments are in English; keep that style.
 - `local.properties`, `build/`, `.gradle/`, `.idea/`, `.kotlin/` are machine-specific and git-ignored.
+
+MUST = always. SHOULD = unless you state why not. MAY = optional.
+
+## Commits
+
+- MUST NOT commit on your own. When the work is finished and checked, leave it uncommitted, report it
+  and wait until the user allows the commit. Permission covers that work only, not later changes.
+- MUST end the report of finished work that changed tracked files with a suggested commit message,
+  in a code block, ready to copy. It follows the message rule below.
+
+Once the user allows a commit:
+
+- MUST make one commit per user request, even when it touches the backend, the app, tests and docs.
+  A follow-up request gets its own commit.
+- MUST write the message as one short line with a conventional prefix, roughly under 60 characters,
+  with no body and no ";". Example: `fix: clipped language label in profile`.
+- MUST NOT push, amend or force-push unless the user confirms it at that moment. Pushing a `v*` tag
+  also builds the release images.
+- Other agents may be working here. MUST commit by path (`git commit -m "..." -- <files>`), never
+  `git add -A` or a bare `git commit`, then check `git show --stat HEAD`. Leave others' changes alone.
+- MUST NOT add AI attribution to commits or pull requests: no `Co-Authored-By: Claude`, no
+  "Generated with Claude Code".
+
+## Before calling a code change finished
+
+- MUST follow the `check-before-commit` skill. It includes the full backend suite, however small
+  the change, and the app's typecheck, lint and tests.
+- MUST report the real pass and fail counts, and name any check you skipped.

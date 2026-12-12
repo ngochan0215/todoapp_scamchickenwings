@@ -15,7 +15,7 @@ fun AppNavHost() {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = DashboardRoute) {
         composable<DashboardRoute> {
-            // Thay bằng DashboardScreen() khi làm package ui/dashboard
+            // Replace with DashboardScreen() when building the ui/dashboard package
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Dashboard") }
         }
     }

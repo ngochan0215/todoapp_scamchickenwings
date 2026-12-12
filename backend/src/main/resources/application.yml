@@ -8,12 +8,12 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate   # schema chỉ do Flyway tạo (db/migration), Hibernate chỉ kiểm tra
+      ddl-auto: validate   # only Flyway creates the schema (db/migration), Hibernate just validates it
   flyway:
     enabled: true
 
 app:
   jwt:
-    access-token-ttl: 15m      # mục A2
+    access-token-ttl: 15m      # section A2
     refresh-token-ttl: 30d
-  soft-delete-retention: 90d   # mục A5: dọn bản ghi xóa mềm sau 90 ngày
+  soft-delete-retention: 90d   # section A5: purge soft-deleted records after 90 days

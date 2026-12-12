@@ -2,7 +2,7 @@ package com.scamchickenwings.todoapp.ui.navigation
 
 import kotlinx.serialization.Serializable
 
-// Route kiểu an toàn (type-safe) của Navigation Compose. Thêm route khi làm từng màn hình S01–S…
+// Type-safe Navigation Compose routes. Add routes as each screen S01–S… is built
 @Serializable object DashboardRoute
 @Serializable object HabitListRoute
 @Serializable data class HabitDetailRoute(val habitId: Long)

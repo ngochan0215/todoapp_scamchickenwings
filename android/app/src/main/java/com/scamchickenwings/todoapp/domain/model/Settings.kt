@@ -1,0 +1,21 @@
+package com.scamchickenwings.todoapp.domain.model
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** User settings stored in DataStore (section 5). Defaults match the table in the design doc. */
+data class Settings(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val notificationsEnabled: Boolean = true,
+    val defaultRemindTime: LocalTime? = null,
+    val weekStartDay: DayOfWeek = DayOfWeek.MONDAY,
+    val demoDataLoaded: Boolean = false,
+    val lastReconcileDate: LocalDate? = null,
+    val lastExportAt: Long? = null,
+    val lastExportFormat: ExportFormat? = null,
+)
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class ExportFormat { JSON, CSV }

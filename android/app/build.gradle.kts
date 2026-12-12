@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId = "com.scamchickenwings.todoapp"
-        minSdk = 26 // java.time dùng trực tiếp, không cần desugaring
+        minSdk = 26 // java.time is used directly, no desugaring needed
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
@@ -41,12 +41,12 @@ kotlin {
 }
 
 room {
-    // exportSchema: mỗi version của CSDL sinh một file JSON trong app/schemas để viết và test Migration
+    // exportSchema: each database version generates a JSON file in app/schemas for writing and testing Migrations
     schemaDirectory("$projectDir/schemas")
 }
 
-// Hilt 2.61 chỉ đọc được metadata Kotlin tới 2.4; ép bản kotlin-metadata-jvm mới cho trình xử lý annotation.
-// Bỏ khi Hilt ra bản hỗ trợ Kotlin 2.5.
+// Hilt 2.61 can only read Kotlin metadata up to 2.4; force the newer kotlin-metadata-jvm for the annotation processor.
+// Remove once a Hilt release supports Kotlin 2.5.
 configurations.configureEach {
     resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:${libs.versions.kotlin.get()}")
 }

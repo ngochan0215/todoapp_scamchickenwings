@@ -1,4 +1,4 @@
-# PostgreSQL cho chạy server ở máy dev: docker compose up -d
+# PostgreSQL for running the server on a dev machine: docker compose up -d
 services:
   postgres:
     image: postgres:17

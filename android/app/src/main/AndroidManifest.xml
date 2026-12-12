@@ -21,7 +21,7 @@
             </intent-filter>
         </activity>
 
-        <!-- WorkManager được khởi tạo bởi TodoApplication (HiltWorkerFactory), tắt initializer mặc định -->
+        <!-- WorkManager is initialized by TodoApplication (HiltWorkerFactory), so the default initializer is disabled -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
@@ -34,7 +34,7 @@
                 tools:node="remove" />
         </provider>
 
-        <!-- Các receiver của lời nhắc (AlarmReceiver, BootReceiver, TimeChangeReceiver,
-             NotificationActionReceiver, ExactAlarmPermissionReceiver) khai báo ở đây khi viết package reminder/ -->
+        <!-- Declare the reminder receivers (AlarmReceiver, BootReceiver, TimeChangeReceiver,
+             NotificationActionReceiver, ExactAlarmPermissionReceiver) here when writing the reminder/ package -->
     </application>
 </manifest>

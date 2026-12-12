@@ -1,0 +1,88 @@
+package com.scamchickenwings.todoapp.data.prefs
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.scamchickenwings.todoapp.core.time.DateTimeText
+import com.scamchickenwings.todoapp.domain.model.ExportFormat
+import com.scamchickenwings.todoapp.domain.model.Settings
+import com.scamchickenwings.todoapp.domain.model.ThemeMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Reads and writes the settings keys in section 5. Corrupt or missing values fall back to defaults instead of crashing the app. */
+@Singleton
+class SettingsDataStore @Inject constructor(
+    private val dataStore: DataStore<Preferences>,
+) {
+    val settings: Flow<Settings> = dataStore.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { it.toSettings() }
+
+    suspend fun setThemeMode(mode: ThemeMode) = set { it[THEME_MODE] = mode.name }
+
+    suspend fun setNotificationsEnabled(enabled: Boolean) = set { it[NOTIFICATIONS_ENABLED] = enabled }
+
+    suspend fun setDefaultRemindTime(time: LocalTime?) = set {
+        if (time == null) it.remove(DEFAULT_REMIND_TIME) else it[DEFAULT_REMIND_TIME] = DateTimeText.formatTime(time)
+    }
+
+    suspend fun setWeekStartDay(day: DayOfWeek) = set { it[WEEK_START_DAY] = day.value }
+
+    suspend fun setDemoDataLoaded(loaded: Boolean) = set { it[DEMO_DATA_LOADED] = loaded }
+
+    suspend fun setLastReconcileDate(date: LocalDate) = set { it[LAST_RECONCILE_DATE] = DateTimeText.formatDate(date) }
+
+    suspend fun setLastExport(atMillis: Long, format: ExportFormat) = set {
+        it[LAST_EXPORT_AT] = atMillis
+        it[LAST_EXPORT_FORMAT] = format.name
+    }
+
+    /** Delete all data (P10): clears every key, including demo_data_loaded. */
+    suspend fun clear() = set { it.clear() }
+
+    private suspend fun set(block: (MutablePreferences) -> Unit) {
+        dataStore.edit(block)
+    }
+
+    private fun Preferences.toSettings(): Settings {
+        val defaults = Settings()
+        return Settings(
+            themeMode = this[THEME_MODE].toEnumOrNull<ThemeMode>() ?: defaults.themeMode,
+            notificationsEnabled = this[NOTIFICATIONS_ENABLED] ?: defaults.notificationsEnabled,
+            defaultRemindTime = this[DEFAULT_REMIND_TIME]?.let { runCatching { DateTimeText.parseTime(it) }.getOrNull() },
+            weekStartDay = this[WEEK_START_DAY]?.takeIf { it in 1..7 }?.let(DayOfWeek::of) ?: defaults.weekStartDay,
+            demoDataLoaded = this[DEMO_DATA_LOADED] ?: defaults.demoDataLoaded,
+            lastReconcileDate = this[LAST_RECONCILE_DATE]?.let { runCatching { DateTimeText.parseDate(it) }.getOrNull() },
+            lastExportAt = this[LAST_EXPORT_AT],
+            lastExportFormat = this[LAST_EXPORT_FORMAT].toEnumOrNull<ExportFormat>(),
+        )
+    }
+
+    private inline fun <reified T : Enum<T>> String?.toEnumOrNull(): T? =
+        this?.let { name -> enumValues<T>().firstOrNull { it.name == name } }
+
+    private companion object {
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val DEFAULT_REMIND_TIME = stringPreferencesKey("default_remind_time")
+        val WEEK_START_DAY = intPreferencesKey("week_start_day")
+        val DEMO_DATA_LOADED = booleanPreferencesKey("demo_data_loaded")
+        val LAST_RECONCILE_DATE = stringPreferencesKey("last_reconcile_date")
+        val LAST_EXPORT_AT = longPreferencesKey("last_export_at")
+        val LAST_EXPORT_FORMAT = stringPreferencesKey("last_export_format")
+    }
+}
