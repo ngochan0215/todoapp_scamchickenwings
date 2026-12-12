@@ -11,12 +11,12 @@ import java.time.DayOfWeek.TUESDAY
 import java.time.DayOfWeek.WEDNESDAY
 
 class DaysMaskTest {
-    @Test fun `thứ Hai là bit 0, Chủ nhật là bit 6`() {
+    @Test fun `Monday is bit 0, Sunday is bit 6`() {
         assertEquals(1, DaysMask.bitOf(MONDAY))
         assertEquals(64, DaysMask.bitOf(SUNDAY))
     }
 
-    @Test fun `Thứ Hai, Tư, Sáu không gồm Thứ Ba`() {
+    @Test fun `Monday, Wednesday, Friday does not include Tuesday`() {
         val mask = DaysMask.of(listOf(MONDAY, WEDNESDAY, FRIDAY))
         assertEquals(0b0010101, mask)
         assertTrue(DaysMask.contains(mask, WEDNESDAY))
@@ -24,7 +24,7 @@ class DaysMaskTest {
         assertEquals(setOf(MONDAY, WEDNESDAY, FRIDAY), DaysMask.toDays(mask))
     }
 
-    @Test fun `hằng ngày bằng 127, mask 0 và 128 không hợp lệ`() {
+    @Test fun `every day is 127, masks 0 and 128 are invalid`() {
         assertEquals(DaysMask.EVERY_DAY, DaysMask.of(java.time.DayOfWeek.entries))
         assertFalse(DaysMask.isValid(0))
         assertFalse(DaysMask.isValid(128))
