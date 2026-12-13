@@ -1,8 +1,9 @@
-# Design system — "The Day Page"
+# Design system — "Calendar sticker book"
 
-Phase 4. The Figma file is the source of truth:
+v2 (Dec 2026), replacing v1 "The Day Page". The Figma file is the source of truth:
 https://www.figma.com/design/usbuKYOIalGInGnye3AzYh — page 02 Foundations (tokens), 03 Components.
-Everything below exists in Figma as variables, styles and components with the same names.
+Everything below exists in Figma as variables, styles and components with the same names. Variable
+names from v1 were kept where the role is unchanged, so bindings carried over; values changed.
 
 ## 1. Colour
 
@@ -10,18 +11,18 @@ Everything below exists in Figma as variables, styles and components with the sa
 
 | Group | Steps |
 |---|---|
-| paper | 0 #FFFFFF · 100 #EDF1F4 · 200 #E1E8ED · 300 #D3DDE4 |
-| graphite | 300 #AAB8C5 · 400 #93A0AB · 500 #7A8A99 · 550 #74838F · 600 #5E6D7B · 700 #4A5968 |
-| ink | 50 #EEF3F6 · 600 #2D3A48 · 700 #222D39 · 800 #18212B · 850 #15202E · 900 #10171F · 950 #0B1117 |
-| blue | 100 #DDE6FB · 300 #9DB8FF · 600 #2450C7 · 900 #23376B |
-| green | 100 #D3EEE0 · 300 #79D2A5 · 600 #17724C · 900 #15452F |
-| red | 100 #FBE0DB · 200 #EFB4AB · 300 #FF9E8D · 600 #BF301E · 800 #7A3F38 · 900 #5A231B |
-| amber | 100 #FBE6C2 · 300 #F2BF62 · 700 #8A4B00 · 900 #4D3508 |
-| highlighter | 400 #FFDD43 |
-| habit | rose #B83A6B · orange #B85400 · moss #4F7A28 · teal #0E7C7B · sky #1F6FB2 · indigo #4B57C4 · plum #94408F · slate #566573 |
+| paper | 0 #FFFFFF · 100 #F4F5FB · 200 #E9EBF7 · 300 #D8DCEE |
+| graphite | 300 #A9AFC8 · 400 #9097B2 · 500 #767D99 · 550 #6E7591 · 600 #565D78 · 700 #454B63 |
+| ink | 50 #EEF0FA · 600 #2C2F45 · 700 #22243A · 800 #1A1C2E · 850 #16161D · 900 #111225 · 950 #0B0C18 |
+| blue | 100 #E1E8FF · 300 #9DB4FF · 500 #2D5BFF (brand field) · 600 #2346E0 (text) · 900 #1B2F80 |
+| green | 100 #DDF7C4 · 300 #A6E86B · 600 #2F7A12 · 900 #23401A |
+| red | 100 #FFE3E6 · 200 #FFB8C0 · 300 #FF8E99 · 500 #E0303F (calendar strip) · 600 #C42232 · 800 #7A2B33 · 900 #5A1B22 |
+| amber | 100 #FFF0C2 · 300 #FFCB4D · 700 #8A4B00 · 900 #4D3508 |
+| sticker | lime #C8F03C · pink #FF5C93 · orange #FF8A3D · lime-2 #C8F03C · teal #2EC4B6 · sky #4DA8FF · violet #7B6CFF · orchid #C86BFA · pebble #8A93A8 |
 
-Habit colours are the user's choice for a habit's icon tile and calendar; white icons on them pass
-4.5:1. They never carry state.
+Sticker colours are the user's choice for a habit: its icon tile, its done stickers, its week marks
+and calendar days. Icons and text on them are always ink #16161D (≥ 4.6:1 on every one; violet is the
+lowest). They never carry state on their own: a done sticker also has a tick.
 
 ### 1.2 Semantic tokens (collection `Color`, modes Light / Dark)
 
@@ -29,43 +30,57 @@ Components use only these.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| bg/page | #EDF1F4 | #10171F | The desk behind everything |
-| bg/surface | #FFFFFF | #18212B | Sheets: rows, cards, bars |
-| bg/elevated | #FFFFFF | #222D39 | Menus, dialogs, sheets |
-| bg/sunken | #E1E8ED | #0B1117 | Segments, empty progress cells, tracks |
-| bg/inverse | #15202E | #EEF3F6 | Snackbar, scrim (40 %) |
-| text/primary | #15202E | #EEF3F6 | Titles, body |
-| text/secondary | #4A5968 | #AAB8C5 | Supporting text |
-| text/disabled | #93A0AB | #5E6D7B | Disabled labels (exempt from contrast) |
-| text/inverse | #FFFFFF | #10171F | On bg/inverse and action/primary |
-| border/rule | #D3DDE4 | #2D3A48 | Dividers, card outlines |
-| border/control | #74838F | #7A8A99 | Checkbox, field and chip outlines (≥3:1) |
-| border/margin | #EFB4AB | #7A3F38 | The red margin rule beside todo rows (decorative) |
-| action/primary | #15202E | #EEF3F6 | Primary button, selected chip |
-| highlight/fill | #FFDD43 | #FFDD43 | Today marker, highlighted text background |
-| highlight/on | #15202E | #15202E | Text on the highlighter |
-| schedule/fg · /container | #2450C7 · #DDE6FB | #9DB8FF · #23376B | Dates, reminders, info |
-| done/fg · /container | #17724C · #D3EEE0 | #79D2A5 · #15452F | Done, check-in, success |
-| overdue/fg · /container | #BF301E · #FBE0DB | #FF9E8D · #5A231B | Overdue, errors, delete |
-| attention/fg · /container | #8A4B00 · #FBE6C2 | #F2BF62 · #4D3508 | High priority, streaks, warnings |
+| brand/field | #2D5BFF | #2346E0 | Today header, nav and sidebar active marker |
+| brand/on-field | #FFFFFF | #FFFFFF | Text and icons on the brand field |
+| brand/calendar-strip | #E0303F | #C42232 | Month strip of the date sticker only |
+| sticker/done | #FF5C93 | #FF5C93 | Default done-sticker fill (screens override with the habit's colour) |
+| sticker/edge | #FFFFFF | #EEF0FA | Die-cut edge; body of the date sticker and today's week frame |
+| sticker/on | #16161D | #16161D | Ticks and text on stickers |
+| sticker/slot | #767D99 | #767D99 | Dashed outline of an empty slot (due habit, scheduled day) |
+| sticker/ink-blue | #2D5BFF | #2346E0 | Date numeral and today label on light sticker paper |
+| fab/fill · fab/on | #16161D · #C8F03C | #C8F03C · #16161D | Add button |
+| bg/page | #F4F5FB | #111225 | Paper behind everything |
+| bg/surface | #FFFFFF | #1A1C2E | Cards: rows, sheets, bars |
+| bg/elevated | #FFFFFF | #22243A | Menus, dialogs, sheets |
+| bg/sunken | #E9EBF7 | #0B0C18 | Segments, tracks, "not today" slots |
+| bg/inverse | #16161D | #EEF0FA | Snackbar, scrim (40 %) |
+| text/primary | #16161D | #EEF0FA | Titles, body |
+| text/secondary | #454B63 | #A9AFC8 | Supporting text |
+| text/disabled | #9097B2 | #565D78 | Disabled labels (exempt from contrast) |
+| text/inverse | #FFFFFF | #111225 | On bg/inverse and action/primary |
+| border/rule | #D8DCEE | #2C2F45 | Dividers |
+| border/control | #6E7591 | #767D99 | Checkbox, field and chip outlines (≥ 3:1) |
+| border/margin | #FFB8C0 | #7A2B33 | Unused in v2 (the margin line is hidden); kept so old bindings resolve |
+| action/primary | #16161D | #EEF0FA | Primary button, selected chip |
+| highlight/fill · highlight/on | #C8F03C · #16161D | same | Lime fill under ink text (rare) |
+| schedule/fg · /container | #2346E0 · #E1E8FF | #9DB4FF · #1B2F80 | Dates, reminders, info, partial count |
+| done/fg · /container | #2F7A12 · #DDF7C4 | #A6E86B · #23401A | Done todos, report bars, success |
+| overdue/fg · /container | #C42232 · #FFE3E6 | #FF8E99 · #5A1B22 | Overdue, errors, delete |
+| attention/fg · /container | #8A4B00 · #FFF0C2 | #FFCB4D · #4D3508 | High priority, streaks, warnings |
 
 Rules:
-- The highlighter is a **fill only**, always with ink text on top. Never yellow text.
-- Each pen colour means one thing. Blue is never decoration, red is never a brand colour.
-- Every state uses colour plus an icon, word or shape.
-- Contrast (checked with a script): all text pairs ≥ 4.5:1, control borders ≥ 3:1 in both modes.
+- Brand blue is a **field**, not a status colour: the header and the "you are here" marker. Status
+  blue (schedule/fg) is a different, darker token.
+- Calendar red appears only on the date sticker's month strip; everywhere else red means overdue or
+  destructive.
+- Every state uses colour plus an icon, word or shape (tick, dashed outline, skip icon, ×).
+- Contrast (checked with a script, Dec 2026): all text pairs ≥ 4.5:1 and outlines ≥ 3:1, light and
+  dark, after the finish review raised the dark slot outline (was 2.59:1) and darkened the week-frame
+  tint (white labels were 3.95:1). Tightest now: white on the calendar strip 4.5:1 (12 sp ExtraBold),
+  slot outline 4.07:1 light / 4.13:1 dark.
+- Missed days use a grey ×, never red: red is only overdue and destructive.
 
 ## 2. Typography
 
-Fonts: **Bricolage Grotesque** (display) and **Be Vietnam Pro** (everything else). Be Vietnam Pro was
-designed for Vietnamese diacritics; line heights leave room for stacked marks (ể, ỗ).
+Fonts: **Baloo 2** (display) and **Be Vietnam Pro** (everything else). Both ship a Vietnamese subset;
+line heights leave room for stacked marks (ể, ỗ).
 
 | Style | Font | Size / line | Tracking | Use |
 |---|---|---|---|---|
-| Display/Day | Bricolage Grotesque Bold | 40/44 | −1 | Date block on Today |
-| Display/Stat | Bricolage Grotesque Bold | 32/36 | −0.5 | Big numbers in Report and detail |
-| Heading/Screen | Bricolage Grotesque Bold | 28/34 | −0.5 | Screen titles |
-| Heading/Section | Be Vietnam Pro SemiBold | 18/26 | 0 | Section headers |
+| Display/Day | Baloo 2 ExtraBold | 44/48 | −1 % | Large dates |
+| Display/Stat | Baloo 2 ExtraBold | 34/38 | −1 % | Big numbers in Report and detail |
+| Heading/Screen | Baloo 2 ExtraBold | 30/36 | −0.5 % | Screen titles, Today headline |
+| Heading/Section | Be Vietnam Pro Bold | 18/26 | 0 | Section headers |
 | Body/Large | Be Vietnam Pro Medium | 16/24 | 0 | Row titles |
 | Body/Large done | as Body/Large + strikethrough | 16/24 | 0 | Completed todo titles |
 | Body/Default | Be Vietnam Pro Regular | 16/24 | 0 | Body, field values |
@@ -74,16 +89,19 @@ designed for Vietnamese diacritics; line heights leave room for stacked marks (�
 | Label/Default | Be Vietnam Pro SemiBold | 14/20 | 0 | Chips, field labels, tags |
 | Label/Small | Be Vietnam Pro Medium | 12/16 | 0 | Captions, legends (minimum size) |
 
-Sizes are in sp and must scale with the system font size; layouts were checked to wrap, not clip.
+The date sticker numeral is Baloo 2 ExtraBold 60/60 inside the component. Sizes are in sp and must
+scale with the system font size; layouts were checked to wrap, not clip.
 
 ## 3. Spacing, radius, elevation
 
-- Spacing (collection `Spacing`): 4, 8, 12, 16, 20, 24, 32, 40, 48. Screen margin 16; between rows
+- Spacing (collection `Spacing`): 4, 8, 12, 16, 20, 24, 32, 40, 48. Screen margin 16; between cards
   8; between sections 24.
-- Radius (collection `Radius`): cell 4 (day cells, checkbox), control 8 (buttons, fields, chips),
-  page 12 (cards, rows), sheet 20 (bottom sheet top corners, dialogs). Habit stamp is a circle.
-- Elevation (effect styles): Elevation/Raised (cards on hover/drag), Elevation/Sheet (bottom sheets,
-  menus), Elevation/Dialog. In dark mode elevation is mostly shown by bg/elevated, not shadow.
+- Radius (collection `Radius`): cell 7 (checkbox), control 14 (buttons, fields, chips), page 20
+  (cards, rows), sheet 28 (sheets, dialogs, header bottom corners 30). Stickers 16 (habit), 10 (day
+  cell), 7 (week mark).
+- Elevation (effect styles): Elevation/Raised, Elevation/Sheet, Elevation/Dialog. Stickers carry
+  their own small drop shadow (0, 2–5, blur 3–10, ink-navy 20–28 %). In dark mode elevation is mostly
+  bg/elevated, not shadow.
 
 ## 4. Layout and breakpoints
 
@@ -102,12 +120,12 @@ client exists yet.
 | Token | Duration | Use |
 |---|---|---|
 | motion/quick | 100 ms | Press, hover, toggle states |
-| motion/stamp | 200 ms | Habit stamp lands (scale 1.15 → 1, rotate to 5°) |
+| motion/stamp | 200 ms | Sticker lands: scale 1.15 → 1, rotate to −6°, shadow grows (the one signature moment) |
 | motion/move | 250 ms | Screen transitions, a row moving to Done |
 | motion/exit | 150 ms | Dismissals (exit faster than enter) |
 
 Snackbar stays 4 s, or 10 s when TalkBack is on. Honour "remove animations": state changes instantly,
-no stamp bounce.
+the sticker appears in place.
 
 ## 6. Icons
 
@@ -127,7 +145,10 @@ are not listed).
 | Icon button | State Default / Hover / Pressed / Focus / Disabled |
 | Add button | State Default / Pressed / Focus |
 | Todo checkbox | State Open / Pressed / Focus / Overdue / Done / Disabled |
-| Habit stamp | State Due / Pressed / Focus / Partial / Done / Skipped / Not today |
+| Habit stamp (the sticker) | State Due / Pressed / Focus / Partial / Done / Skipped / Not today |
+| Date sticker | Single component; text properties Day, Month, Weekday. Placed rotated −4° |
+| Week frame | State Stuck / Missed / Today / Future; text properties Label, Count ("3/4"). Sticker = last habit stuck that day |
+| Habit sticker tile | State Done / Due / Partial / Skipped / Loading; text properties Name, Detail. Today's habit row, scrolls sideways |
 | Day cell | State Done / Skipped / Missed / Today / Scheduled / Off / Selected |
 | Week mark | State Done / Skipped / Missed / Today / Scheduled / Off |
 | Progress cell | State Empty / Filled |
@@ -151,7 +172,8 @@ are not listed).
 | Banner | Tone Overdue / Warning / Info |
 | Status bar, Snackbar, Section header, Empty state | Single component with text properties |
 
-Hover states exist only where a pointer is likely (buttons, sidebar); on phones, pressed and focus
+Rows and habit cards are separate rounded cards (no outer section box, no dividers); the v1 margin
+line is hidden in the Todo row component. Hover states exist only where a pointer is likely (buttons, sidebar); on phones, pressed and focus
 states are what matter.
 
 ## 8. UX principles
@@ -164,10 +186,14 @@ states are what matter.
 - **Delete**: from the detail ⋮ menu, always confirmed by a dialog (P01) because deletion cannot be
   undone; the dialog names the item and uses a red Danger button. "Delete all data" (P10) also says
   what is lost and suggests exporting first. Archiving a habit is the reversible alternative.
-- **Status**: todo box on the left (ticked → green, strikethrough, "Done 09:12"); habit stamp on the
-  right (lands rotated, green). Skipped shows a skip icon and grey, not red.
-- **Overdue**: red tag with clock icon "Overdue · Wed 16 Dec"; red checkbox outline; banner on Today
-  "1 todo is overdue · Review". Never red for anything else on the same screen.
+- **Status**: todo box on the left (ticked → green, strikethrough, "Done 09:12"); habit sticker on
+  the right (lands tilted −6° in the habit's colour with a white edge and an ink tick). Due = dashed
+  empty slot. Skipped shows a skip icon and grey, not red.
+- **Overdue**: red tag with clock icon "Overdue · Wed 16 Dec"; red checkbox outline; on Today the
+  Todos section header says "1 overdue · 4 left" (the v1 banner was dropped so two todos fit above
+  the add button; tapping the red todo replaces "Review"). Never red for anything else on a screen.
+- **Add button**: icon-only (content description "Add todo") on Today; extended "+ Todo" elsewhere,
+  collapsing on scroll. Lists end with 88 dp bottom padding so nothing stays under it.
 - **Navigation**: five tabs; detail screens use Back; forms use Close. Back from a form with changes
   confirms.
 - **Filter and sort**: chips (All, Today, Overdue, Done) above the list with counts; sort in a bottom
@@ -196,6 +222,7 @@ states are what matter.
 | overdue/fg, overdue/container | error, errorContainer |
 | bg/inverse | inverseSurface |
 
-Tokens with no M3 slot (done, attention, highlight, margin, habit colours) go in a small
+Tokens with no M3 slot (brand, sticker, fab, done, attention, highlight, sticker colours) go in a small
 `ExtendedColors` object exposed through a `CompositionLocal` in `TodoTheme`. Type styles map to an
-M3 `Typography` plus two display extras.
+M3 `Typography` plus two display extras. The brand field could also feed `primaryContainer`;
+keep it in `ExtendedColors` so `primary` stays the ink action colour.
