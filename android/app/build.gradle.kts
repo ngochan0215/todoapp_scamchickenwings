@@ -31,6 +31,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true // needed by Robolectric
+    }
+
     buildFeatures {
         compose = true
     }
@@ -79,4 +83,5 @@ dependencies {
     ksp(libs.hilt.androidx.compiler)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }
