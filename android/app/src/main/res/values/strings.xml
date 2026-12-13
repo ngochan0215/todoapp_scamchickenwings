@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">TodoApp</string>
+
+    <!-- Bottom navigation (S01); also the placeholder screen titles -->
+    <string name="nav_today">Today</string>
+    <string name="nav_habits">Habits</string>
+    <string name="nav_todos">Todos</string>
+    <string name="nav_report">Report</string>
+    <string name="nav_settings">Settings</string>
 </resources>

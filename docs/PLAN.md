@@ -87,8 +87,8 @@ Pure Kotlin; today's date is always a parameter. Best streak, skipped days and t
 
 Build one thin slice first: create a habit (S08), see it in the list (S03), check it in.
 
-- [ ] **F01** Bottom navigation with 5 tabs (S01), hidden on detail and form screens
-- [ ] **F02** Light theme
+- [x] **F01** Bottom navigation with 5 tabs (S01), hidden on detail and form screens
+- [x] **F02** Light theme (dark colours are in too and follow the system; choosing it in Settings is F03)
 - [ ] **F05** Shared empty state (P13). Use it on S02, S03, S04, S05 and S09 as each is built
 - [ ] **F06** Form validation with errors at the field (S08, reused by S11)
 - [ ] **A01** Add a habit: name, description, icon, color, start date chosen by the user (S08, date picker P07, icon and color picker P05)

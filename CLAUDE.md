@@ -31,6 +31,25 @@ Run the relevant build after every change; don't report work as done without it 
 - Room has no CHECK support, so the doc's CHECK constraints are BEFORE INSERT/UPDATE triggers in `data/local/CheckConstraints.kt`. A migration that recreates a table must re-run `CheckConstraints.statementsFor(table)`; a new CHECK goes in its `rules` map.
 - No use-case layer until an action needs several Repositories.
 
+## UI rules
+
+- MUST read the design proposal before any UI work (a screen, component, theme, icon or UI string),
+  so every screen looks and behaves the same:
+  - `DESIGN.md`: tokens and the named rules (what may tilt, where red and blue may appear).
+  - `PRODUCT.md`: users, principles and accessibility targets.
+  - `docs/design/`: `README.md` (screen inventory, notes for developers) and `design-system.md`
+    (§9 maps the tokens to Material 3).
+  - The screen's frames and states in Figma, the source of truth for layout:
+    https://www.figma.com/design/usbuKYOIalGInGnye3AzYh
+- MUST take colours, type, spacing and shapes from the theme (`ui/theme`), never as values typed into
+  a screen. A missing token is added to the theme first, matching `DESIGN.md`.
+- MUST reuse the shared components in `ui/components` (`HabitSticker`, `TodoCheckbox`, ...) instead of
+  restyling a copy inside a screen.
+- MUST build every state the design shows for that screen (empty, error, loading, dark), and put UI
+  text in `strings.xml`.
+- When the design is missing something or conflicts with the plan or the code, MUST NOT invent a new
+  style: follow the closest existing pattern, and name the gap in the report.
+
 ## Versions — don't upgrade blindly
 
 - Only Android SDK 36 is installed. Compose BOM 2026.06.01, core-ktx 1.18.0, lifecycle 2.10.0, navigation 2.9.8 and androidx.hilt 1.3.0 are the newest that compile against SDK 36. Newer ones need compileSdk 37+; install that platform first, then raise them in `gradle/libs.versions.toml`.
