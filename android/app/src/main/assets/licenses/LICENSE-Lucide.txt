@@ -1,4 +1,4 @@
-The navigation icons in res/drawable (ic_nav_*.xml) are paths from Lucide 0.469.0.
+The icons in res/drawable (ic_*.xml) are paths from Lucide 0.469.0.
 
 ISC License
 

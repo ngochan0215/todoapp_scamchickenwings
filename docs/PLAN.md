@@ -89,16 +89,16 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 
 - [x] **F01** Bottom navigation with 5 tabs (S01), hidden on detail and form screens
 - [x] **F02** Light theme (dark colours are in too and follow the system; choosing it in Settings is F03)
-- [ ] **F05** Shared empty state (P13). Use it on S02, S03, S04, S05 and S09 as each is built
-- [ ] **F06** Form validation with errors at the field (S08, reused by S11)
-- [ ] **A01** Add a habit: name, description, icon, color, start date chosen by the user (S08, date picker P07, icon and color picker P05)
-- [ ] **A06** Repeat daily or on chosen weekdays; at least one day is required
-- [ ] **A04** Edit a habit (S08). Warn when today is checked in but no longer scheduled; block moving `start_date` later when there are earlier logs
-- [ ] **A02** Habit list (S03)
+- [x] **F05** Shared empty state (P13). Use it on S02, S03, S04, S05 and S09 as each is built (`ui/components/EmptyState.kt`; on S03 so far)
+- [x] **F06** Form validation with errors at the field (S08, reused by S11)
+- [x] **A01** Add a habit: name, description, icon, color, start date chosen by the user (S08, date picker P07, icon and color picker P05)
+- [x] **A06** Repeat daily or on chosen weekdays; at least one day is required
+- [x] **A04** Edit a habit (S08). Warn when today is checked in but no longer scheduled; block moving `start_date` later when there are earlier logs
+- [x] **A02** Habit list (S03). Until S07 exists, tapping a card opens the edit form
 - [ ] **A03** Habit detail (S07)
 - [ ] **A05** Delete a habit after confirmation (P01)
-- [ ] **A07** Check in today's habit (S03, S07)
-- [ ] **A08** Undo a check-in: Snackbar (P11), or tap the button again
+- [x] **A07** Check in today's habit (S03, S07). Done on S03; S07 reuses `HabitStamp`
+- [x] **A08** Undo a check-in: Snackbar (P11), or tap the button again
 - [ ] **C02** Dashboard: habits due today (S02)
 - [ ] **C04** Dashboard: habit progress bar for the day
 - [ ] **F07** Data is still there after closing and reopening the app (L07): check on a device

@@ -1,0 +1,65 @@
+package com.scamchickenwings.todoapp.ui.habit.edit
+
+import com.scamchickenwings.todoapp.core.util.DaysMask
+import com.scamchickenwings.todoapp.domain.model.Habit
+import com.scamchickenwings.todoapp.domain.model.HabitDraft
+import com.scamchickenwings.todoapp.domain.model.HabitError
+import com.scamchickenwings.todoapp.ui.components.HabitIcon
+import com.scamchickenwings.todoapp.ui.theme.StickerColor
+import java.time.DayOfWeek
+import java.time.LocalDate
+
+/**
+ * What the S08 form holds. [chosenDays] is kept while "Every day" is selected, so switching back to
+ * "Chosen days" shows the days picked before.
+ */
+data class HabitForm(
+    val name: String = "",
+    val description: String = "",
+    val icon: HabitIcon = HabitIcon.Default,
+    val color: StickerColor = StickerColor.Pink,
+    val everyDay: Boolean = true,
+    val chosenDays: Int = 0,
+    val startDate: LocalDate,
+) {
+    val daysMask: Int get() = if (everyDay) DaysMask.EVERY_DAY else chosenDays
+
+    fun toggleDay(day: DayOfWeek): HabitForm = copy(chosenDays = chosenDays xor DaysMask.bitOf(day))
+
+    fun toDraft() = HabitDraft(
+        name = name,
+        description = description,
+        icon = icon.key,
+        color = color.hex,
+        daysMask = daysMask,
+        startDate = startDate,
+    )
+
+    companion object {
+        fun from(habit: Habit) = HabitForm(
+            name = habit.name,
+            description = habit.description.orEmpty(),
+            icon = HabitIcon.fromKey(habit.icon),
+            color = StickerColor.fromHex(habit.color),
+            everyDay = habit.daysMask == DaysMask.EVERY_DAY,
+            chosenDays = if (habit.daysMask == DaysMask.EVERY_DAY) 0 else habit.daysMask,
+            startDate = habit.startDate,
+        )
+    }
+}
+
+/** Which field shows each error. The banner counts fields, not rules. */
+enum class FormField { Name, Description, Days, StartDate }
+
+val HabitError.field: FormField?
+    get() = when (this) {
+        HabitError.NAME_EMPTY, HabitError.NAME_TOO_LONG -> FormField.Name
+        HabitError.DESCRIPTION_TOO_LONG -> FormField.Description
+        HabitError.NO_DAYS_SELECTED -> FormField.Days
+        HabitError.START_DATE_IN_PAST, HabitError.START_DATE_AFTER_CHECK_IN -> FormField.StartDate
+        else -> null
+    }
+
+/** The one error to show at each field (the first rule broken). */
+fun Set<HabitError>.byField(): Map<FormField, HabitError> =
+    mapNotNull { error -> error.field?.let { it to error } }.distinctBy { it.first }.toMap()

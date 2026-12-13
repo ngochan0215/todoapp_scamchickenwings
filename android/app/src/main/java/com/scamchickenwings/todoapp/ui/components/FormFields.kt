@@ -1,0 +1,310 @@
+package com.scamchickenwings.todoapp.ui.components
+
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.ui.theme.Motion
+import com.scamchickenwings.todoapp.ui.theme.Spacing
+import com.scamchickenwings.todoapp.ui.theme.TodoTheme
+
+/**
+ * Text field (Figma "Text field"): the label always shows above the box. Under it, the error in red
+ * with an icon when there is one, otherwise the character counter.
+ */
+@Composable
+fun TodoTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    maxLength: Int,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    error: String? = null,
+    singleLine: Boolean = true,
+) {
+    Column(modifier.fillMaxWidth()) {
+        Text(label, style = TodoTheme.type.labelDefault, color = MaterialTheme.colorScheme.onBackground)
+        Spacer(Modifier.height(Spacing.x8))
+        OutlinedTextField(
+            value = value,
+            // Stops at the limit: the counter shows why nothing more goes in.
+            onValueChange = { onValueChange(it.take(maxLength)) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .semantics {
+                    contentDescription = label
+                    if (error != null) error(error)
+                },
+            textStyle = TodoTheme.type.bodyDefault,
+            placeholder = placeholder?.let { { Text(it, style = TodoTheme.type.bodyDefault) } },
+            isError = error != null,
+            singleLine = singleLine,
+            maxLines = if (singleLine) 1 else 4,
+            shape = TodoTheme.shapes.control,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                errorContainerColor = MaterialTheme.colorScheme.surface,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        )
+        Spacer(Modifier.height(Spacing.x4))
+        if (error != null) {
+            FieldError(error)
+        } else {
+            Text(
+                stringResource(R.string.counter, value.length, maxLength),
+                style = TodoTheme.type.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** An error under a field: red, with an icon, in plain words. Read out when it appears. */
+@Composable
+fun FieldError(message: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_circle_alert),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(Spacing.x4))
+        Text(message, style = TodoTheme.type.labelSmall, color = MaterialTheme.colorScheme.error)
+    }
+}
+
+/**
+ * Picker field (Figma "Picker field"): a row that opens a sheet or the system date picker. The value
+ * is in the schedule blue, then a chevron. A divider closes the row.
+ */
+@Composable
+fun PickerField(
+    @DrawableRes icon: Int,
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+    error: String? = null,
+) {
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clip(TodoTheme.shapes.control)
+                .clickable(role = Role.Button, onClick = onClick)
+                .clearAndSetSemantics { contentDescription = "$label, $value" + (error?.let { ", $it" } ?: "") }
+                .padding(horizontal = Spacing.x4),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leading != null) {
+                leading()
+            } else {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    tint = TodoTheme.colors.scheduleFg,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Spacer(Modifier.width(Spacing.x12))
+            Text(
+                label,
+                modifier = Modifier.weight(1f),
+                style = TodoTheme.type.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                value,
+                style = TodoTheme.type.labelDefault,
+                color = if (error != null) MaterialTheme.colorScheme.error else TodoTheme.colors.scheduleFg,
+            )
+            Spacer(Modifier.width(Spacing.x8))
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (error != null) {
+            Spacer(Modifier.height(Spacing.x4))
+            FieldError(error)
+        }
+    }
+}
+
+/** Two or three choices in a sunken track (Figma "Segment"). The selected one is ink with a tick. */
+@Composable
+fun SegmentedChoice(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(TodoTheme.shapes.control)
+            .background(TodoTheme.colors.sunken)
+            .padding(Spacing.x4)
+            .selectableGroup(),
+    ) {
+        options.forEachIndexed { index, option ->
+            val selected = index == selectedIndex
+            val fill by animateColorAsState(
+                if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                tween(Motion.QUICK),
+                label = "segment",
+            )
+            val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+            Row(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
+                    .clip(TodoTheme.shapes.control)
+                    .background(fill)
+                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(index) }),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (selected) {
+                    Icon(
+                        painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        tint = content,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(Spacing.x4))
+                }
+                Text(option, style = TodoTheme.type.labelDefault, color = content)
+            }
+        }
+    }
+}
+
+/**
+ * One weekday of "Repeat on" (Figma "Weekday toggle"): ink when on, outlined when off. Seven fit in a
+ * row on a 360 dp screen. [letter] shows; [name] is spoken.
+ */
+@Composable
+fun WeekdayToggle(
+    letter: String,
+    name: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    isError: Boolean = false,
+) {
+    val shape = TodoTheme.shapes.control
+    val fill by animateColorAsState(
+        if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        tween(Motion.QUICK),
+        label = "weekday",
+    )
+    val edge = when {
+        checked -> MaterialTheme.colorScheme.primary
+        isError -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.outline
+    }
+    Box(
+        modifier
+            .size(width = 44.dp, height = 48.dp)
+            .clip(shape)
+            .background(fill)
+            .border(1.dp, edge, shape)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .clearAndSetSemantics { contentDescription = name },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            letter,
+            style = TodoTheme.type.labelDefault,
+            color = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Banner (Figma "Banner"): says what happened at the top of a screen. */
+enum class BannerTone { Overdue, Warning }
+
+@Composable
+fun Banner(text: String, tone: BannerTone, modifier: Modifier = Modifier) {
+    val (container, content) = when (tone) {
+        BannerTone.Overdue -> TodoTheme.colors.overdueContainer to TodoTheme.colors.overdueFg
+        BannerTone.Warning -> TodoTheme.colors.attentionContainer to TodoTheme.colors.attentionFg
+    }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(TodoTheme.shapes.control)
+            .background(container)
+            .padding(horizontal = Spacing.x16, vertical = Spacing.x12)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_circle_alert),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(Modifier.width(Spacing.x12))
+        Text(text, style = TodoTheme.type.labelDefault, color = MaterialTheme.colorScheme.onSurface)
+    }
+}

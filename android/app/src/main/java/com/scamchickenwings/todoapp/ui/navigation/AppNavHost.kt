@@ -23,6 +23,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
+import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
+import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
@@ -55,9 +57,18 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             startDestination = DashboardRoute,
             modifier = Modifier.padding(innerPadding),
         ) {
-            // Placeholders until each screen is built (C02, A02, B02, E01, F10 in docs/PLAN.md).
+            // Placeholders until each screen is built (C02, B02, E01, F10 in docs/PLAN.md).
             composable<DashboardRoute> { TabPlaceholder(TopLevelDestination.Today) }
-            composable<HabitListRoute> { TabPlaceholder(TopLevelDestination.Habits) }
+            composable<HabitListRoute> {
+                HabitListScreenRoute(
+                    onAddHabit = { navController.navigate(HabitEditRoute()) },
+                    // S07 (habit detail) isn't built yet, so a card opens the edit form for now.
+                    onOpenHabit = { id -> navController.navigate(HabitEditRoute(habitId = id)) },
+                )
+            }
+            composable<HabitEditRoute> {
+                HabitEditScreenRoute(onClose = { navController.popBackStack() })
+            }
             composable<TodoListRoute> { TabPlaceholder(TopLevelDestination.Todos) }
             composable<StatsRoute> { TabPlaceholder(TopLevelDestination.Report) }
             composable<SettingsRoute> { TabPlaceholder(TopLevelDestination.Settings) }

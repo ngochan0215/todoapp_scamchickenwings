@@ -44,7 +44,11 @@ constructor(
 
     /** Logs of every habit on [date], to show which ones are checked in. */
     fun observeLogsOn(date: LocalDate): Flow<List<HabitLog>> =
-            logDao.observeBetween(date, date).map { list -> list.map { it.toModel() } }
+            observeLogsBetween(date, date)
+
+    /** Logs of every habit from [from] to [to], both included: the week marks on the habit list. */
+    fun observeLogsBetween(from: LocalDate, to: LocalDate): Flow<List<HabitLog>> =
+            logDao.observeBetween(from, to).map { list -> list.map { it.toModel() } }
 
     /** A01, A06. Returns the new habit's id. */
     suspend fun create(draft: HabitDraft): Long {
