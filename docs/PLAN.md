@@ -94,14 +94,14 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 - [x] **A01** Add a habit: name, description, icon, color, start date chosen by the user (S08, date picker P07, icon and color picker P05)
 - [x] **A06** Repeat daily or on chosen weekdays; at least one day is required
 - [x] **A04** Edit a habit (S08). Warn when today is checked in but no longer scheduled; block moving `start_date` later when there are earlier logs
-- [x] **A02** Habit list (S03). Until S07 exists, tapping a card opens the edit form
-- [ ] **A03** Habit detail (S07)
-- [ ] **A05** Delete a habit after confirmation (P01)
-- [x] **A07** Check in today's habit (S03, S07). Done on S03; S07 reuses `HabitStamp`
+- [x] **A02** Habit list (S03). Tapping a card opens S07
+- [x] **A03** Habit detail (S07). Stats card waits for A09/A10; Archive (A12), Skip (A13) and +1 (A16) are not in it yet
+- [x] **A05** Delete a habit after confirmation (P01). Alarm cancel is still a TODO until D01
+- [x] **A07** Check in today's habit (S03, S07)
 - [x] **A08** Undo a check-in: Snackbar (P11), or tap the button again
 - [ ] **C02** Dashboard: habits due today (S02)
 - [ ] **C04** Dashboard: habit progress bar for the day
-- [ ] **F07** Data is still there after closing and reopening the app (L07): check on a device
+- [x] **F07** Data is still there after closing and reopening the app (L07): checked on the emulator
 
 ## 5. Todo screens and Dashboard todos
 
@@ -157,7 +157,7 @@ Priority 0 is complete here: the app can be demonstrated and handed over.
 Habits and Dashboard
 
 - [ ] **A10** Best streak on S07
-- [ ] **A11** Completion history by day: month calendar with completed, skipped and missed days (S07)
+- [x] **A11** Completion history by day: month calendar with completed, skipped and missed days (S07). Uses the current schedule, not its history
 - [ ] **C01** Today's date and a greeting
 - [ ] **C06** Check in or complete directly on the Dashboard, with undo (P11)
 - [ ] **F11** Refresh "today" at midnight, on resume, and on time or time zone changes (L06)

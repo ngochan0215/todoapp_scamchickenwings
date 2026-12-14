@@ -21,7 +21,7 @@ class HabitWeekTest {
         Habit(1, "Read", null, "book-open", "#FF5C93", mask, start, 1, false)
 
     private fun log(date: LocalDate, status: HabitLogStatus = HabitLogStatus.DONE, habitId: Long = 1) =
-        HabitLog(habitId, date, status, 1, null)
+        HabitLog(habitId, date, status, 1, null, 0)
 
     @Test
     fun `week starts on the chosen day and holds today`() {

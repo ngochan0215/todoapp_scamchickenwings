@@ -1,6 +1,5 @@
 package com.scamchickenwings.todoapp.ui.habit.list
 
-import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -24,13 +22,13 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.getSystemService
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
-import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.ui.components.AddButton
 import com.scamchickenwings.todoapp.ui.components.EmptyState
+import com.scamchickenwings.todoapp.ui.components.snackbarDuration
+import com.scamchickenwings.todoapp.ui.habit.checkInMessage
 import com.scamchickenwings.todoapp.ui.components.HabitCard
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.RootTopBar
@@ -54,9 +52,7 @@ fun HabitListRoute(
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            // 4 s, or 10 s while TalkBack is on so there is time to reach Undo.
-            val talkBack = context.getSystemService<AccessibilityManager>()?.isTouchExplorationEnabled == true
-            val duration = if (talkBack) SnackbarDuration.Long else SnackbarDuration.Short
+            val duration = context.snackbarDuration()
             when (event) {
                 is HabitListEvent.CheckedIn -> {
                     val result = snackbar.showSnackbar(
@@ -69,7 +65,7 @@ fun HabitListRoute(
                 HabitListEvent.Undone ->
                     snackbar.showSnackbar(resources.getString(R.string.habit_check_in_undone), duration = duration)
                 is HabitListEvent.Failed ->
-                    snackbar.showSnackbar(resources.getString(event.error.message), duration = duration)
+                    snackbar.showSnackbar(resources.getString(event.error.checkInMessage), duration = duration)
             }
         }
     }
@@ -157,11 +153,3 @@ fun HabitListScreen(
         }
     }
 }
-
-private val HabitError?.message: Int
-    get() = when (this) {
-        HabitError.NOT_TODAY -> R.string.habit_error_not_today
-        HabitError.NOT_SCHEDULED, HabitError.NOT_STARTED -> R.string.habit_error_not_scheduled
-        HabitError.NOT_FOUND -> R.string.habit_error_not_found
-        else -> R.string.error_generic
-    }

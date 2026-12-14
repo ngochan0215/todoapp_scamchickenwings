@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.Habit
+import com.scamchickenwings.todoapp.domain.model.HabitError
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -31,3 +32,12 @@ fun scheduleText(habit: Habit, today: LocalDate): String {
 /** A date as people read it, in the device's language, e.g. "Dec 14, 2026". */
 fun formatDate(date: LocalDate): String =
     date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+
+/** The message for a failed check-in or undo (S03, S07). */
+val HabitError?.checkInMessage: Int
+    get() = when (this) {
+        HabitError.NOT_TODAY -> R.string.habit_error_not_today
+        HabitError.NOT_SCHEDULED, HabitError.NOT_STARTED -> R.string.habit_error_not_scheduled
+        HabitError.NOT_FOUND -> R.string.habit_error_not_found
+        else -> R.string.error_generic
+    }

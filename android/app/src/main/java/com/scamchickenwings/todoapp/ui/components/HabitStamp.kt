@@ -8,7 +8,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -194,5 +197,42 @@ fun WeekMark(state: WeekMarkState, color: Color, modifier: Modifier = Modifier) 
         WeekMarkState.Off -> Box(box, contentAlignment = Alignment.Center) {
             Text("–", style = TodoTheme.type.bodySmall, color = TodoTheme.colors.textDisabled)
         }
+    }
+}
+
+/**
+ * One day of the month grid on the habit detail (Figma "Day cell"). Done days are stickers in the
+ * habit colour with a tick; skipped is sunken with a skip icon; missed is white with a grey ×; today
+ * is dashed blue; later habit days are dashed grey; days off are the bare number.
+ * [label] is what TalkBack says, e.g. "16 December 2026, done".
+ */
+@Composable
+fun DayCell(day: Int, state: WeekMarkState, color: Color, label: String, modifier: Modifier = Modifier) {
+    val shape = TodoTheme.shapes.dayCell
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val box = modifier.height(44.dp).clearAndSetSemantics { contentDescription = label }
+    val (styled, numeral, mark) = when (state) {
+        WeekMarkState.Done -> Triple(
+            box.shadow(2.dp, shape, ambientColor = TodoTheme.colors.stickerShadow, spotColor = TodoTheme.colors.stickerShadow)
+                .background(TodoTheme.colors.stickerEdge, shape)
+                .padding(2.dp)
+                .clip(shape)
+                .background(color),
+            TodoTheme.colors.stickerOn,
+            R.drawable.ic_check,
+        )
+        WeekMarkState.Skipped -> Triple(box.clip(shape).background(TodoTheme.colors.sunken), muted, R.drawable.ic_skip_forward)
+        WeekMarkState.Missed -> Triple(
+            box.clip(shape).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+            muted,
+            R.drawable.ic_x,
+        )
+        WeekMarkState.Today -> Triple(box.dashedOutline(TodoTheme.colors.scheduleFg, 10.dp), TodoTheme.colors.scheduleFg, null)
+        WeekMarkState.Scheduled -> Triple(box.dashedOutline(TodoTheme.colors.stickerSlot, 10.dp, width = 1.dp), muted, null)
+        WeekMarkState.Off -> Triple(box, TodoTheme.colors.textDisabled, null)
+    }
+    Column(styled, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(day.toString(), style = TodoTheme.type.labelDefault, color = numeral)
+        if (mark != null) Tick(numeral, 14.dp, mark)
     }
 }

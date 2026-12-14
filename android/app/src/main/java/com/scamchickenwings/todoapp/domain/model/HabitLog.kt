@@ -9,6 +9,8 @@ data class HabitLog(
         val status: HabitLogStatus,
         val count: Int,
         val note: String?,
+        /** When it was logged, in epoch ms (S07 shows "Checked in today at 07:40"). */
+        val loggedAt: Long,
 )
 
 enum class HabitLogStatus {

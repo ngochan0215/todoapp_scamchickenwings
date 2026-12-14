@@ -18,11 +18,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -44,6 +42,7 @@ import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitError
+import com.scamchickenwings.todoapp.ui.components.ActionBar
 import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.CloseTopBar
@@ -114,7 +113,7 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
                 onClose = close,
             )
         },
-        bottomBar = { ActionBar(enabled = !state.loading && !state.saving, onSave = actions.save) },
+        bottomBar = { SaveBar(enabled = !state.loading && !state.saving, onSave = actions.save) },
     ) { padding ->
         if (!state.loading) {
             FormBody(
@@ -242,18 +241,8 @@ private fun RepeatOn(mask: Int, error: HabitError?, onToggle: (DayOfWeek) -> Uni
 }
 
 @Composable
-private fun ActionBar(enabled: Boolean, onSave: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            PrimaryButton(
-                text = stringResource(R.string.habit_save),
-                onClick = onSave,
-                enabled = enabled,
-                modifier = Modifier.padding(horizontal = Spacing.screenMargin, vertical = Spacing.x12),
-            )
-        }
-    }
+private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
+    ActionBar { PrimaryButton(text = stringResource(R.string.habit_save), onClick = onSave, enabled = enabled) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

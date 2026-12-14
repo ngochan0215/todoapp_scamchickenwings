@@ -23,6 +23,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
+import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
 import com.scamchickenwings.todoapp.ui.theme.Spacing
@@ -62,8 +63,13 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             composable<HabitListRoute> {
                 HabitListScreenRoute(
                     onAddHabit = { navController.navigate(HabitEditRoute()) },
-                    // S07 (habit detail) isn't built yet, so a card opens the edit form for now.
-                    onOpenHabit = { id -> navController.navigate(HabitEditRoute(habitId = id)) },
+                    onOpenHabit = { id -> navController.navigate(HabitDetailRoute(id)) },
+                )
+            }
+            composable<HabitDetailRoute> {
+                HabitDetailScreenRoute(
+                    onBack = { navController.popBackStack() },
+                    onEdit = { id -> navController.navigate(HabitEditRoute(habitId = id)) },
                 )
             }
             composable<HabitEditRoute> {

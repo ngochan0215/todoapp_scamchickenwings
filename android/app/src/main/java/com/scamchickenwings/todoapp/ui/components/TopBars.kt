@@ -1,6 +1,7 @@
 package com.scamchickenwings.todoapp.ui.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,5 +68,24 @@ fun CloseTopBar(title: String, onClose: () -> Unit, modifier: Modifier = Modifie
             style = TodoTheme.type.headingSection,
             color = MaterialTheme.colorScheme.onBackground,
         )
+    }
+}
+
+/** Top bar "Back", on detail screens: Back (←) on the left, [actions] such as the ⋮ menu on the right. */
+@Composable
+fun BackTopBar(onBack: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Spacing.x4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(
+                painterResource(R.drawable.ic_arrow_left),
+                contentDescription = stringResource(R.string.action_back),
+                tint = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        actions()
     }
 }

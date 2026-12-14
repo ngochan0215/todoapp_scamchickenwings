@@ -14,6 +14,10 @@
     <string name="action_done">Done</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_ok">OK</string>
+    <string name="action_back">Back</string>
+    <string name="action_more">More options</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
     <string name="counter">%1$d/%2$d</string>
     <string name="error_generic">Something went wrong. Try again.</string>
 
@@ -132,4 +136,25 @@
     <string name="icon_clock">Clock</string>
     <string name="icon_house">House</string>
     <string name="icon_chart">Chart</string>
+
+    <!-- S07 Habit detail -->
+    <string name="habit_check_in_today">Check in today</string>
+    <string name="habit_undo_today">Undo today’s check-in</string>
+    <string name="habit_checked_in_at">Checked in today at %1$s</string>
+    <string name="month_previous">Previous month</string>
+    <string name="month_next">Next month</string>
+    <string name="legend_done">Done</string>
+    <string name="legend_skipped">Skipped</string>
+    <string name="legend_missed">Missed</string>
+    <string name="day_done">%1$s, done</string>
+    <string name="day_skipped">%1$s, skipped</string>
+    <string name="day_missed">%1$s, missed</string>
+    <string name="day_today">%1$s, today, not done yet</string>
+    <string name="day_scheduled">%1$s, habit day</string>
+    <string name="day_off">%1$s, not a habit day</string>
+
+    <!-- P01 Delete habit dialog -->
+    <string name="habit_delete_title">Delete this habit?</string>
+    <string name="habit_delete_body">“%1$s”, its check-ins and its reminder will be removed. You can’t undo this.</string>
+    <string name="habit_delete_confirm">Delete habit</string>
 </resources>

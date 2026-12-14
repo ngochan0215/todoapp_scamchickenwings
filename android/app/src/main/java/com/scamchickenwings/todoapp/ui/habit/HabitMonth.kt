@@ -1,0 +1,30 @@
+package com.scamchickenwings.todoapp.ui.habit
+
+import com.scamchickenwings.todoapp.domain.model.Habit
+import com.scamchickenwings.todoapp.domain.model.HabitLog
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
+
+/**
+ * The month view on S07 (A11): one row per week starting on [weekStart], a null for each blank slot
+ * before the 1st and after the last day. Day states are the same as the week marks on S03.
+ */
+fun monthGrid(
+    habit: Habit,
+    logs: List<HabitLog>,
+    month: YearMonth,
+    today: LocalDate,
+    weekStart: DayOfWeek,
+): List<List<WeekDay?>> {
+    val days = weekMarks(habit, logs, List(month.lengthOfMonth()) { month.atDay(it + 1) }, today)
+    val lead = (month.atDay(1).dayOfWeek.value - weekStart.value + 7) % 7
+    val slots: List<WeekDay?> = List(lead) { null } + days
+    return slots.chunked(7).map { week -> week + List(7 - week.size) { null } }
+}
+
+/** The months S07 can page through: from the habit's start month to this month. */
+fun monthRange(habit: Habit, today: LocalDate): ClosedRange<YearMonth> {
+    val current = YearMonth.from(today)
+    return minOf(YearMonth.from(habit.startDate), current)..current
+}

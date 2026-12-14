@@ -24,4 +24,5 @@ internal fun HabitLogEntity.toModel() = HabitLog(
     status = if (status == HabitLogEntity.STATUS_SKIPPED) HabitLogStatus.SKIPPED else HabitLogStatus.DONE,
     count = count,
     note = note,
+    loggedAt = loggedAt,
 )

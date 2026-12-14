@@ -280,13 +280,14 @@ fun WeekdayToggle(
 }
 
 /** Banner (Figma "Banner"): says what happened at the top of a screen. */
-enum class BannerTone { Overdue, Warning }
+enum class BannerTone { Overdue, Warning, Info }
 
 @Composable
 fun Banner(text: String, tone: BannerTone, modifier: Modifier = Modifier) {
     val (container, content) = when (tone) {
         BannerTone.Overdue -> TodoTheme.colors.overdueContainer to TodoTheme.colors.overdueFg
         BannerTone.Warning -> TodoTheme.colors.attentionContainer to TodoTheme.colors.attentionFg
+        BannerTone.Info -> TodoTheme.colors.scheduleContainer to TodoTheme.colors.scheduleFg
     }
     Row(
         modifier
@@ -299,7 +300,7 @@ fun Banner(text: String, tone: BannerTone, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            painterResource(R.drawable.ic_circle_alert),
+            painterResource(if (tone == BannerTone.Info) R.drawable.ic_info else R.drawable.ic_circle_alert),
             contentDescription = null,
             tint = content,
             modifier = Modifier.size(24.dp),
