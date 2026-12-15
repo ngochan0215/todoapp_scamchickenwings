@@ -50,6 +50,16 @@ class WeeklyStatsTest {
     }
 
     @Test
+    fun `the rate works over a month too`() {
+        // December up to the 15th: 15 days due, 12 done.
+        val logs = (1..15).filter { it !in listOf(3, 8, 10) }.map { done(dec(it)) }.toTypedArray()
+        val h = history(listOf(schedule(dec(1))), *logs)
+        val rate = WeeklyStats.rate(listOf(h), (1..31).map { dec(it) }, dec(15))
+        assertEquals(Completion(12, 15), rate)
+        assertEquals(80, rate.percent)
+    }
+
+    @Test
     fun `per day adds up every habit and ignores logs on unscheduled days`() {
         val daily = history(listOf(schedule(dec(1))), done(dec(14)))
         // A log kept on Tuesday after the schedule changed away from it does not count.

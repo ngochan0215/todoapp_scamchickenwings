@@ -6,6 +6,8 @@ import com.scamchickenwings.todoapp.domain.model.HabitLog
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus.DONE
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus.SKIPPED
+import com.scamchickenwings.todoapp.domain.model.HabitSchedule
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import com.scamchickenwings.todoapp.ui.habit.weekOf
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.THURSDAY
@@ -80,6 +82,23 @@ class TodayHabitsTest {
         assertEquals(0 to 2, frames[1].done to frames[1].due)
         assertEquals(1 to 3, frames[3].done to frames[3].due)
         assertEquals("#FF5C93", frames[3].stickerColor)
+    }
+
+    @Test
+    fun `past days count the habits due by the schedule they had`() {
+        // Only Thursdays until today, then every day: Monday had nothing due.
+        val onlyThursday = DaysMask.of(listOf(THURSDAY))
+        val history = mapOf(
+            1L to ScheduleResolver(
+                listOf(
+                    HabitSchedule(1, LocalDate.of(2026, 1, 1), onlyThursday, 1),
+                    HabitSchedule(1, today, DaysMask.EVERY_DAY, 1),
+                ),
+            ),
+        )
+        val frames = weekFrames(listOf(habit(1)), emptyList(), week, today, history)
+        assertEquals(FrameState.Empty, frames[0].state)
+        assertEquals(0 to 1, frames[3].done to frames[3].due)
     }
 
     @Test

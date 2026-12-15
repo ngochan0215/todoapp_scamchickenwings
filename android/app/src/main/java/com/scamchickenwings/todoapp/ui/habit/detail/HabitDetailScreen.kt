@@ -252,19 +252,56 @@ private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActio
             Banner(stringResource(R.string.habit_checked_in_at, formatTime(at)), BannerTone.Info)
         }
 
+        StatsCard(state)
+
         MonthCard(state, color.color, actions)
+    }
+}
+
+/** The card shape shared by the stats and the calendar. */
+@Composable
+private fun Modifier.detailCard(): Modifier {
+    val shape = TodoTheme.shapes.page
+    return fillMaxWidth()
+        .background(MaterialTheme.colorScheme.surface, shape)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+}
+
+/** Current streak, best streak and this month's rate (Figma S07 "Stats"). */
+@Composable
+private fun StatsCard(state: HabitDetailState.Loaded) {
+    Row(Modifier.detailCard().padding(1.dp)) {
+        Stat(state.currentStreak.toString(), stringResource(R.string.habit_stat_current_streak), Modifier.weight(1f))
+        Stat(state.bestStreak.toString(), stringResource(R.string.habit_stat_best_streak), Modifier.weight(1f))
+        Stat(
+            state.monthPercent?.let { stringResource(R.string.habit_stat_percent, it) }
+                ?: stringResource(R.string.habit_stat_none),
+            stringResource(R.string.habit_stat_this_month),
+            Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun Stat(value: String, label: String, modifier: Modifier) {
+    Column(
+        modifier
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = Spacing.x12),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.x4),
+    ) {
+        Text(value, style = TodoTheme.type.displayStat, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, style = TodoTheme.type.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun MonthCard(state: HabitDetailState.Loaded, color: Color, actions: HabitDetailActions) {
-    val shape = TodoTheme.shapes.page
     val locale = currentLocale()
     Column(
         Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .detailCard()
             .padding(Spacing.x16),
         verticalArrangement = Arrangement.spacedBy(Spacing.x12),
     ) {

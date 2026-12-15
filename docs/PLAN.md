@@ -5,7 +5,7 @@ Tracks progress only. Two sources define what to build:
 - [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to F16) and screens (S, P, N, W, L), with priorities.
 - [Design doc](https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit): schema, business rules and architecture. "Section" below refers to this doc.
 
-**Current step: 3 and 5** (steps 2 and 4 are done; the screens do not show streaks or use the schedule history yet)
+**Current step: 3 and 5** (steps 2 and 4 are done)
 
 | Milestone | Step | Work | Status |
 |---|---|---|---|
@@ -95,7 +95,8 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 - [x] **A06** Repeat daily or on chosen weekdays; at least one day is required
 - [x] **A04** Edit a habit (S08). Warn when today is checked in but no longer scheduled; block moving `start_date` later when there are earlier logs
 - [x] **A02** Habit list (S03). Tapping a card opens S07
-- [x] **A03** Habit detail (S07). Stats card waits for A09/A10; Archive (A12), Skip (A13) and +1 (A16) are not in it yet
+- [x] **A03** Habit detail (S07), with the stats card (streaks, this month). Archive (A12), Skip (A13) and +1 (A16) are not in it yet
+- [x] Habit screens judge past days by the schedule history (Habits week row, Today week strip, detail calendar)
 - [x] **A05** Delete a habit after confirmation (P01). Alarm cancel is still a TODO until D01
 - [x] **A07** Check in today's habit (S03, S07)
 - [x] **A08** Undo a check-in: Snackbar (P11), or tap the button again
@@ -156,7 +157,7 @@ Priority 0 is complete here: the app can be demonstrated and handed over.
 
 Habits and Dashboard
 
-- [ ] **A10** Best streak on S07
+- [x] **A10** Best streak on S07
 - [x] **A11** Completion history by day: month calendar with completed, skipped and missed days (S07). Uses the current schedule, not its history
 - [ ] **C01** Today's date and a greeting
 - [ ] **C06** Check in or complete directly on the Dashboard, with undo (P11)

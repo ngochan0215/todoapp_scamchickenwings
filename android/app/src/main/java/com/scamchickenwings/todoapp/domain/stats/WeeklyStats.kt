@@ -36,8 +36,11 @@ object WeeklyStats {
         Week(date.with(TemporalAdjusters.previousOrSame(weekStart)))
 
     /** The weekly rate of [habits] over [week] (E02). */
-    fun rate(habits: List<HabitHistory>, week: Week, today: LocalDate): Completion =
-        perDay(habits, week, today).fold(Completion.NONE) { sum, day -> sum + day.completion }
+    fun rate(habits: List<HabitHistory>, week: Week, today: LocalDate): Completion = rate(habits, week.days, today)
+
+    /** The same rate over any [days], such as a month (S07 "This month"). */
+    fun rate(habits: List<HabitHistory>, days: List<LocalDate>, today: LocalDate): Completion =
+        days.fold(Completion.NONE) { sum, date -> sum + completionOn(habits, date, today) }
 
     /** One value per day of [week], for the 7-day chart; days after [today] are 0 of 0. */
     fun perDay(habits: List<HabitHistory>, week: Week, today: LocalDate): List<DayCompletion> =

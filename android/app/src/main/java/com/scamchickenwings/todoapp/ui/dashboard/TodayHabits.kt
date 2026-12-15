@@ -3,7 +3,10 @@ package com.scamchickenwings.todoapp.ui.dashboard
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitLog
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import com.scamchickenwings.todoapp.ui.habit.isScheduled
+import com.scamchickenwings.todoapp.ui.habit.isScheduledOn
+import com.scamchickenwings.todoapp.ui.habit.scheduleOf
 import java.time.LocalDate
 
 // What the Today screen (S02) shows for habits: the sticker tiles (C02) and the week strip, whose
@@ -66,11 +69,14 @@ fun todayHabits(habits: List<Habit>, logs: List<HabitLog>, today: LocalDate): Li
 fun progressOf(tiles: List<TodayHabit>) =
     DayProgress(done = tiles.count { it.state == TileState.Done }, left = tiles.count { it.state == TileState.Due })
 
-/**
- * The seven frames of [week]. Like [com.scamchickenwings.todoapp.ui.habit.weekMarks], past days are
- * judged by each habit's current schedule until ScheduleResolver (step 2) exists.
- */
-fun weekFrames(habits: List<Habit>, logs: List<HabitLog>, week: List<LocalDate>, today: LocalDate): List<WeekFrameDay> {
+/** The seven frames of [week]. Each habit's days are judged by [schedules], its schedule history. */
+fun weekFrames(
+    habits: List<Habit>,
+    logs: List<HabitLog>,
+    week: List<LocalDate>,
+    today: LocalDate,
+    schedules: Map<Long, ScheduleResolver> = emptyMap(),
+): List<WeekFrameDay> {
     val colours = habits.associate { it.id to it.color }
     return week.map { date ->
         val dayLogs = logs.filter { it.date == date && it.habitId in colours }
@@ -78,7 +84,7 @@ fun weekFrames(habits: List<Habit>, logs: List<HabitLog>, week: List<LocalDate>,
         val done = dayLogs.filter { it.status == HabitLogStatus.DONE }
         val due = habits.count { habit ->
             val log = logged[habit.id]
-            if (log != null) log.status == HabitLogStatus.DONE else isScheduled(habit, date)
+            if (log != null) log.status == HabitLogStatus.DONE else isScheduledOn(habit, scheduleOf(habit, schedules), date)
         }
         val state = when {
             date > today -> FrameState.Future

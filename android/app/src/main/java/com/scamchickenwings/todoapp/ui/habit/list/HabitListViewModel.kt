@@ -11,6 +11,8 @@ import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.ui.habit.StampState
 import com.scamchickenwings.todoapp.ui.habit.WeekDay
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
+import com.scamchickenwings.todoapp.ui.habit.scheduleOf
 import com.scamchickenwings.todoapp.ui.habit.stampState
 import com.scamchickenwings.todoapp.ui.habit.weekMarks
 import com.scamchickenwings.todoapp.ui.habit.weekOf
@@ -62,10 +64,16 @@ constructor(
             .flatMapLatest { day ->
                 // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
                 val week = weekOf(day, Settings().weekStartDay)
-                combine(repository.observeHabits(), repository.observeLogsBetween(week.first(), week.last())) { habits, logs ->
+                combine(
+                    repository.observeHabits(),
+                    repository.observeLogsBetween(week.first(), week.last()),
+                    repository.observeSchedules(),
+                ) { habits, logs, schedules ->
+                    val byHabit = ScheduleResolver.byHabit(schedules)
                     val items = habits.map { habit ->
                         val todayLog = logs.firstOrNull { it.habitId == habit.id && it.date == day }
-                        HabitListItem(habit, stampState(habit, todayLog, day), weekMarks(habit, logs, week, day))
+                        val marks = weekMarks(habit, logs, week, day, scheduleOf(habit, byHabit))
+                        HabitListItem(habit, stampState(habit, todayLog, day), marks)
                     }
                     HabitListState.Loaded(day, items) as HabitListState
                 }

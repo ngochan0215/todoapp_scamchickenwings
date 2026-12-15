@@ -11,11 +11,17 @@ import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
+import com.scamchickenwings.todoapp.domain.model.HabitSchedule
 import com.scamchickenwings.todoapp.domain.model.Settings
+import com.scamchickenwings.todoapp.domain.stats.HabitHistory
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
+import com.scamchickenwings.todoapp.domain.stats.StreakCalculator
+import com.scamchickenwings.todoapp.domain.stats.WeeklyStats
 import com.scamchickenwings.todoapp.ui.habit.StampState
 import com.scamchickenwings.todoapp.ui.habit.WeekDay
 import com.scamchickenwings.todoapp.ui.habit.monthGrid
 import com.scamchickenwings.todoapp.ui.habit.monthRange
+import com.scamchickenwings.todoapp.ui.habit.scheduleOf
 import com.scamchickenwings.todoapp.ui.habit.stampState
 import com.scamchickenwings.todoapp.ui.navigation.HabitDetailRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -53,10 +59,15 @@ sealed interface HabitDetailState {
         val weeks: List<List<WeekDay?>>,
         val canGoBack: Boolean,
         val canGoForward: Boolean,
+        /** A09 and A10, judged by each day's own schedule. */
+        val currentStreak: Int,
+        val bestStreak: Int,
+        /** Percent of this month's due days completed so far; null when none were due ("–"). */
+        val monthPercent: Int?,
     ) : HabitDetailState
 }
 
-/** S07: one habit, today's check-in (A07, A08), its month calendar (A11) and delete (A05). */
+/** S07: one habit, today's check-in (A07, A08), its streaks (A09, A10), month calendar (A11) and delete (A05). */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HabitDetailViewModel
@@ -84,12 +95,15 @@ constructor(
             .flatMapLatest { (day, m) ->
                 combine(
                     repository.observeHabit(habitId),
-                    repository.observeLogsOn(day),
-                    repository.observeLogsBetween(m.atDay(1), m.atEndOfMonth()),
-                ) { habit, todayLogs, monthLogs ->
+                    repository.observeLogsOf(habitId),
+                    repository.observeSchedules(),
+                ) { habit, logs, allSchedules ->
                     if (habit == null) return@combine HabitDetailState.Gone
-                    val todayLog = todayLogs.firstOrNull { it.habitId == habitId }
-                    val logs = monthLogs.filter { it.habitId == habitId }
+                    val todayLog = logs.firstOrNull { it.date == day }
+                    val schedules = allSchedules.filter { it.habitId == habitId }
+                    val schedule = scheduleOf(habit, ScheduleResolver.byHabit(schedules))
+                    val history = HabitHistory(habit.startDate, schedules.ifEmpty { listOf(currentRow(habit)) }, logs)
+                    val thisMonth = YearMonth.from(day)
                     val range = monthRange(habit, day)
                     HabitDetailState.Loaded(
                         habit = habit,
@@ -97,9 +111,16 @@ constructor(
                         stamp = stampState(habit, todayLog, day),
                         checkedInAt = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.loggedAt,
                         month = m,
-                        weeks = monthGrid(habit, logs, m, day, weekStart),
+                        weeks = monthGrid(habit, logs, m, day, weekStart, schedule),
                         canGoBack = m > range.start,
                         canGoForward = m < range.endInclusive,
+                        currentStreak = StreakCalculator.current(history, day),
+                        bestStreak = StreakCalculator.best(history, day),
+                        monthPercent = WeeklyStats.rate(
+                            listOf(history),
+                            List(thisMonth.lengthOfMonth()) { thisMonth.atDay(it + 1) },
+                            day,
+                        ).percent,
                     )
                 }
             }
@@ -132,3 +153,6 @@ constructor(
         }
     }
 }
+
+/** The habit's current days as one schedule row, for a habit with no history rows. */
+private fun currentRow(habit: Habit) = HabitSchedule(habit.id, habit.startDate, habit.daysMask, habit.targetCount)

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import com.scamchickenwings.todoapp.domain.model.Settings
@@ -72,9 +73,13 @@ constructor(
     private fun dayState(day: LocalDate): Flow<DashboardState> {
         // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
         val week = weekOf(day, Settings().weekStartDay)
-        return combine(repository.observeHabits(), repository.observeLogsBetween(week.first(), week.last())) { habits, logs ->
+        return combine(
+            repository.observeHabits(),
+            repository.observeLogsBetween(week.first(), week.last()),
+            repository.observeSchedules(),
+        ) { habits, logs, schedules ->
             val tiles = todayHabits(habits, logs, day)
-            DashboardState.Loaded(tiles, weekFrames(habits, logs, week, day), progressOf(tiles))
+            DashboardState.Loaded(tiles, weekFrames(habits, logs, week, day, ScheduleResolver.byHabit(schedules)), progressOf(tiles))
         }
     }
 
