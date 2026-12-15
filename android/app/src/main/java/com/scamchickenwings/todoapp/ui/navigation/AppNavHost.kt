@@ -1,6 +1,8 @@
 package com.scamchickenwings.todoapp.ui.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -9,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -23,6 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
+import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
@@ -53,31 +57,43 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             }
         },
     ) { innerPadding ->
+        // Today's blue header runs up behind the status bar, so the top inset is left to each screen.
+        val topInset = innerPadding.calculateTopPadding()
+        val belowStatusBar = Modifier.padding(top = topInset)
+        val layoutDirection = LocalLayoutDirection.current
         NavHost(
             navController = navController,
             startDestination = DashboardRoute,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.padding(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+                bottom = innerPadding.calculateBottomPadding(),
+            ),
         ) {
-            // Placeholders until each screen is built (C02, B02, E01, F10 in docs/PLAN.md).
-            composable<DashboardRoute> { TabPlaceholder(TopLevelDestination.Today) }
+            composable<DashboardRoute> { DashboardScreenRoute(topInset = topInset) }
             composable<HabitListRoute> {
-                HabitListScreenRoute(
-                    onAddHabit = { navController.navigate(HabitEditRoute()) },
-                    onOpenHabit = { id -> navController.navigate(HabitDetailRoute(id)) },
-                )
+                Box(belowStatusBar) {
+                    HabitListScreenRoute(
+                        onAddHabit = { navController.navigate(HabitEditRoute()) },
+                        onOpenHabit = { id -> navController.navigate(HabitDetailRoute(id)) },
+                    )
+                }
             }
             composable<HabitDetailRoute> {
-                HabitDetailScreenRoute(
-                    onBack = { navController.popBackStack() },
-                    onEdit = { id -> navController.navigate(HabitEditRoute(habitId = id)) },
-                )
+                Box(belowStatusBar) {
+                    HabitDetailScreenRoute(
+                        onBack = { navController.popBackStack() },
+                        onEdit = { id -> navController.navigate(HabitEditRoute(habitId = id)) },
+                    )
+                }
             }
             composable<HabitEditRoute> {
-                HabitEditScreenRoute(onClose = { navController.popBackStack() })
+                Box(belowStatusBar) { HabitEditScreenRoute(onClose = { navController.popBackStack() }) }
             }
-            composable<TodoListRoute> { TabPlaceholder(TopLevelDestination.Todos) }
-            composable<StatsRoute> { TabPlaceholder(TopLevelDestination.Report) }
-            composable<SettingsRoute> { TabPlaceholder(TopLevelDestination.Settings) }
+            // Placeholders until each screen is built (B02, E01, F10 in docs/PLAN.md).
+            composable<TodoListRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Todos) } }
+            composable<StatsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Report) } }
+            composable<SettingsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Settings) } }
         }
     }
 }

@@ -52,5 +52,6 @@ fun stampState(habit: Habit, todayLog: HabitLog?, today: LocalDate): StampState 
     else -> StampState.NotToday
 }
 
-private fun isScheduled(habit: Habit, date: LocalDate): Boolean =
+/** [habit] is due on [date] by its current days (see [weekMarks] on schedule history). */
+fun isScheduled(habit: Habit, date: LocalDate): Boolean =
     date >= habit.startDate && DaysMask.contains(habit.daysMask, date.dayOfWeek)

@@ -279,15 +279,26 @@ fun WeekdayToggle(
     }
 }
 
-/** Banner (Figma "Banner"): says what happened at the top of a screen. */
+/** Banner (Figma "Banner"): says what happened and, with [action], gives one way forward. */
 enum class BannerTone { Overdue, Warning, Info }
 
 @Composable
-fun Banner(text: String, tone: BannerTone, modifier: Modifier = Modifier) {
+fun Banner(
+    text: String,
+    tone: BannerTone,
+    modifier: Modifier = Modifier,
+    action: String? = null,
+    onAction: () -> Unit = {},
+) {
     val (container, content) = when (tone) {
         BannerTone.Overdue -> TodoTheme.colors.overdueContainer to TodoTheme.colors.overdueFg
         BannerTone.Warning -> TodoTheme.colors.attentionContainer to TodoTheme.colors.attentionFg
         BannerTone.Info -> TodoTheme.colors.scheduleContainer to TodoTheme.colors.scheduleFg
+    }
+    val icon = when (tone) {
+        BannerTone.Overdue -> R.drawable.ic_circle_alert
+        BannerTone.Warning -> R.drawable.ic_triangle_alert
+        BannerTone.Info -> R.drawable.ic_info
     }
     Row(
         modifier
@@ -295,17 +306,29 @@ fun Banner(text: String, tone: BannerTone, modifier: Modifier = Modifier) {
             .heightIn(min = 56.dp)
             .clip(TodoTheme.shapes.control)
             .background(container)
-            .padding(horizontal = Spacing.x16, vertical = Spacing.x12)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            .padding(start = Spacing.x16, end = if (action == null) Spacing.x16 else Spacing.x4)
+            .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painterResource(if (tone == BannerTone.Info) R.drawable.ic_info else R.drawable.ic_circle_alert),
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(24.dp),
-        )
+        Icon(painterResource(icon), contentDescription = null, tint = content, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(Spacing.x12))
-        Text(text, style = TodoTheme.type.labelDefault, color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            text,
+            modifier = Modifier.weight(1f).padding(vertical = Spacing.x12),
+            style = TodoTheme.type.labelDefault,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (action != null) {
+            Box(
+                Modifier
+                    .heightIn(min = Spacing.minTouchTarget)
+                    .clip(TodoTheme.shapes.control)
+                    .clickable(role = Role.Button, onClick = onAction)
+                    .padding(horizontal = Spacing.x12),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(action, style = TodoTheme.type.labelDefault, color = content)
+            }
+        }
     }
 }

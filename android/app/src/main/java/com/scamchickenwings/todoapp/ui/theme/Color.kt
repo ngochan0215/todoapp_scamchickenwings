@@ -45,6 +45,14 @@ data class TodoColors(
     val attentionContainer: Color,
     /** Shadow colour of stickers (ink navy); apply the 20–28 % alpha at the use site. */
     val stickerShadow: Color,
+    /** Week frame on the Today header for a past day (Figma #00051F at 16 %). */
+    val weekFrame: Color,
+    /** Week frame for a day still ahead (#00051F at 8 %). */
+    val weekFrameFuture: Color,
+    /** Binding holes under the date sticker's month strip. */
+    val perforation: Color,
+    /** Wash behind the icon on a done habit sticker tile (white at 55 %). */
+    val stickerIconWash: Color,
 )
 
 /**
@@ -104,6 +112,9 @@ private object Palette {
     val amber700 = Color(0xFF8A4B00)
     val amber900 = Color(0xFF4D3508)
     val lime = Color(0xFFC8F03C)
+    val frameTint = Color(0x2900051F)
+    val frameTintFuture = Color(0x1400051F)
+    val iconWash = Color(0x8CFFFFFF)
 }
 
 internal val LightTodoColors = with(Palette) {
@@ -117,6 +128,8 @@ internal val LightTodoColors = with(Palette) {
         overdueFg = red600, overdueContainer = red100,
         attentionFg = amber700, attentionContainer = amber100,
         stickerShadow = ink900,
+        weekFrame = frameTint, weekFrameFuture = frameTintFuture,
+        perforation = paper300, stickerIconWash = iconWash,
     )
 }
 
@@ -131,6 +144,9 @@ internal val DarkTodoColors = with(Palette) {
         overdueFg = red300, overdueContainer = red900,
         attentionFg = amber300, attentionContainer = amber900,
         stickerShadow = Color.Black,
+        // The date sticker is light paper in both modes, so its holes keep the light rule colour.
+        weekFrame = frameTint, weekFrameFuture = frameTintFuture,
+        perforation = paper300, stickerIconWash = iconWash,
     )
 }
 

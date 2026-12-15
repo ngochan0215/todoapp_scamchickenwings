@@ -11,12 +11,18 @@ import androidx.compose.ui.unit.dp
 data class TodoShapes(
     /** Checkbox, week mark. */
     val cell: RoundedCornerShape = RoundedCornerShape(7.dp),
+    /** Icon square on a habit sticker tile. */
+    val tileIcon: RoundedCornerShape = RoundedCornerShape(9.dp),
     /** Day cell sticker in the month grid. */
     val dayCell: RoundedCornerShape = RoundedCornerShape(10.dp),
+    /** One day of the week strip on the Today header. */
+    val weekFrame: RoundedCornerShape = RoundedCornerShape(12.dp),
     /** Buttons, fields, chips. */
     val control: RoundedCornerShape = RoundedCornerShape(14.dp),
     /** Habit sticker. */
     val sticker: RoundedCornerShape = RoundedCornerShape(16.dp),
+    /** The date sticker on the Today header. */
+    val dateSticker: RoundedCornerShape = RoundedCornerShape(18.dp),
     /** Cards and rows. */
     val page: RoundedCornerShape = RoundedCornerShape(20.dp),
     /** Sheets and dialogs. */

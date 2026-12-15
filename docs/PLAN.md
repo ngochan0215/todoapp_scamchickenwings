@@ -5,14 +5,14 @@ Tracks progress only. Two sources define what to build:
 - [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to F16) and screens (S, P, N, W, L), with priorities.
 - [Design doc](https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit): schema, business rules and architecture. "Section" below refers to this doc.
 
-**Current step: 3** (step 2 is postponed; nothing in steps 3 to 5 is blocked by it except showing streaks)
+**Current step: 3 and 5** (step 4 is done; step 2 is postponed, and nothing in steps 3 to 5 is blocked by it except showing streaks)
 
 | Milestone | Step | Work | Status |
 |---|---|---|---|
 | Must have (priority 0) | 1 | Room and DataStore | Done |
 | | 2 | Statistics logic | Postponed |
 | | 3 | Repositories | In progress: habits done |
-| | 4 | App shell, habit screens, Dashboard habits | Not started |
+| | 4 | App shell, habit screens, Dashboard habits | Done |
 | | 5 | Todo screens, Dashboard todos | Not started |
 | | 6 | Reminders | Not started |
 | | 7 | Reports, settings, demo data | Not started |
@@ -99,8 +99,8 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 - [x] **A05** Delete a habit after confirmation (P01). Alarm cancel is still a TODO until D01
 - [x] **A07** Check in today's habit (S03, S07)
 - [x] **A08** Undo a check-in: Snackbar (P11), or tap the button again
-- [ ] **C02** Dashboard: habits due today (S02)
-- [ ] **C04** Dashboard: habit progress bar for the day
+- [x] **C02** Dashboard: habits due today (S02). Tapping a tile checks in with Undo, the habit half of C06
+- [x] **C04** Dashboard: habit progress bar for the day. The design shows it as the headline ("2 stickers so far") and today's week frame ("2/4"), not a bar
 - [x] **F07** Data is still there after closing and reopening the app (L07): checked on the emulator
 
 ## 5. Todo screens and Dashboard todos

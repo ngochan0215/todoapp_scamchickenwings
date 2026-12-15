@@ -93,16 +93,7 @@ fun HabitStamp(
     val done = state == StampState.Done
     val enabled = state == StampState.Due || done
 
-    // The landing: a done sticker drops in from a little larger. Only on a change, not on first show.
-    val landing = remember { Animatable(1f) }
-    var seen by remember { mutableStateOf(false) }
-    LaunchedEffect(done) {
-        if (seen && done) {
-            landing.snapTo(1.18f)
-            landing.animateTo(1f, tween(Motion.STAMP))
-        }
-        seen = true
-    }
+    val landing = stickerLanding(done)
     val tilt by animateFloatAsState(if (done) STICKER_TILT else 0f, tween(Motion.STAMP), label = "tilt")
     val pressScale by animateFloatAsState(if (pressed) 0.95f else 1f, tween(Motion.QUICK), label = "press")
     val shape = TodoTheme.shapes.sticker
@@ -124,7 +115,7 @@ fun HabitStamp(
     ) {
         val body = Modifier
             .size(size)
-            .scale(pressScale * landing.value)
+            .scale(pressScale * landing)
             .rotate(tilt)
             .clearAndSetSemantics {}
             .then(if (focused) Modifier.border(2.dp, focusColor, shape) else Modifier)
@@ -159,8 +150,26 @@ fun HabitStamp(
     }
 }
 
+/**
+ * The signature moment (DESIGN.md): a sticker that becomes [done] drops in from a little larger.
+ * Returns the scale to apply. Only on a change, not on first show; "remove animations" makes it instant.
+ */
 @Composable
-private fun Tick(tint: Color, size: Dp, icon: Int = R.drawable.ic_check) {
+fun stickerLanding(done: Boolean): Float {
+    val landing = remember { Animatable(1f) }
+    var seen by remember { mutableStateOf(false) }
+    LaunchedEffect(done) {
+        if (seen && done) {
+            landing.snapTo(1.18f)
+            landing.animateTo(1f, tween(Motion.STAMP))
+        }
+        seen = true
+    }
+    return landing.value
+}
+
+@Composable
+internal fun Tick(tint: Color, size: Dp, icon: Int = R.drawable.ic_check) {
     Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(size))
 }
 

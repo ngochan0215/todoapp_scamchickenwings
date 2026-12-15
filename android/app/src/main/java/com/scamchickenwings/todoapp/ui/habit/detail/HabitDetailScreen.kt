@@ -1,6 +1,5 @@
 package com.scamchickenwings.todoapp.ui.habit.detail
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -63,14 +61,14 @@ import com.scamchickenwings.todoapp.ui.habit.StampState
 import com.scamchickenwings.todoapp.ui.habit.WeekDay
 import com.scamchickenwings.todoapp.ui.habit.WeekMarkState
 import com.scamchickenwings.todoapp.ui.habit.checkInMessage
+import com.scamchickenwings.todoapp.ui.habit.currentLocale
+import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.habit.scheduleText
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
-import java.time.Instant
 import java.time.DayOfWeek
 import java.time.YearMonth
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
@@ -366,16 +364,3 @@ private fun weekdayAt(weeks: List<List<WeekDay?>>, i: Int): DayOfWeek =
 
 private fun monthTitle(month: YearMonth, locale: Locale): String =
     month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }
-
-/** "07:40", or "7:40 AM" when the phone uses 12-hour time. */
-@Composable
-private fun formatTime(epochMs: Long): String {
-    val context = LocalContext.current
-    val time = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalTime()
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-    return time.format(DateTimeFormatter.ofPattern(pattern, currentLocale()))
-}
-
-/** The app's language, read so the screen recomposes when it changes. */
-@Composable
-private fun currentLocale(): Locale = LocalConfiguration.current.locales[0]

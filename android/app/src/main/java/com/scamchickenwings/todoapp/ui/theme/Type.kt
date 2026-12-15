@@ -49,12 +49,25 @@ data class TodoType(
     val bodyLargeDone: TextStyle = bodyLarge.copy(textDecoration = TextDecoration.LineThrough),
     val bodyDefault: TextStyle = vietnam(FontWeight.Normal, 16, 24),
     val bodySmall: TextStyle = vietnam(FontWeight.Normal, 14, 20),
+    /** The status line under the Today headline ("2 habits left today"). */
+    val statusLine: TextStyle = vietnam(FontWeight.Medium, 14, 20),
     val labelLarge: TextStyle = vietnam(FontWeight.SemiBold, 16, 24),
     val labelDefault: TextStyle = vietnam(FontWeight.SemiBold, 14, 20),
     /** The smallest text allowed anywhere. */
     val labelSmall: TextStyle = vietnam(FontWeight.Medium, 12, 16),
     /** Numeral inside the date sticker component only. */
     val stickerNumeral: TextStyle = baloo(60, 60, -0.01),
+    /**
+     * Labels on stickers and the week strip: month strip, weekday letters, "2/4" counts. Figma sets
+     * them in Be Vietnam Pro ExtraBold, which is not bundled, so the Bold cut stands in.
+     */
+    val stickerLabel: TextStyle = vietnam(FontWeight.Bold, 12, 16),
+    /** "DEC 2026" on the date sticker's month strip: spaced capitals. */
+    val stickerMonth: TextStyle = stickerLabel.copy(letterSpacing = 0.08.em),
+    /** Habit name on a sticker tile, and the weekday on the date sticker. */
+    val tileTitle: TextStyle = vietnam(FontWeight.Bold, 13, 17),
+    /** Second line of a sticker tile: "Done 07:40", "Tap to stick". */
+    val tileDetail: TextStyle = vietnam(FontWeight.SemiBold, 12, 16),
 )
 
 internal val DefaultTodoType = TodoType()
