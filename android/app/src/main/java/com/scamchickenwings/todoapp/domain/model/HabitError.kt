@@ -1,0 +1,25 @@
+package com.scamchickenwings.todoapp.domain.model
+
+enum class HabitError {
+    // Form
+    NAME_EMPTY,
+    NAME_TOO_LONG,
+    DESCRIPTION_TOO_LONG,
+    NO_DAYS_SELECTED,
+    START_DATE_IN_PAST,
+    START_DATE_AFTER_CHECK_IN,
+
+    // Check-in
+    NOT_TODAY,
+    NOT_STARTED,
+    NOT_SCHEDULED,
+    NOT_FOUND,
+}
+
+/**
+ * Thrown by HabitRepository when a rule is broken; nothing has been saved. ViewModels turn [errors]
+ * into messages.
+ */
+class HabitRuleException(val errors: Set<HabitError>) : Exception("Habit rules broken: $errors") {
+    constructor(error: HabitError) : this(setOf(error))
+}
