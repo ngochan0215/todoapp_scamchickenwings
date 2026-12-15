@@ -4,9 +4,9 @@ import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitLog
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
+import com.scamchickenwings.todoapp.domain.stats.WeeklyStats
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 
 /** One slot of the week row on a habit card (Figma "Week mark"). */
 enum class WeekMarkState { Done, Skipped, Missed, Today, Scheduled, Off }
@@ -17,10 +17,7 @@ enum class StampState { Due, Done, Skipped, NotToday }
 data class WeekDay(val date: LocalDate, val state: WeekMarkState)
 
 /** The seven days of the week that holds [today], starting on [weekStart]. */
-fun weekOf(today: LocalDate, weekStart: DayOfWeek): List<LocalDate> {
-    val first = today.with(TemporalAdjusters.previousOrSame(weekStart))
-    return List(7) { first.plusDays(it.toLong()) }
-}
+fun weekOf(today: LocalDate, weekStart: DayOfWeek): List<LocalDate> = WeeklyStats.weekOf(today, weekStart).days
 
 /**
  * Week marks for [habit]. [logs] are this habit's logs; others are ignored.

@@ -5,12 +5,12 @@ Tracks progress only. Two sources define what to build:
 - [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to F16) and screens (S, P, N, W, L), with priorities.
 - [Design doc](https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit): schema, business rules and architecture. "Section" below refers to this doc.
 
-**Current step: 3 and 5** (step 4 is done; step 2 is postponed, and nothing in steps 3 to 5 is blocked by it except showing streaks)
+**Current step: 3 and 5** (steps 2 and 4 are done; the screens do not show streaks or use the schedule history yet)
 
 | Milestone | Step | Work | Status |
 |---|---|---|---|
 | Must have (priority 0) | 1 | Room and DataStore | Done |
-| | 2 | Statistics logic | Postponed |
+| | 2 | Statistics logic | Done |
 | | 3 | Repositories | In progress: habits done |
 | | 4 | App shell, habit screens, Dashboard habits | Done |
 | | 5 | Todo screens, Dashboard todos | Not started |
@@ -50,22 +50,22 @@ A step is done when:
 Pure Kotlin; today's date is always a parameter. Best streak, skipped days and target counts belong to lower-priority functions (A10, A13, A16), but their logic is built here: the schema already has them and section 7 tests most of it. Only their UI waits.
 
 - [x] Models: `Habit`, `HabitLog`
-- [ ] Model: `HabitSchedule`
-- [ ] `ScheduleResolver`: the schedule in effect on a date (section 2a)
-- [ ] **A09** `StreakCalculator`: current streak, and the best streak logic
-- [ ] `WeeklyStats`: week range, weekly rate, and completion per day for the 7-day chart
-- [ ] **[test]** Today is scheduled but not checked in, yesterday was completed: the streak runs up to yesterday, not 0
-- [ ] **[test]** A skipped day between two completed days neither breaks nor adds to the streak
-- [ ] **[test]** Mon/Wed/Fri habit: no log on Tuesday does not break the streak
-- [ ] **[test]** Target 8, done 5: the day is not completed
-- [ ] **[test]** Habit starts midweek: the denominator counts from `start_date`
-- [ ] **[test]** Current week: days after today are not in the denominator
-- [ ] **[test]** Every scheduled day skipped: the denominator is 0 and the rate shows "–"
-- [ ] **[test]** `week_start_day` = 7: the week starts on Sunday
-- [ ] **[test]** Schedule changes from Mon/Wed/Fri to daily: earlier weeks keep their rate and streak
-- [ ] **[test]** `target_count` changes from 3 to 8: old days with 3 stay completed
-- [ ] **[test]** A streak across a schedule change judges each day by its own schedule
-- [ ] Extra test: best streak
+- [x] Model: `HabitSchedule`
+- [x] `ScheduleResolver`: the schedule in effect on a date (section 2a)
+- [x] **A09** `StreakCalculator`: current streak, and the best streak logic
+- [x] `WeeklyStats`: week range, weekly rate, and completion per day for the 7-day chart
+- [x] **[test]** Today is scheduled but not checked in, yesterday was completed: the streak runs up to yesterday, not 0
+- [x] **[test]** A skipped day between two completed days neither breaks nor adds to the streak
+- [x] **[test]** Mon/Wed/Fri habit: no log on Tuesday does not break the streak
+- [x] **[test]** Target 8, done 5: the day is not completed
+- [x] **[test]** Habit starts midweek: the denominator counts from `start_date`
+- [x] **[test]** Current week: days after today are not in the denominator
+- [x] **[test]** Every scheduled day skipped: the denominator is 0 and the rate shows "–"
+- [x] **[test]** `week_start_day` = 7: the week starts on Sunday
+- [x] **[test]** Schedule changes from Mon/Wed/Fri to daily: earlier weeks keep their rate and streak
+- [x] **[test]** `target_count` changes from 3 to 8: old days with 3 stay completed
+- [x] **[test]** A streak across a schedule change judges each day by its own schedule
+- [x] Extra test: best streak
 
 ## 3. Repositories (`data/repository`)
 
