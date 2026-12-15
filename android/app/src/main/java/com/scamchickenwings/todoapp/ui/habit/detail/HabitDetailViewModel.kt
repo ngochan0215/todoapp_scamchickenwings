@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayProvider
+import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitError
@@ -30,7 +31,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -65,40 +65,44 @@ constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: HabitRepository,
     todayProvider: TodayProvider,
+    ticker: TodayTicker,
 ) : ViewModel() {
     private val habitId = savedStateHandle.toRoute<HabitDetailRoute>().habitId
 
-    // Read once, like S03: no midnight roll-over until F11.
-    private val today = todayProvider.today()
+    /** Moves on at midnight and after a clock change (F11). */
+    private val today: StateFlow<LocalDate> =
+        ticker.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), todayProvider.today())
 
     // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
     private val weekStart = Settings().weekStartDay
 
-    private val month = MutableStateFlow(YearMonth.from(today))
-
-    private val monthLogs =
-        month.flatMapLatest { m ->
-            repository.observeLogsBetween(m.atDay(1), m.atEndOfMonth()).map { logs ->
-                m to logs.filter { it.habitId == habitId }
-            }
-        }
+    /** Months back (negative) or ahead of the current one, so a new month moves the calendar with it. */
+    private val monthOffset = MutableStateFlow(0L)
 
     val state: StateFlow<HabitDetailState> =
-        combine(repository.observeHabit(habitId), repository.observeLogsOn(today), monthLogs) { habit, todayLogs, (m, logs) ->
-            if (habit == null) return@combine HabitDetailState.Gone
-            val todayLog = todayLogs.firstOrNull { it.habitId == habitId }
-            val range = monthRange(habit, today)
-            HabitDetailState.Loaded(
-                habit = habit,
-                today = today,
-                stamp = stampState(habit, todayLog, today),
-                checkedInAt = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.loggedAt,
-                month = m,
-                weeks = monthGrid(habit, logs, m, today, weekStart),
-                canGoBack = m > range.start,
-                canGoForward = m < range.endInclusive,
-            )
-        }
+        combine(today, monthOffset) { day, offset -> day to YearMonth.from(day).plusMonths(offset) }
+            .flatMapLatest { (day, m) ->
+                combine(
+                    repository.observeHabit(habitId),
+                    repository.observeLogsOn(day),
+                    repository.observeLogsBetween(m.atDay(1), m.atEndOfMonth()),
+                ) { habit, todayLogs, monthLogs ->
+                    if (habit == null) return@combine HabitDetailState.Gone
+                    val todayLog = todayLogs.firstOrNull { it.habitId == habitId }
+                    val logs = monthLogs.filter { it.habitId == habitId }
+                    val range = monthRange(habit, day)
+                    HabitDetailState.Loaded(
+                        habit = habit,
+                        today = day,
+                        stamp = stampState(habit, todayLog, day),
+                        checkedInAt = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.loggedAt,
+                        month = m,
+                        weeks = monthGrid(habit, logs, m, day, weekStart),
+                        canGoBack = m > range.start,
+                        canGoForward = m < range.endInclusive,
+                    )
+                }
+            }
             .catch { emit(HabitDetailState.Failed) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitDetailState.Loading)
 
@@ -107,13 +111,13 @@ constructor(
     /** A failed check-in, undo or delete, for the snackbar. */
     val errors: Flow<HabitError?> = _errors.receiveAsFlow()
 
-    fun previousMonth() = month.update { it.minusMonths(1) }
+    fun previousMonth() = monthOffset.update { it - 1 }
 
-    fun nextMonth() = month.update { it.plusMonths(1) }
+    fun nextMonth() = monthOffset.update { it + 1 }
 
-    fun checkIn() = run { repository.checkIn(habitId, today) }
+    fun checkIn() = run { repository.checkIn(habitId, today.value) }
 
-    fun undoCheckIn() = run { repository.undoCheckIn(habitId, today) }
+    fun undoCheckIn() = run { repository.undoCheckIn(habitId, today.value) }
 
     /** The habit Flow then emits null and the screen closes (state [HabitDetailState.Gone]). */
     fun delete() = run { repository.delete(habitId) }

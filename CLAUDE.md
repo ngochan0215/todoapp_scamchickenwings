@@ -92,4 +92,9 @@ Once the user allows a commit:
 
 - MUST follow the `check-before-commit` skill. It includes the full backend suite, however small
   the change, and the app's typecheck, lint and tests.
+- MUST try every app change on the emulator after the build passes: install it, go through what
+  changed (each state the change touches, light and dark), and look at the screenshots. Start the
+  `Pixel_9` AVD if it is not running. Leave the user's own data as it was: undo test check-ins and
+  delete test items. Skip this only when the emulator cannot run (for example, out of memory), and
+  then stop and say so in the report.
 - MUST report the real pass and fail counts, and name any check you skipped.

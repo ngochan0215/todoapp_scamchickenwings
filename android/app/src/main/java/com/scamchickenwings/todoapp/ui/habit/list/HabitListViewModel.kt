@@ -3,6 +3,7 @@ package com.scamchickenwings.todoapp.ui.habit.list
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.core.time.TodayProvider
+import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitError
@@ -16,12 +17,14 @@ import com.scamchickenwings.todoapp.ui.habit.weekOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -41,27 +44,32 @@ sealed interface HabitListEvent {
 }
 
 /** S03: the habits in display order, each with today's stamp and this week's marks. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HabitListViewModel
 @Inject
 constructor(
     private val repository: HabitRepository,
     todayProvider: TodayProvider,
+    ticker: TodayTicker,
 ) : ViewModel() {
-    // Read once: the list does not roll over at midnight until F11 adds a "today" Flow.
-    private val today = todayProvider.today()
-
-    // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
-    private val week = weekOf(today, Settings().weekStartDay)
+    /** Moves on at midnight and after a clock change (F11). */
+    private val today: StateFlow<LocalDate> =
+        ticker.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), todayProvider.today())
 
     val state: StateFlow<HabitListState> =
-        combine(repository.observeHabits(), repository.observeLogsBetween(week.first(), week.last())) { habits, logs ->
-            val items = habits.map { habit ->
-                val todayLog = logs.firstOrNull { it.habitId == habit.id && it.date == today }
-                HabitListItem(habit, stampState(habit, todayLog, today), weekMarks(habit, logs, week, today))
+        today
+            .flatMapLatest { day ->
+                // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
+                val week = weekOf(day, Settings().weekStartDay)
+                combine(repository.observeHabits(), repository.observeLogsBetween(week.first(), week.last())) { habits, logs ->
+                    val items = habits.map { habit ->
+                        val todayLog = logs.firstOrNull { it.habitId == habit.id && it.date == day }
+                        HabitListItem(habit, stampState(habit, todayLog, day), weekMarks(habit, logs, week, day))
+                    }
+                    HabitListState.Loaded(day, items) as HabitListState
+                }
             }
-            HabitListState.Loaded(today, items) as HabitListState
-        }
             .catch { emit(HabitListState.Failed) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitListState.Loading)
 
@@ -72,11 +80,11 @@ constructor(
     fun toggleStamp(item: HabitListItem) = run {
         when (item.stamp) {
             StampState.Due -> {
-                repository.checkIn(item.habit.id, today)
+                repository.checkIn(item.habit.id, today.value)
                 HabitListEvent.CheckedIn(item.habit.id, item.habit.name)
             }
             StampState.Done -> {
-                repository.undoCheckIn(item.habit.id, today)
+                repository.undoCheckIn(item.habit.id, today.value)
                 HabitListEvent.Undone
             }
             else -> null
@@ -85,7 +93,7 @@ constructor(
 
     /** The snackbar's Undo after a check-in. */
     fun undoCheckIn(habitId: Long) = run {
-        repository.undoCheckIn(habitId, today)
+        repository.undoCheckIn(habitId, today.value)
         null
     }
 

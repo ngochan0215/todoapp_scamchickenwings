@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +62,7 @@ private val TileTilts = listOf(4f, -3f)
 @Composable
 fun DashboardRoute(topInset: Dp, viewModel: DashboardViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val context = LocalContext.current
@@ -86,7 +90,7 @@ fun DashboardRoute(topInset: Dp, viewModel: DashboardViewModel = hiltViewModel()
     }
 
     DashboardScreen(
-        today = viewModel.today,
+        today = today,
         state = state,
         topInset = topInset,
         snackbar = snackbar,
@@ -130,7 +134,7 @@ fun DashboardScreen(
                 verticalArrangement = Arrangement.spacedBy(Spacing.betweenSections),
             ) {
                 when (state) {
-                    DashboardState.Loading -> HabitsSection(trailing = null) {
+                    DashboardState.Loading -> HabitsSection(trailing = null, rememberLazyListState()) {
                         items(3) { HabitStickerTilePlaceholder() }
                     }
                     DashboardState.Failed -> Banner(
@@ -140,7 +144,7 @@ fun DashboardScreen(
                         onAction = onRetry,
                         modifier = Modifier.padding(horizontal = Spacing.screenMargin),
                     )
-                    is DashboardState.Loaded -> LoadedBody(state, onToggle)
+                    is DashboardState.Loaded -> LoadedBody(today, state, onToggle)
                 }
             }
         }
@@ -148,7 +152,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun LoadedBody(state: DashboardState.Loaded, onToggle: (TodayHabit) -> Unit) {
+private fun LoadedBody(today: LocalDate, state: DashboardState.Loaded, onToggle: (TodayHabit) -> Unit) {
     val progress = state.progress
     if (state.habits.isEmpty()) {
         EmptyState(
@@ -170,16 +174,25 @@ private fun LoadedBody(state: DashboardState.Loaded, onToggle: (TodayHabit) -> U
     } else {
         pluralStringResource(R.plurals.today_left, progress.left, progress.left)
     }
-    HabitsSection(trailing) {
-        items(state.habits, key = { it.habit.id }) { item ->
-            HabitTile(item, onToggle = { onToggle(item) })
+    // A new day starts the row from its first tile. A habit that lands in front of the first tile
+    // (a new day, a new habit) would otherwise sit off-screen, because the row keeps its tile in place.
+    key(today) {
+        val row = rememberLazyListState()
+        val firstId = state.habits.first().habit.id
+        LaunchedEffect(firstId) {
+            if (row.firstVisibleItemIndex <= 1) row.scrollToItem(0)
+        }
+        HabitsSection(trailing, row) {
+            items(state.habits, key = { it.habit.id }) { item ->
+                HabitTile(item, onToggle = { onToggle(item) })
+            }
         }
     }
 }
 
 /** The "Habits" header and the sideways row, which runs to the screen edges. */
 @Composable
-private fun HabitsSection(trailing: String?, tiles: LazyListScope.() -> Unit) {
+private fun HabitsSection(trailing: String?, row: LazyListState, tiles: LazyListScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
         SectionHeader(
             title = stringResource(R.string.nav_habits),
@@ -187,6 +200,7 @@ private fun HabitsSection(trailing: String?, tiles: LazyListScope.() -> Unit) {
             modifier = Modifier.padding(horizontal = Spacing.screenMargin),
         )
         LazyRow(
+            state = row,
             // Room around the row for the tilt and the sticker shadow (Figma: 6 above, 10 below).
             contentPadding = PaddingValues(start = Spacing.screenMargin + 2.dp, end = Spacing.screenMargin, top = 6.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(Spacing.x12),

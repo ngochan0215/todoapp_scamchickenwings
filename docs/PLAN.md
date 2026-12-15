@@ -160,7 +160,7 @@ Habits and Dashboard
 - [x] **A11** Completion history by day: month calendar with completed, skipped and missed days (S07). Uses the current schedule, not its history
 - [ ] **C01** Today's date and a greeting
 - [ ] **C06** Check in or complete directly on the Dashboard, with undo (P11)
-- [ ] **F11** Refresh "today" at midnight, on resume, and on time or time zone changes (L06)
+- [x] **F11** Refresh "today" at midnight, on resume, and on time or time zone changes (L06). `TodayTicker` drives Today, Habits and habit detail; the habit form keeps the date it opened with
 
 Todos
 

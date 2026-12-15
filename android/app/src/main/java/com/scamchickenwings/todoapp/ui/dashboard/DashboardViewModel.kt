@@ -3,6 +3,7 @@ package com.scamchickenwings.todoapp.ui.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.core.time.TodayProvider
+import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
@@ -49,12 +50,11 @@ class DashboardViewModel
 constructor(
     private val repository: HabitRepository,
     todayProvider: TodayProvider,
+    ticker: TodayTicker,
 ) : ViewModel() {
-    // Read once: the screen does not roll over at midnight until F11 adds a "today" Flow.
-    val today: LocalDate = todayProvider.today()
-
-    // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
-    private val week = weekOf(today, Settings().weekStartDay)
+    /** Moves on at midnight and after a clock change, so the page turns while the screen is open (F11). */
+    val today: StateFlow<LocalDate> =
+        ticker.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), todayProvider.today())
 
     /** Bumped by "Try again" to subscribe to the database afresh. */
     private val attempts = MutableStateFlow(0)
@@ -62,14 +62,21 @@ constructor(
     val state: StateFlow<DashboardState> =
         attempts
             .flatMapLatest { attempt ->
-                combine(repository.observeHabits(), repository.observeLogsBetween(week.first(), week.last())) { habits, logs ->
-                    val tiles = todayHabits(habits, logs, today)
-                    DashboardState.Loaded(tiles, weekFrames(habits, logs, week, today), progressOf(tiles)) as DashboardState
-                }
+                today
+                    .flatMapLatest { day -> dayState(day) }
                     .onStart { if (attempt > 0) emit(DashboardState.Loading) } // a retry shows the skeleton again
                     .catch { emit(DashboardState.Failed) }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardState.Loading)
+
+    private fun dayState(day: LocalDate): Flow<DashboardState> {
+        // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
+        val week = weekOf(day, Settings().weekStartDay)
+        return combine(repository.observeHabits(), repository.observeLogsBetween(week.first(), week.last())) { habits, logs ->
+            val tiles = todayHabits(habits, logs, day)
+            DashboardState.Loaded(tiles, weekFrames(habits, logs, week, day), progressOf(tiles))
+        }
+    }
 
     private val _events = Channel<DashboardEvent>(Channel.BUFFERED)
     val events: Flow<DashboardEvent> = _events.receiveAsFlow()
@@ -82,11 +89,11 @@ constructor(
     fun toggle(item: TodayHabit) = run {
         when (item.state) {
             TileState.Due -> {
-                repository.checkIn(item.habit.id, today)
+                repository.checkIn(item.habit.id, today.value)
                 DashboardEvent.CheckedIn(item.habit.id, item.habit.name)
             }
             TileState.Done -> {
-                repository.undoCheckIn(item.habit.id, today)
+                repository.undoCheckIn(item.habit.id, today.value)
                 DashboardEvent.Undone
             }
             TileState.Skipped -> null
@@ -95,7 +102,7 @@ constructor(
 
     /** The snackbar's Undo after a check-in. */
     fun undoCheckIn(habitId: Long) = run {
-        repository.undoCheckIn(habitId, today)
+        repository.undoCheckIn(habitId, today.value)
         null
     }
 
