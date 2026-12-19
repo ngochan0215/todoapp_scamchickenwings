@@ -77,7 +77,7 @@ Pure Kotlin; today's date is always a parameter. Best streak, skipped days and t
 - [x] `HabitRepository`: create, edit, delete. Writes `habits` and `habit_schedules` in one transaction
 - [x] `HabitRepository`: check in and undo, today only (see Decisions). Demo data (F09) and import (F13) write past logs directly, not through check-in
 - [ ] `TodoRepository`: create, edit, delete, mark done and not done
-- [ ] `SettingsRepository`
+- [x] `SettingsRepository`. Week rows, the month calendar and the habit form follow the week start setting
 - [x] **[test]** Check-in on a future date, before `start_date` or on an unscheduled day is rejected
 - [x] Extra test: check-in on a past day is rejected
 - [x] **[test]** Two schedule edits on one day leave one `habit_schedules` row for that day

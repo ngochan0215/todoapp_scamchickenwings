@@ -54,6 +54,7 @@ import com.scamchickenwings.todoapp.ui.components.SegmentedChoice
 import com.scamchickenwings.todoapp.ui.components.TodoTextField
 import com.scamchickenwings.todoapp.ui.components.WeekdayToggle
 import com.scamchickenwings.todoapp.ui.components.label
+import com.scamchickenwings.todoapp.ui.habit.weekdaysFrom
 import com.scamchickenwings.todoapp.ui.habit.formatDate
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import java.time.DayOfWeek
@@ -201,7 +202,7 @@ private fun FormBody(
             onSelect = { actions.everyDay(it == 0) },
         )
         if (!form.everyDay) {
-            RepeatOn(form.chosenDays, errors[FormField.Days], actions.toggleDay)
+            RepeatOn(form.chosenDays, state.weekStart, errors[FormField.Days], actions.toggleDay)
         }
         PickerField(
             icon = R.drawable.ic_calendar,
@@ -215,15 +216,15 @@ private fun FormBody(
 }
 
 @Composable
-private fun RepeatOn(mask: Int, error: HabitError?, onToggle: (DayOfWeek) -> Unit) {
+private fun RepeatOn(mask: Int, weekStart: DayOfWeek, error: HabitError?, onToggle: (DayOfWeek) -> Unit) {
     val letters = stringArrayResource(R.array.weekday_letters)
     val names = stringArrayResource(R.array.weekday_names)
     Column {
         Text(stringResource(R.string.habit_repeat_on), style = com.scamchickenwings.todoapp.ui.theme.TodoTheme.type.labelDefault, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(Spacing.x8))
-        // Monday first, like the stored mask; follows Settings.weekStartDay once F03 exposes it.
+        // Starts on the week start setting, like every week row in the app.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            DayOfWeek.entries.forEach { day ->
+            weekdaysFrom(weekStart).forEach { day ->
                 WeekdayToggle(
                     letter = letters[day.value - 1],
                     name = names[day.value - 1],

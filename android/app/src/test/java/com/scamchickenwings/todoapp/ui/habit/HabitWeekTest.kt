@@ -33,6 +33,13 @@ class HabitWeekTest {
     }
 
     @Test
+    fun `weekday chips start on the week start day`() {
+        assertEquals(listOf(SUNDAY, MONDAY), weekdaysFrom(SUNDAY).take(2))
+        assertEquals(DayOfWeek.SATURDAY, weekdaysFrom(SUNDAY).last())
+        assertEquals(DayOfWeek.entries, weekdaysFrom(MONDAY))
+    }
+
+    @Test
     fun `marks show done, missed, today and later days`() {
         val week = weekOf(today, MONDAY)
         val logs = listOf(log(week[0]), log(week[2], HabitLogStatus.SKIPPED), log(week[1], habitId = 2))

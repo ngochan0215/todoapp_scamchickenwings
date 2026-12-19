@@ -5,10 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
-import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.ui.habit.StampState
 import com.scamchickenwings.todoapp.ui.habit.WeekDay
 import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
@@ -52,6 +52,7 @@ class HabitListViewModel
 @Inject
 constructor(
     private val repository: HabitRepository,
+    settings: SettingsRepository,
     todayProvider: TodayProvider,
     ticker: TodayTicker,
 ) : ViewModel() {
@@ -60,10 +61,9 @@ constructor(
         ticker.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), todayProvider.today())
 
     val state: StateFlow<HabitListState> =
-        today
-            .flatMapLatest { day ->
-                // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
-                val week = weekOf(day, Settings().weekStartDay)
+        combine(today, settings.weekStartDay, ::Pair)
+            .flatMapLatest { (day, weekStart) ->
+                val week = weekOf(day, weekStart)
                 combine(
                     repository.observeHabits(),
                     repository.observeLogsBetween(week.first(), week.last()),

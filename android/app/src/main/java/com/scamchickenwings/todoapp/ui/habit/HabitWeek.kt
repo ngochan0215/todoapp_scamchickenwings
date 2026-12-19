@@ -21,6 +21,9 @@ data class WeekDay(val date: LocalDate, val state: WeekMarkState)
 /** The seven days of the week that holds [today], starting on [weekStart]. */
 fun weekOf(today: LocalDate, weekStart: DayOfWeek): List<LocalDate> = WeeklyStats.weekOf(today, weekStart).days
 
+/** The seven weekdays in order, from [weekStart]. */
+fun weekdaysFrom(weekStart: DayOfWeek): List<DayOfWeek> = List(7) { weekStart.plus(it.toLong()) }
+
 /**
  * Week marks for [habit]. [logs] are this habit's logs; others are ignored. Each day is judged by
  * [schedule], the habit's schedule history, so changing its days does not redraw earlier days.

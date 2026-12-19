@@ -7,6 +7,7 @@ import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
@@ -40,6 +41,8 @@ data class HabitEditState(
     /** The saved start date; null for a new habit. */
     val savedStartDate: LocalDate? = null,
     val todayCheckedIn: Boolean = false,
+    /** The first weekday chip, from the week start setting. */
+    val weekStart: DayOfWeek = DayOfWeek.MONDAY,
 ) {
     val dirty: Boolean get() = form != initial
 
@@ -62,6 +65,7 @@ class HabitEditViewModel
 constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: HabitRepository,
+    settings: SettingsRepository,
     todayProvider: TodayProvider,
 ) : ViewModel() {
     private val habitId: Long? = savedStateHandle.toRoute<HabitEditRoute>().habitId
@@ -77,6 +81,10 @@ constructor(
         )
         state = _state.asStateFlow()
         if (habitId != null) load(habitId, today)
+        viewModelScope.launch {
+            val weekStart = settings.weekStartDay.first()
+            _state.update { it.copy(weekStart = weekStart) }
+        }
     }
 
     private fun load(id: Long, today: LocalDate) {

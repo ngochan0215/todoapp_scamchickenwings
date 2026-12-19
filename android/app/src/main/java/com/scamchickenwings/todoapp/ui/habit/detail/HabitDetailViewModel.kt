@@ -7,12 +7,12 @@ import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import com.scamchickenwings.todoapp.domain.model.HabitSchedule
-import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.stats.HabitHistory
 import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import com.scamchickenwings.todoapp.domain.stats.StreakCalculator
@@ -75,6 +75,7 @@ class HabitDetailViewModel
 constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: HabitRepository,
+    settings: SettingsRepository,
     todayProvider: TodayProvider,
     ticker: TodayTicker,
 ) : ViewModel() {
@@ -84,15 +85,14 @@ constructor(
     private val today: StateFlow<LocalDate> =
         ticker.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), todayProvider.today())
 
-    // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
-    private val weekStart = Settings().weekStartDay
-
     /** Months back (negative) or ahead of the current one, so a new month moves the calendar with it. */
     private val monthOffset = MutableStateFlow(0L)
 
     val state: StateFlow<HabitDetailState> =
-        combine(today, monthOffset) { day, offset -> day to YearMonth.from(day).plusMonths(offset) }
-            .flatMapLatest { (day, m) ->
+        combine(today, monthOffset, settings.weekStartDay) { day, offset, weekStart ->
+            Triple(day, YearMonth.from(day).plusMonths(offset), weekStart)
+        }
+            .flatMapLatest { (day, m, weekStart) ->
                 combine(
                     repository.observeHabit(habitId),
                     repository.observeLogsOf(habitId),

@@ -5,12 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
-import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.ui.habit.weekOf
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.DayOfWeek
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,6 +51,7 @@ class DashboardViewModel
 @Inject
 constructor(
     private val repository: HabitRepository,
+    private val settings: SettingsRepository,
     todayProvider: TodayProvider,
     ticker: TodayTicker,
 ) : ViewModel() {
@@ -63,16 +65,15 @@ constructor(
     val state: StateFlow<DashboardState> =
         attempts
             .flatMapLatest { attempt ->
-                today
-                    .flatMapLatest { day -> dayState(day) }
+                combine(today, settings.weekStartDay, ::Pair)
+                    .flatMapLatest { (day, weekStart) -> dayState(day, weekStart) }
                     .onStart { if (attempt > 0) emit(DashboardState.Loading) } // a retry shows the skeleton again
                     .catch { emit(DashboardState.Failed) }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardState.Loading)
 
-    private fun dayState(day: LocalDate): Flow<DashboardState> {
-        // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
-        val week = weekOf(day, Settings().weekStartDay)
+    private fun dayState(day: LocalDate, weekStart: DayOfWeek): Flow<DashboardState> {
+        val week = weekOf(day, weekStart)
         return combine(
             repository.observeHabits(),
             repository.observeLogsBetween(week.first(), week.last()),
