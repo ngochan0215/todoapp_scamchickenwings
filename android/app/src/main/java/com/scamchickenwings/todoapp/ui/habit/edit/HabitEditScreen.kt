@@ -14,21 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -46,11 +38,13 @@ import com.scamchickenwings.todoapp.ui.components.ActionBar
 import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.CloseTopBar
+import com.scamchickenwings.todoapp.ui.components.DiscardDialog
 import com.scamchickenwings.todoapp.ui.components.FieldError
 import com.scamchickenwings.todoapp.ui.components.IconTile
 import com.scamchickenwings.todoapp.ui.components.PickerField
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SegmentedChoice
+import com.scamchickenwings.todoapp.ui.components.TodoDatePickerDialog
 import com.scamchickenwings.todoapp.ui.components.TodoTextField
 import com.scamchickenwings.todoapp.ui.components.WeekdayToggle
 import com.scamchickenwings.todoapp.ui.components.label
@@ -59,8 +53,6 @@ import com.scamchickenwings.todoapp.ui.habit.formatDate
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import java.time.DayOfWeek
 import java.time.LocalDate
-
-private const val DAY_MS = 86_400_000L
 
 @Composable
 fun HabitEditRoute(onClose: () -> Unit, viewModel: HabitEditViewModel = hiltViewModel()) {
@@ -137,7 +129,7 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
         )
     }
     if (showDatePicker) {
-        StartDatePicker(
+        TodoDatePickerDialog(
             selected = state.form.startDate,
             earliest = state.earliestStart,
             onPick = { actions.startDate(it); showDatePicker = false },
@@ -244,55 +236,6 @@ private fun RepeatOn(mask: Int, weekStart: DayOfWeek, error: HabitError?, onTogg
 @Composable
 private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
     ActionBar { PrimaryButton(text = stringResource(R.string.habit_save), onClick = onSave, enabled = enabled) }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun StartDatePicker(
-    selected: LocalDate,
-    earliest: LocalDate,
-    onPick: (LocalDate) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    // The picker works in UTC milliseconds at midnight.
-    val earliestMs = earliest.toEpochDay() * DAY_MS
-    val selectable = remember(earliestMs) {
-        object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= earliestMs
-            override fun isSelectableYear(year: Int) = year >= earliest.year
-        }
-    }
-    val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = selected.toEpochDay() * DAY_MS,
-        selectableDates = selectable,
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                pickerState.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(it / DAY_MS)) } ?: onDismiss()
-            }) { Text(stringResource(R.string.action_ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    ) {
-        DatePicker(state = pickerState)
-    }
-}
-
-/** Dialogs are only for what can't be undone: dropping what was typed is one of those. */
-@Composable
-private fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onKeep,
-        title = { Text(stringResource(R.string.discard_title)) },
-        text = { Text(stringResource(R.string.discard_body)) },
-        confirmButton = {
-            TextButton(onClick = onDiscard) {
-                Text(stringResource(R.string.discard_confirm), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = onKeep) { Text(stringResource(R.string.discard_keep)) } },
-    )
 }
 
 private val HabitError.message: Int

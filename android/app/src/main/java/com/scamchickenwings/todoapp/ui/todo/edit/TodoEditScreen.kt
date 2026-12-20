@@ -1,0 +1,199 @@
+package com.scamchickenwings.todoapp.ui.todo.edit
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.domain.model.TodoDraft
+import com.scamchickenwings.todoapp.domain.model.TodoError
+import com.scamchickenwings.todoapp.ui.components.ActionBar
+import com.scamchickenwings.todoapp.ui.components.CloseTopBar
+import com.scamchickenwings.todoapp.ui.components.DiscardDialog
+import com.scamchickenwings.todoapp.ui.components.PickerField
+import com.scamchickenwings.todoapp.ui.components.PrimaryButton
+import com.scamchickenwings.todoapp.ui.components.TodoDatePickerDialog
+import com.scamchickenwings.todoapp.ui.components.TodoTextField
+import com.scamchickenwings.todoapp.ui.components.TodoTimePickerDialog
+import com.scamchickenwings.todoapp.ui.habit.formatTime
+import com.scamchickenwings.todoapp.ui.theme.Spacing
+import com.scamchickenwings.todoapp.ui.todo.formatDueDate
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** Where the time picker opens when the todo has a date but no time yet. */
+private val DefaultDueTime: LocalTime = LocalTime.of(17, 0)
+
+@Composable
+fun TodoEditRoute(onClose: () -> Unit, viewModel: TodoEditViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    // Saved, or the todo was deleted elsewhere: nothing left to edit.
+    LaunchedEffect(state.saved, state.notFound) {
+        if (state.saved || state.notFound) onClose()
+    }
+    TodoEditScreen(
+        state = state,
+        onClose = onClose,
+        actions = TodoEditActions(
+            title = viewModel::setTitle,
+            description = viewModel::setDescription,
+            date = viewModel::setDate,
+            time = viewModel::setTime,
+            save = viewModel::save,
+        ),
+    )
+}
+
+class TodoEditActions(
+    val title: (String) -> Unit,
+    val description: (String) -> Unit,
+    val date: (LocalDate?) -> Unit,
+    val time: (LocalTime?) -> Unit,
+    val save: () -> Unit,
+)
+
+/**
+ * S11. The design also shows Priority (B08), Repeat on (B13) and Reminder (D02); they come with those
+ * functions in later steps.
+ */
+@Composable
+fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditActions) {
+    var askDiscard by rememberSaveable { mutableStateOf(false) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    val close = { if (state.dirty) askDiscard = true else onClose() }
+    BackHandler(enabled = state.dirty) { askDiscard = true }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        // The app's Scaffold already pads for the system bars.
+        contentWindowInsets = WindowInsets(0),
+        topBar = {
+            CloseTopBar(
+                title = stringResource(if (state.isNew) R.string.todo_new else R.string.todo_edit),
+                onClose = close,
+            )
+        },
+        bottomBar = {
+            ActionBar {
+                PrimaryButton(
+                    text = stringResource(R.string.todo_save),
+                    onClick = actions.save,
+                    enabled = !state.loading && !state.saving,
+                )
+            }
+        },
+    ) { padding ->
+        if (!state.loading) {
+            FormBody(
+                state = state,
+                actions = actions,
+                onOpenDatePicker = { showDatePicker = true },
+                onOpenTimePicker = { showTimePicker = true },
+                modifier = Modifier.padding(padding),
+            )
+        }
+    }
+
+    if (showDatePicker) {
+        TodoDatePickerDialog(
+            selected = state.form.dueDate ?: state.today,
+            onPick = { actions.date(it); showDatePicker = false },
+            onDismiss = { showDatePicker = false },
+            clearLabel = stringResource(R.string.todo_remove_date),
+            onClear = state.form.dueDate?.let { { actions.date(null); showDatePicker = false } },
+        )
+    }
+    if (showTimePicker) {
+        TodoTimePickerDialog(
+            selected = state.form.dueTime ?: DefaultDueTime,
+            onPick = { actions.time(it); showTimePicker = false },
+            onDismiss = { showTimePicker = false },
+            clearLabel = stringResource(R.string.todo_remove_time),
+            onClear = state.form.dueTime?.let { { actions.time(null); showTimePicker = false } },
+        )
+    }
+    if (askDiscard) {
+        DiscardDialog(onDiscard = { askDiscard = false; onClose() }, onKeep = { askDiscard = false })
+    }
+}
+
+@Composable
+private fun FormBody(
+    state: TodoEditState,
+    actions: TodoEditActions,
+    onOpenDatePicker: () -> Unit,
+    onOpenTimePicker: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val form = state.form
+    val errors = state.fieldErrors
+    Column(
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(horizontal = Spacing.screenMargin, vertical = Spacing.x8),
+        verticalArrangement = Arrangement.spacedBy(Spacing.x16),
+    ) {
+        TodoTextField(
+            value = form.title,
+            onValueChange = actions.title,
+            label = stringResource(R.string.todo_title),
+            maxLength = TodoDraft.MAX_TITLE_LENGTH,
+            placeholder = stringResource(R.string.todo_title_hint),
+            error = errors[TodoFormField.Title]?.let { stringResource(it.message) },
+        )
+        TodoTextField(
+            value = form.description,
+            onValueChange = actions.description,
+            label = stringResource(R.string.todo_description),
+            maxLength = null,
+            placeholder = stringResource(R.string.todo_description_hint),
+            singleLine = false,
+        )
+        PickerField(
+            icon = R.drawable.ic_calendar,
+            label = stringResource(R.string.todo_date),
+            value = form.dueDate?.let { formatDueDate(it, state.today) } ?: stringResource(R.string.todo_no_date),
+            onClick = onOpenDatePicker,
+        )
+        // A time only makes sense on a day, so the field waits for a date (Figma "Picker field / Disabled").
+        PickerField(
+            icon = R.drawable.ic_clock,
+            label = stringResource(R.string.todo_time),
+            value = form.dueTime?.let { formatTime(it) } ?: stringResource(R.string.todo_any_time),
+            onClick = onOpenTimePicker,
+            enabled = form.dueDate != null,
+            error = errors[TodoFormField.Time]?.let { stringResource(it.message) },
+        )
+        Spacer(Modifier.height(Spacing.x8))
+    }
+}
+
+private val TodoError.message: Int
+    get() = when (this) {
+        TodoError.TITLE_EMPTY -> R.string.todo_error_title_empty
+        TodoError.TITLE_TOO_LONG -> R.string.todo_error_title_too_long
+        TodoError.TIME_WITHOUT_DATE -> R.string.todo_error_time_without_date
+        TodoError.NOT_FOUND -> R.string.error_generic
+    }

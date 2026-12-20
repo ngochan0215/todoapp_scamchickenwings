@@ -10,6 +10,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -24,12 +25,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.ui.components.AddButton
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
 import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
+import com.scamchickenwings.todoapp.ui.todo.edit.TodoEditRoute as TodoEditScreenRoute
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
@@ -90,8 +94,22 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             composable<HabitEditRoute> {
                 Box(belowStatusBar) { HabitEditScreenRoute(onClose = { navController.popBackStack() }) }
             }
-            // Placeholders until each screen is built (B02, E01, F10 in docs/PLAN.md).
-            composable<TodoListRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Todos) } }
+            composable<TodoEditRoute> {
+                Box(belowStatusBar) { TodoEditScreenRoute(onClose = { navController.popBackStack() }) }
+            }
+            // Placeholders until each screen is built (B02, E01, F10 in docs/PLAN.md). Todos already
+            // has its Add button, so S11 can be reached before the list exists.
+            composable<TodoListRoute> {
+                Box(belowStatusBar.fillMaxSize()) {
+                    TabPlaceholder(TopLevelDestination.Todos)
+                    AddButton(
+                        label = stringResource(R.string.todo_add),
+                        description = stringResource(R.string.todo_add_description),
+                        onClick = { navController.navigate(TodoEditRoute()) },
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.x16),
+                    )
+                }
+            }
             composable<StatsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Report) } }
             composable<SettingsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Settings) } }
         }

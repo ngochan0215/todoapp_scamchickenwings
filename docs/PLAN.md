@@ -5,15 +5,15 @@ Tracks progress only. Two sources define what to build:
 - [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to F16) and screens (S, P, N, W, L), with priorities.
 - [Design doc](https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit): schema, business rules and architecture. "Section" below refers to this doc.
 
-**Current step: 3 and 5** (steps 2 and 4 are done)
+**Current step: 5** (steps 1 to 4 are done)
 
 | Milestone | Step | Work | Status |
 |---|---|---|---|
 | Must have (priority 0) | 1 | Room and DataStore | Done |
 | | 2 | Statistics logic | Done |
-| | 3 | Repositories | In progress: habits, todos and settings done |
+| | 3 | Repositories | Done |
 | | 4 | App shell, habit screens, Dashboard habits | Done |
-| | 5 | Todo screens, Dashboard todos | Not started |
+| | 5 | Todo screens, Dashboard todos | In progress: todo form (S11) |
 | | 6 | Reminders | Not started |
 | | 7 | Reports, settings, demo data | Not started |
 | Should have (priority 1) | 8 | 19 functions | Not started |
@@ -70,11 +70,10 @@ Pure Kotlin; today's date is always a parameter. Best streak, skipped days and t
 ## 3. Repositories (`data/repository`)
 
 - [x] Way to test Room code: Robolectric, on SDK 34 because SDK 36 needs Java 21 (example: `HabitRepositoryTest`)
-- [ ] Tests for the `CheckConstraints` triggers
+- [x] Tests for the `CheckConstraints` triggers
 - [x] `Clock`, `TodayProvider` and `TimeModule`. Refreshing at midnight comes with F11 in step 8
 - [x] `TextNormalizer`: needed now because `title_search` is NOT NULL
 - [x] Model: `Todo`; mapping between entities and models
-- [ ] Model: `Reminder`, with `ReminderRepository` in step 6
 - [x] `HabitRepository`: create, edit, delete. Writes `habits` and `habit_schedules` in one transaction
 - [x] `HabitRepository`: check in and undo, today only (see Decisions). Demo data (F09) and import (F13) write past logs directly, not through check-in
 - [x] `TodoRepository`: create, edit, delete, mark done and not done. Alarm cancel and reset are TODOs until step 6
@@ -108,9 +107,9 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 ## 5. Todo screens and Dashboard todos
 
 - [ ] Add a `TodoDetailRoute`: S10 has no route in `Routes.kt` yet
-- [ ] **B01** Add a todo (S11)
-- [ ] **B07** Deadline date and optional time (P06, P07)
-- [ ] **B04** Edit a todo (S11)
+- [x] **B01** Add a todo (S11). Opened from "+ Todo" on the Todos tab, which is still a placeholder until B02
+- [x] **B07** Deadline date and optional time (P06, P07). Time waits for a date; each picker can remove its value
+- [ ] **B04** Edit a todo (S11). The form handles it; still needs a way in from S10
 - [ ] **B02** Todo list (S04)
 - [ ] **B03** Todo detail (S10)
 - [ ] **B05** Delete a todo after confirmation (P01)
@@ -123,6 +122,7 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 Rules are in section 6.
 
 - [ ] `ReminderScheduler`, the only place that sets or cancels alarms, and `ReminderRepository`
+- [ ] Model: `Reminder`; mapping between entity and model
 - [ ] Next trigger calculation in pure Kotlin, with unit tests
 - [ ] **D11** Notification channel, created at app start (L05)
 - [ ] **D01** Reminder time for a habit (S08, P06)

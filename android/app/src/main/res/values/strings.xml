@@ -113,6 +113,26 @@
     <string name="habit_error_start_in_past">Pick today or a later day</string>
     <string name="habit_error_start_after_check_in">There are check-ins before this day. Pick an earlier day.</string>
 
+    <!-- S11 New/Edit todo -->
+    <string name="todo_add">Todo</string>
+    <string name="todo_add_description">Add todo</string>
+    <string name="todo_new">New todo</string>
+    <string name="todo_edit">Edit todo</string>
+    <string name="todo_title">Title</string>
+    <string name="todo_title_hint">What needs doing?</string>
+    <string name="todo_description">Description (optional)</string>
+    <string name="todo_description_hint">Notes, links, details</string>
+    <string name="todo_date">Date</string>
+    <string name="todo_no_date">No date</string>
+    <string name="todo_remove_date">No date</string>
+    <string name="todo_time">Time</string>
+    <string name="todo_any_time">Any time</string>
+    <string name="todo_remove_time">Any time</string>
+    <string name="todo_save">Save todo</string>
+    <string name="todo_error_title_empty">Write what needs doing</string>
+    <string name="todo_error_title_too_long">Keep the title to 100 characters</string>
+    <string name="todo_error_time_without_date">Pick a date first</string>
+
     <!-- Icon and colour sheet (P05) -->
     <string name="colour">Colour</string>
     <string name="icon">Icon</string>

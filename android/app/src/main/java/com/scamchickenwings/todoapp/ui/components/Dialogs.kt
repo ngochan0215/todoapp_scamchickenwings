@@ -11,6 +11,22 @@ import androidx.compose.ui.res.stringResource
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
+/** Dialogs are only for what can't be undone: dropping what was typed on a form is one of those. */
+@Composable
+fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onKeep,
+        title = { Text(stringResource(R.string.discard_title)) },
+        text = { Text(stringResource(R.string.discard_body)) },
+        confirmButton = {
+            TextButton(onClick = onDiscard) {
+                Text(stringResource(R.string.discard_confirm), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = onKeep) { Text(stringResource(R.string.discard_keep)) } },
+    )
+}
+
 /**
  * Dialog "Danger" (P01): for what can't be undone. [body] names the item and what goes with it;
  * [confirm] is the red button, e.g. "Delete habit".
