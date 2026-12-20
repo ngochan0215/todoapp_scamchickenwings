@@ -22,6 +22,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -288,6 +289,54 @@ fun WeekdayToggle(
             style = TodoTheme.type.labelDefault,
             color = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * A whole number with − and + (Figma S08 "Times a day"): [label] and [hint] on the left, the value
+ * between the buttons. The buttons stop at [range].
+ */
+@Composable
+fun CountStepper(
+    label: String,
+    hint: String,
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    range: IntRange,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = TodoTheme.type.labelDefault, color = MaterialTheme.colorScheme.onBackground)
+            Text(hint, style = TodoTheme.type.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(Spacing.x8))
+        StepButton(R.drawable.ic_minus, stringResource(R.string.stepper_less, label), value > range.first) {
+            onValueChange(value - 1)
+        }
+        Text(
+            value.toString(),
+            modifier = Modifier
+                .width(Spacing.x48)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            style = TodoTheme.type.headingSection,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+        )
+        StepButton(R.drawable.ic_plus, stringResource(R.string.stepper_more, label), value < range.last) {
+            onValueChange(value + 1)
+        }
+    }
+}
+
+@Composable
+private fun StepButton(@DrawableRes icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(
+            painterResource(icon),
+            contentDescription = description,
+            tint = if (enabled) MaterialTheme.colorScheme.onBackground else TodoTheme.colors.textDisabled,
         )
     }
 }

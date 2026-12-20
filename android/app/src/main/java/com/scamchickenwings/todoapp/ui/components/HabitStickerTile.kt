@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +35,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,8 +54,10 @@ private val TileHeight = 114.dp
 
 /**
  * One habit in Today's sideways row (Figma "Habit sticker tile"). Due is a dashed slot that says
- * "Tap to stick"; done is a die-cut sticker in the habit colour, tilted by [tilt]; skipped is grey
- * with a skip icon. Tapping a due tile checks in, tapping a done one takes it back.
+ * "Tap to stick"; done is a die-cut sticker in the habit colour, tilted by [tilt]; partial (A16) is
+ * white with a Schedule Blue outline and "5 of 8"; skipped is grey with a skip icon. Tapping a due or
+ * partial tile checks in, tapping a done one takes it back; a long press opens the check-in sheet
+ * ([onLongPress], P04), whose action TalkBack names [longPressLabel].
  * [detail] is the second line ("Done 07:40"); [label] is what TalkBack says.
  */
 @Composable
@@ -65,6 +71,8 @@ fun HabitStickerTile(
     tilt: Float,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongPress: (() -> Unit)? = null,
+    longPressLabel: String? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -85,23 +93,36 @@ fun HabitStickerTile(
         TileState.Due -> Modifier
             .background(MaterialTheme.colorScheme.surface, shape)
             .dashedOutline(TodoTheme.colors.stickerSlot, 20.dp, width = 2.dp)
+        TileState.Partial -> Modifier
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .border(2.dp, TodoTheme.colors.scheduleFg, shape)
         TileState.Skipped -> Modifier.background(TodoTheme.colors.sunken, shape)
     }
     val ink = if (done) TodoTheme.colors.stickerOn else MaterialTheme.colorScheme.onSurface
-    val muted = if (done) TodoTheme.colors.stickerOn else MaterialTheme.colorScheme.onSurfaceVariant
+    val muted = when (state) {
+        TileState.Done -> TodoTheme.colors.stickerOn
+        TileState.Partial -> TodoTheme.colors.scheduleFg
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
     Column(
         modifier
             .size(TileWidth, TileHeight)
-            .toggleable(
-                value = done,
-                enabled = state != TileState.Skipped,
+            .combinedClickable(
+                enabled = state != TileState.Skipped || onLongPress != null,
                 role = Role.Checkbox,
                 interactionSource = interaction,
                 indication = null,
-                onValueChange = { onToggle() },
+                onLongClickLabel = longPressLabel,
+                onLongClick = onLongPress,
+                onClick = { if (state != TileState.Skipped) onToggle() },
             )
-            .clearAndSetSemantics { contentDescription = label }
+            .clearAndSetSemantics {
+                contentDescription = label
+                toggleableState = ToggleableState(done)
+                if (state != TileState.Skipped) onClick { onToggle(); true }
+                if (onLongPress != null) onLongClick(longPressLabel) { onLongPress(); true }
+            }
             .scale(pressScale * landing)
             .rotate(angle)
             .then(if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)

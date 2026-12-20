@@ -30,6 +30,9 @@ interface HabitDao {
     @Query("SELECT * FROM habits WHERE is_archived = :archived ORDER BY sort_order, id")
     fun observeAll(archived: Boolean = false): Flow<List<HabitEntity>>
 
+    @Query("SELECT * FROM habits WHERE is_archived = 1 ORDER BY updated_at DESC, id")
+    fun observeArchived(): Flow<List<HabitEntity>>
+
     @Query("SELECT * FROM habits")
     suspend fun getAll(): List<HabitEntity>
 

@@ -51,6 +51,9 @@ fun HabitCard(
     onClick: () -> Unit,
     onToggleStamp: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Today's check-ins and the target (A16); only shown while the stamp is partial. */
+    doneCount: Int = 0,
+    target: Int = 1,
 ) {
     val shape = TodoTheme.shapes.page
     Column(
@@ -79,8 +82,13 @@ fun HabitCard(
             HabitStamp(
                 state = stamp,
                 color = color.color,
-                label = stringResource(stamp.label, name),
+                label = if (stamp == StampState.Partial) {
+                    stringResource(R.string.stamp_partial, name, doneCount, target)
+                } else {
+                    stringResource(stamp.label, name)
+                },
                 onToggle = onToggleStamp,
+                count = stringResource(R.string.stamp_count, doneCount, target),
             )
         }
         Spacer(Modifier.height(Spacing.x12))
@@ -127,6 +135,7 @@ private val StampState.label: Int
     get() = when (this) {
         StampState.Due -> R.string.stamp_due
         StampState.Done -> R.string.stamp_done
+        StampState.Partial -> R.string.stamp_due
         StampState.Skipped -> R.string.stamp_skipped
         StampState.NotToday -> R.string.stamp_not_today
     }

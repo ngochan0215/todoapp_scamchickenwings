@@ -59,6 +59,7 @@ sealed interface DashboardState {
 
 sealed interface DashboardEvent {
     data class CheckedIn(val habitId: Long, val name: String) : DashboardEvent
+    data class Skipped(val habitId: Long, val name: String) : DashboardEvent
     data object Undone : DashboardEvent
     data class Failed(val error: HabitError?) : DashboardEvent
     data class TodoDone(val todoId: Long, val title: String) : DashboardEvent
@@ -135,10 +136,13 @@ constructor(
         attempts.value++
     }
 
-    /** "Tap to stick" on a due tile (A07); tapping a done tile takes it back (A08), as on S03. */
+    /**
+     * "Tap to stick" on a due tile (A07), or one more on a partial one (A16); tapping a done tile takes
+     * one back (A08), as on S03.
+     */
     fun toggle(item: TodayHabit) = run {
         when (item.state) {
-            TileState.Due -> {
+            TileState.Due, TileState.Partial -> {
                 repository.checkIn(item.habit.id, today.value)
                 DashboardEvent.CheckedIn(item.habit.id, item.habit.name)
             }
@@ -150,7 +154,19 @@ constructor(
         }
     }
 
-    /** The snackbar's Undo after a check-in. */
+    /** P04: check in with a note (A14). */
+    fun checkIn(item: TodayHabit, note: String) = run {
+        repository.checkIn(item.habit.id, today.value, note)
+        DashboardEvent.CheckedIn(item.habit.id, item.habit.name)
+    }
+
+    /** P04: skip today (A13), with an optional note. */
+    fun skip(item: TodayHabit, note: String) = run {
+        repository.skip(item.habit.id, today.value, note)
+        DashboardEvent.Skipped(item.habit.id, item.habit.name)
+    }
+
+    /** The snackbar's Undo after a check-in or a skip. */
     fun undoCheckIn(habitId: Long) = run {
         repository.undoCheckIn(habitId, today.value)
         null

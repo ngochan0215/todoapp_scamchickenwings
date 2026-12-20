@@ -24,9 +24,9 @@ import androidx.compose.ui.unit.dp
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
-/** The ⋮ menu of a detail screen's top bar (S07, S10): Edit, then Delete in red. */
+/** The ⋮ menu of a detail screen's top bar (S07, S10): Edit, Archive when given (S07), then Delete in red. */
 @Composable
-fun MoreMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
+fun MoreMenu(onEdit: () -> Unit, onDelete: () -> Unit, onArchive: (() -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -45,6 +45,12 @@ fun MoreMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
             MenuItem(R.drawable.ic_pencil, stringResource(R.string.action_edit), MaterialTheme.colorScheme.onSurface) {
                 open = false
                 onEdit()
+            }
+            if (onArchive != null) {
+                MenuItem(R.drawable.ic_archive, stringResource(R.string.action_archive), MaterialTheme.colorScheme.onSurface) {
+                    open = false
+                    onArchive()
+                }
             }
             MenuItem(R.drawable.ic_trash_2, stringResource(R.string.action_delete), MaterialTheme.colorScheme.error) {
                 open = false

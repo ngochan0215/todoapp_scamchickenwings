@@ -28,6 +28,7 @@ import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
 import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScreenRoute
+import com.scamchickenwings.todoapp.ui.habit.archived.ArchivedHabitsRoute as ArchivedHabitsScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
@@ -86,8 +87,12 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     HabitListScreenRoute(
                         onAddHabit = { navController.navigate(HabitEditRoute()) },
                         onOpenHabit = { id -> navController.navigate(HabitDetailRoute(id)) },
+                        onOpenArchived = { navController.navigate(ArchivedHabitsRoute) },
                     )
                 }
+            }
+            composable<ArchivedHabitsRoute> {
+                Box(belowStatusBar) { ArchivedHabitsScreenRoute(onBack = { navController.popBackStack() }) }
             }
             composable<HabitDetailRoute> {
                 Box(belowStatusBar) {

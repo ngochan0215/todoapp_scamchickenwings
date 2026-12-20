@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +60,9 @@ import com.scamchickenwings.todoapp.ui.components.detailCard
 import com.scamchickenwings.todoapp.ui.components.IconTile
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SecondaryButton
+import com.scamchickenwings.todoapp.ui.components.TextActionButton
+import com.scamchickenwings.todoapp.ui.habit.CheckInSheet
+import com.scamchickenwings.todoapp.ui.todo.formatDueDate
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
 import com.scamchickenwings.todoapp.ui.habit.StampState
 import com.scamchickenwings.todoapp.ui.habit.WeekDay
@@ -84,8 +89,21 @@ fun HabitDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: Habi
     val context = LocalContext.current
 
     LaunchedEffect(viewModel) {
-        viewModel.errors.collect { error ->
-            snackbar.showSnackbar(resources.getString(error.checkInMessage), duration = context.snackbarDuration())
+        viewModel.events.collect { event ->
+            val duration = context.snackbarDuration()
+            when (event) {
+                HabitDetailEvent.Archived -> onBack()
+                HabitDetailEvent.Counted -> {
+                    val result = snackbar.showSnackbar(
+                        message = resources.getString(R.string.habit_counted),
+                        actionLabel = resources.getString(R.string.action_undo),
+                        duration = duration,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoCheckIn()
+                }
+                is HabitDetailEvent.Failed ->
+                    snackbar.showSnackbar(resources.getString(event.error.checkInMessage), duration = duration)
+            }
         }
     }
     // Deleted here, or gone while the screen was open: nothing left to show.
@@ -100,7 +118,10 @@ fun HabitDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: Habi
             back = onBack,
             edit = { (state as? HabitDetailState.Loaded)?.let { onEdit(it.habit.id) } },
             delete = viewModel::delete,
-            checkIn = viewModel::checkIn,
+            archive = viewModel::archive,
+            checkIn = { viewModel.checkIn() },
+            checkInWithNote = { viewModel.checkIn(it) },
+            skip = viewModel::skip,
             undoCheckIn = viewModel::undoCheckIn,
             previousMonth = viewModel::previousMonth,
             nextMonth = viewModel::nextMonth,
@@ -112,7 +133,10 @@ class HabitDetailActions(
     val back: () -> Unit,
     val edit: () -> Unit,
     val delete: () -> Unit,
+    val archive: () -> Unit,
     val checkIn: () -> Unit,
+    val checkInWithNote: (String) -> Unit,
+    val skip: (String) -> Unit,
     val undoCheckIn: () -> Unit,
     val previousMonth: () -> Unit,
     val nextMonth: () -> Unit,
@@ -121,6 +145,7 @@ class HabitDetailActions(
 @Composable
 fun HabitDetailScreen(state: HabitDetailState, snackbar: SnackbarHostState, actions: HabitDetailActions) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var showSheet by rememberSaveable { mutableStateOf(false) }
     val loaded = state as? HabitDetailState.Loaded
 
     Scaffold(
@@ -128,20 +153,13 @@ fun HabitDetailScreen(state: HabitDetailState, snackbar: SnackbarHostState, acti
         contentWindowInsets = WindowInsets(0),
         topBar = {
             BackTopBar(onBack = actions.back) {
-                if (loaded != null) MoreMenu(onEdit = actions.edit, onDelete = { confirmDelete = true })
+                if (loaded != null) {
+                    MoreMenu(onEdit = actions.edit, onDelete = { confirmDelete = true }, onArchive = actions.archive)
+                }
             }
         },
         bottomBar = {
-            when (loaded?.stamp) {
-                StampState.Due -> ActionBar {
-                    PrimaryButton(stringResource(R.string.habit_check_in_today), onClick = actions.checkIn)
-                }
-                StampState.Done -> ActionBar {
-                    SecondaryButton(stringResource(R.string.habit_undo_today), onClick = actions.undoCheckIn)
-                }
-                // Not a habit day (or skipped, A13): nothing to do today.
-                else -> Unit
-            }
+            if (loaded != null) BottomActions(loaded, actions, onSkip = { showSheet = true })
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -156,6 +174,21 @@ fun HabitDetailScreen(state: HabitDetailState, snackbar: SnackbarHostState, acti
                 is HabitDetailState.Loaded -> DetailBody(state, actions)
             }
         }
+    }
+
+    // Opened by "Skip today": the sheet also takes a note, or checks in instead (P04).
+    if (showSheet && loaded != null && (loaded.stamp == StampState.Due || loaded.stamp == StampState.Partial)) {
+        CheckInSheet(
+            name = loaded.habit.name,
+            subtitle = stringResource(
+                R.string.check_in_today_streak_subtitle,
+                formatDueDate(loaded.today, loaded.today),
+                pluralStringResource(R.plurals.habit_streak_days, loaded.currentStreak, loaded.currentStreak),
+            ),
+            onCheckIn = { showSheet = false; actions.checkInWithNote(it) },
+            onSkip = { showSheet = false; actions.skip(it) },
+            onDismiss = { showSheet = false },
+        )
     }
 
     if (confirmDelete && loaded != null) {
@@ -208,16 +241,68 @@ private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActio
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(Spacing.x8))
-            Text(scheduleText(habit, state.today), style = TodoTheme.type.labelDefault, color = TodoTheme.colors.scheduleFg)
+            Text(scheduleText(habit, state.today, short = false), style = TodoTheme.type.labelDefault, color = TodoTheme.colors.scheduleFg)
         }
 
-        state.checkedInAt?.let { at ->
-            Banner(stringResource(R.string.habit_checked_in_at, formatTime(at)), BannerTone.Info)
-        }
+        TodayBanner(state)
 
         StatsCard(state)
 
         MonthCard(state, color.color, actions)
+    }
+}
+
+/**
+ * What today's buttons do: check in, or +1 on a habit counted several times a day (A16), with "Skip
+ * today" under it (A13); take a check-in or a skip back. Nothing on a day off.
+ */
+@Composable
+private fun BottomActions(state: HabitDetailState.Loaded, actions: HabitDetailActions, onSkip: () -> Unit) {
+    val target = state.habit.targetCount
+    when (state.stamp) {
+        StampState.Due, StampState.Partial -> ActionBar {
+            PrimaryButton(
+                if (target > 1) {
+                    stringResource(R.string.habit_add_one, state.todayCount, target)
+                } else {
+                    stringResource(R.string.habit_check_in_today)
+                },
+                onClick = actions.checkIn,
+            )
+            TextActionButton(
+                stringResource(R.string.habit_skip_today),
+                onClick = onSkip,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
+        StampState.Done -> ActionBar {
+            SecondaryButton(stringResource(R.string.habit_undo_today), onClick = actions.undoCheckIn)
+        }
+        StampState.Skipped -> ActionBar {
+            SecondaryButton(stringResource(R.string.habit_undo_skip), onClick = actions.undoCheckIn)
+        }
+        StampState.NotToday -> Unit
+    }
+}
+
+/** "Checked in today at 07:40" or "Skipped today", then today's note (A14) when there is one. */
+@Composable
+private fun TodayBanner(state: HabitDetailState.Loaded) {
+    val text = when (state.stamp) {
+        StampState.Done, StampState.Partial ->
+            state.checkedInAt?.let { stringResource(R.string.habit_checked_in_at, formatTime(it)) }
+        StampState.Skipped -> stringResource(R.string.habit_skipped_today)
+        else -> null
+    } ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
+        Banner(text, BannerTone.Info)
+        state.todayNote?.let { note ->
+            Text(
+                stringResource(R.string.habit_today_note, note),
+                style = TodoTheme.type.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
