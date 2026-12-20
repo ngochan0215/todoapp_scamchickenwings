@@ -14,6 +14,7 @@ import com.scamchickenwings.todoapp.ui.todo.list.TodoSectionKey
 import com.scamchickenwings.todoapp.ui.todo.list.TodoStatus
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 /** A deadline as the design writes it, "Thu 17 Dec", in the phone's language; with the year when it is not this year. */
@@ -44,8 +45,11 @@ fun formatDeadline(date: LocalDate, time: LocalTime?, today: LocalDate): String 
 fun deadlineTag(item: TodoListItem, today: LocalDate): Pair<String, DeadlineTone>? {
     val due = item.todo.dueDate
     return when {
-        item.status == TodoStatus.DONE && item.doneTime != null ->
-            stringResource(R.string.todo_done_at, formatTime(item.doneTime)) to DeadlineTone.Done
+        item.status == TodoStatus.DONE && item.doneAt != null -> {
+            val doneAt = item.doneAt
+            val whenDone = if (item.showDoneDate) formatDueDate(doneAt.toLocalDate(), today) else formatTime(doneAt.toLocalTime())
+            stringResource(R.string.todo_done_at, whenDone) to DeadlineTone.Done
+        }
         due == null -> null
         item.status == TodoStatus.OVERDUE ->
             stringResource(R.string.todo_overdue_since, formatDue(due, item.todo.dueTime, today)) to DeadlineTone.Overdue
@@ -54,21 +58,50 @@ fun deadlineTag(item: TodoListItem, today: LocalDate): Pair<String, DeadlineTone
     }
 }
 
-/** "Overdue", "Today · Thu 17 Dec", "Fri 18 Dec" or "No deadline". */
+/**
+ * "Overdue", "Today · Thu 17 Dec", "Tomorrow · Fri 18 Dec", "Sat 19 Dec", "Later in December",
+ * "January 2027" or "No deadline"; on Done, "Yesterday · Wed 16 Dec", "Done on Sun 29 Nov".
+ */
 @Composable
 fun sectionTitle(key: TodoSectionKey, today: LocalDate): String = when (key) {
     TodoSectionKey.Overdue -> stringResource(R.string.todo_section_overdue)
     TodoSectionKey.NoDeadline -> stringResource(R.string.todo_section_no_deadline)
-    is TodoSectionKey.Day ->
-        if (key.date == today) stringResource(R.string.todo_section_today, formatDueDate(today, today))
-        else formatDueDate(key.date, today)
+    is TodoSectionKey.Day -> dayTitle(key.date, today, yesterday = false)
+    is TodoSectionKey.DoneOn -> dayTitle(key.date, today, yesterday = true)
+    is TodoSectionKey.Month ->
+        if (key.month == YearMonth.from(today)) stringResource(R.string.todo_section_later_in, monthName(key.month, today, withYear = false))
+        else monthName(key.month, today, withYear = key.month.year != today.year)
+    is TodoSectionKey.JumpDone -> stringResource(R.string.todo_section_done_on, formatDueDate(key.date, today))
+    is TodoSectionKey.JumpDue -> stringResource(R.string.todo_section_due_on, formatDueDate(key.date, today))
 }
 
-/** What is left in the group: "3 left" for today, a plain count for the others, nothing at 0. */
+@Composable
+private fun dayTitle(date: LocalDate, today: LocalDate, yesterday: Boolean): String = when {
+    date == today -> stringResource(R.string.todo_section_today, formatDueDate(date, today))
+    date == today.plusDays(1) && !yesterday -> stringResource(R.string.todo_section_tomorrow, formatDueDate(date, today))
+    date == today.minusDays(1) && yesterday -> stringResource(R.string.todo_section_yesterday, formatDueDate(date, today))
+    else -> formatDueDate(date, today)
+}
+
+/** "December", or "January 2027" in another year; standalone month names, as Vietnamese needs. */
+@Composable
+fun monthName(month: YearMonth, today: LocalDate, withYear: Boolean = month.year != today.year): String {
+    val locale = currentLocale()
+    val pattern = if (withYear) "LLLL yyyy" else "LLLL"
+    return month.format(DateTimeFormatter.ofPattern(pattern, locale)).replaceFirstChar { it.titlecase(locale) }
+}
+
+/**
+ * The header's number: "3 left" for today, what is left for other dates, how many were done on
+ * Done's days, nothing at 0.
+ */
 @Composable
 fun sectionTrailing(section: TodoSection, today: LocalDate): String? {
-    val left = section.openCount
-    if (left == 0) return null
+    val count = when (section.key) {
+        is TodoSectionKey.DoneOn, is TodoSectionKey.JumpDone, is TodoSectionKey.JumpDue -> section.items.size
+        else -> section.openCount
+    }
+    if (count == 0) return null
     val isToday = (section.key as? TodoSectionKey.Day)?.date == today
-    return if (isToday) pluralStringResource(R.plurals.today_left, left, left) else left.toString()
+    return if (isToday) pluralStringResource(R.plurals.today_left, count, count) else count.toString()
 }

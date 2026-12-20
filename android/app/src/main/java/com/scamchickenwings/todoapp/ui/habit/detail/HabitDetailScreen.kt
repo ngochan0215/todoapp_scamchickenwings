@@ -49,6 +49,8 @@ import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.DangerDialog
 import com.scamchickenwings.todoapp.ui.components.DayCell
+import com.scamchickenwings.todoapp.ui.components.LegendItem
+import com.scamchickenwings.todoapp.ui.components.MonthCalendar
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.MoreMenu
@@ -250,86 +252,27 @@ private fun Stat(value: String, label: String, modifier: Modifier) {
 
 @Composable
 private fun MonthCard(state: HabitDetailState.Loaded, color: Color, actions: HabitDetailActions) {
-    val locale = currentLocale()
-    Column(
-        Modifier
-            .detailCard()
-            .padding(Spacing.x16),
-        verticalArrangement = Arrangement.spacedBy(Spacing.x12),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                monthTitle(state.month, locale),
-                modifier = Modifier.weight(1f).semantics { heading() },
-                style = TodoTheme.type.headingSection,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            MonthArrow(R.drawable.ic_chevron_left, R.string.month_previous, state.canGoBack, actions.previousMonth)
-            MonthArrow(R.drawable.ic_chevron_right, R.string.month_next, state.canGoForward, actions.nextMonth)
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.x4)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.x4)) {
-                state.weeks.first().forEachIndexed { i, _ ->
-                    val day = weekdayAt(state.weeks, i)
-                    Text(
-                        day.getDisplayName(TextStyle.NARROW, locale),
-                        modifier = Modifier.weight(1f),
-                        style = TodoTheme.type.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-            state.weeks.forEach { week ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.x4)) {
-                    week.forEach { slot ->
-                        if (slot == null) {
-                            Spacer(Modifier.weight(1f))
-                        } else {
-                            DayCell(
-                                day = slot.date.dayOfMonth,
-                                state = slot.state,
-                                color = color,
-                                label = dayLabel(slot),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Legend()
-    }
-}
-
-@Composable
-private fun MonthArrow(icon: Int, description: Int, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(
-            painterResource(icon),
-            contentDescription = stringResource(description),
-            tint = if (enabled) MaterialTheme.colorScheme.onSurface else TodoTheme.colors.textDisabled,
+    MonthCalendar(
+        month = state.month,
+        weeks = state.weeks,
+        dateOf = WeekDay::date,
+        canGoBack = state.canGoBack,
+        canGoForward = state.canGoForward,
+        onPrevious = actions.previousMonth,
+        onNext = actions.nextMonth,
+        legend = {
+            LegendItem(R.drawable.ic_check, stringResource(R.string.legend_done), TodoTheme.colors.doneFg)
+            LegendItem(R.drawable.ic_skip_forward, stringResource(R.string.legend_skipped), MaterialTheme.colorScheme.onSurfaceVariant)
+            LegendItem(R.drawable.ic_x, stringResource(R.string.legend_missed), MaterialTheme.colorScheme.onSurfaceVariant)
+        },
+    ) { slot, modifier ->
+        DayCell(
+            day = slot.date.dayOfMonth,
+            state = slot.state,
+            color = color,
+            label = dayLabel(slot),
+            modifier = modifier,
         )
-    }
-}
-
-@Composable
-private fun Legend() {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.x16)) {
-        LegendItem(R.drawable.ic_check, R.string.legend_done, TodoTheme.colors.doneFg)
-        LegendItem(R.drawable.ic_skip_forward, R.string.legend_skipped, MaterialTheme.colorScheme.onSurfaceVariant)
-        LegendItem(R.drawable.ic_x, R.string.legend_missed, MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun LegendItem(icon: Int, label: Int, tint: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(Spacing.x4))
-        Text(stringResource(label), style = TodoTheme.type.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -347,9 +290,3 @@ private fun dayLabel(day: WeekDay): String {
     return stringResource(res, date)
 }
 
-/** The weekday of column [i]: read from any date in that column. */
-private fun weekdayAt(weeks: List<List<WeekDay?>>, i: Int): DayOfWeek =
-    weeks.firstNotNullOf { it[i] }.date.dayOfWeek
-
-private fun monthTitle(month: YearMonth, locale: Locale): String =
-    month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }

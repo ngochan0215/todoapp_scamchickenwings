@@ -146,6 +146,34 @@
     <string name="todo_done_at">Done %1$s</string>
     <string name="todo_marked_done">%1$s done</string>
     <string name="todo_marked_not_done">Marked not done</string>
+    <!-- S04 filters, long lists and the Done history (Figma "S04 Todos · Proposal: long lists and history") -->
+    <string name="todo_filter_all">All</string>
+    <string name="todo_filter_today">Today</string>
+    <string name="todo_filter_overdue">Overdue</string>
+    <string name="todo_filter_done">Done</string>
+    <string name="todo_section_tomorrow">Tomorrow · %1$s</string>
+    <string name="todo_section_yesterday">Yesterday · %1$s</string>
+    <string name="todo_section_later_in">Later in %1$s</string>
+    <string name="todo_section_done_on">Done on %1$s</string>
+    <string name="todo_section_due_on">Due on %1$s</string>
+    <plurals name="todo_show_all_overdue">
+        <item quantity="one">Show all %1$d overdue</item>
+        <item quantity="other">Show all %1$d overdue</item>
+    </plurals>
+    <string name="todo_jump_to_day">Jump to a day</string>
+    <string name="todo_showing_day">Showing %1$s</string>
+    <string name="todo_back_to_latest">Back to latest</string>
+    <string name="todo_legend_done_day">A todo was done that day</string>
+    <string name="todo_day_has_done">%1$s, a todo was done</string>
+    <string name="todo_day_plain">%1$s</string>
+    <string name="todos_today_empty_title">Nothing due today</string>
+    <string name="todos_today_empty_body">Todos with today’s deadline show up here.</string>
+    <string name="todos_overdue_empty_title">Nothing overdue</string>
+    <string name="todos_overdue_empty_body">Every todo with a deadline is still on time.</string>
+    <string name="todos_done_empty_title">Nothing done yet</string>
+    <string name="todos_done_empty_body">Todos you finish show up here, newest first.</string>
+    <string name="todos_day_empty_title">Nothing on %1$s</string>
+    <string name="todos_day_empty_body">No todo was done or due that day.</string>
 
     <!-- S10 Todo detail, P01 -->
     <string name="todo_deadline">Deadline</string>

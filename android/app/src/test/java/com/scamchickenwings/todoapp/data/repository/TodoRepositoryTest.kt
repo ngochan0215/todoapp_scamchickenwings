@@ -187,4 +187,60 @@ class TodoRepositoryTest {
         assertEquals(1, repository.observeDoneCount(monday, sunday.plusDays(1)).first())
         assertEquals(0, repository.observeDoneCount(sunday.plusDays(1), sunday.plusDays(8)).first())
     }
+
+    // S04's default list, the Done history and "Jump to a day" (B10)
+
+    private suspend fun doneAt(title: String, at: LocalDateTime, due: LocalDate? = null): Long {
+        val id = repository.create(TodoDraft(title = title, dueDate = due))
+        now = at
+        repository.setDone(id, true)
+        return id
+    }
+
+    @Test fun `the default list has open todos and those done today, not older done ones`() = runBlocking {
+        repository.create(TodoDraft(title = "Open"))
+        doneAt("Done last night", monday.minusDays(1).atTime(23, 59))
+        doneAt("Done this morning", monday.atTime(0, 0))
+        now = monday.atTime(12, 0)
+
+        assertEquals(
+            setOf("Open", "Done this morning"),
+            repository.observeOpenAndDoneOn(monday).first().map { it.title }.toSet(),
+        )
+    }
+
+    @Test fun `the Done history starts at a date, newest first, and knows the first done day`() = runBlocking {
+        doneAt("November", LocalDate.of(2026, 11, 29).atTime(10, 0))
+        doneAt("Early December", LocalDate.of(2026, 12, 1).atTime(8, 0))
+        doneAt("Late December", LocalDate.of(2026, 12, 14).atTime(8, 0))
+        repository.create(TodoDraft(title = "Still open"))
+
+        assertEquals(
+            listOf("Late December", "Early December"),
+            repository.observeDoneSince(LocalDate.of(2026, 12, 1)).first().map { it.title },
+        )
+        assertEquals(LocalDate.of(2026, 11, 29), repository.observeFirstDoneDay().first())
+    }
+
+    @Test fun `done days are local days of the month`() = runBlocking {
+        doneAt("Late on the 30th", LocalDate.of(2026, 11, 30).atTime(23, 30))
+        doneAt("First of December", LocalDate.of(2026, 12, 1).atTime(0, 10))
+
+        assertEquals(setOf(LocalDate.of(2026, 11, 30)), repository.observeDoneDays(java.time.YearMonth.of(2026, 11)).first())
+        assertEquals(setOf(LocalDate.of(2026, 12, 1)), repository.observeDoneDays(java.time.YearMonth.of(2026, 12)).first())
+    }
+
+    @Test fun `a day has the todos done that day and those due that day`() = runBlocking {
+        val day = LocalDate.of(2026, 11, 29)
+        doneAt("Done that day", day.atTime(10, 0))
+        doneAt("Due that day, done later", LocalDate.of(2026, 12, 1).atTime(9, 0), due = day)
+        repository.create(TodoDraft(title = "Due that day, still open", dueDate = day))
+        doneAt("Done the next day", day.plusDays(1).atTime(0, 0))
+        repository.create(TodoDraft(title = "Due the day before", dueDate = day.minusDays(1)))
+
+        assertEquals(
+            setOf("Done that day", "Due that day, done later", "Due that day, still open"),
+            repository.observeOnDay(day).first().map { it.title }.toSet(),
+        )
+    }
 }

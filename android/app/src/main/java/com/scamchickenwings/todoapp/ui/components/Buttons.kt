@@ -3,6 +3,7 @@ package com.scamchickenwings.todoapp.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -76,6 +78,20 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         shape = TodoTheme.shapes.control,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+    ) {
+        Text(text, style = TodoTheme.type.labelLarge)
+    }
+}
+
+/** Text button (Figma "Button", Style Text): a quiet action in a list, e.g. "Show all 12 overdue". */
+@Composable
+fun TextActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = Spacing.minTouchTarget),
+        shape = TodoTheme.shapes.control,
+        colors = ButtonDefaults.textButtonColors(contentColor = TodoTheme.colors.scheduleFg),
+        contentPadding = PaddingValues(horizontal = 0.dp),
     ) {
         Text(text, style = TodoTheme.type.labelLarge)
     }

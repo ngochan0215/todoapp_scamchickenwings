@@ -39,6 +39,29 @@ interface TodoDao {
     @Query("SELECT * FROM todos WHERE " + FILTER_DONE + " ORDER BY priority DESC, " + ORDER_BY_DEADLINE)
     fun observeByPriority(done: Boolean? = null): Flow<List<TodoEntity>>
 
+    /** S04's default list: every open todo, and those done since [fromMillis] (start of today). */
+    @Query("SELECT * FROM todos WHERE is_done = 0 OR done_at >= :fromMillis ORDER BY " + ORDER_BY_DEADLINE)
+    fun observeOpenOrDoneSince(fromMillis: Long): Flow<List<TodoEntity>>
+
+    /** The Done filter (B10): todos done since [fromMillis], newest first. */
+    @Query("SELECT * FROM todos WHERE is_done = 1 AND done_at >= :fromMillis ORDER BY done_at DESC, id DESC")
+    fun observeDoneSince(fromMillis: Long): Flow<List<TodoEntity>>
+
+    /** When the first todo still marked done was done, or null when none is. */
+    @Query("SELECT MIN(done_at) FROM todos WHERE is_done = 1")
+    fun observeFirstDoneAt(): Flow<Long?>
+
+    /** done_at of the todos done in [fromMillis, toMillis), for the calendar's marks. */
+    @Query("SELECT done_at FROM todos WHERE is_done = 1 AND done_at >= :fromMillis AND done_at < :toMillis")
+    fun observeDoneAtBetween(fromMillis: Long, toMillis: Long): Flow<List<Long>>
+
+    /** "Jump to a day": todos done in [fromMillis, toMillis), and todos due on [day]. */
+    @Query(
+        "SELECT * FROM todos WHERE (is_done = 1 AND done_at >= :fromMillis AND done_at < :toMillis)" +
+            " OR due_date = :day ORDER BY " + ORDER_BY_DEADLINE,
+    )
+    fun observeOnDay(day: LocalDate, fromMillis: Long, toMillis: Long): Flow<List<TodoEntity>>
+
     /** B09: [query] is already normalized like title_search (lowercase, no diacritics). */
     @Query(
         "SELECT * FROM todos WHERE title_search LIKE '%' || :query || '%' AND " + FILTER_DONE +

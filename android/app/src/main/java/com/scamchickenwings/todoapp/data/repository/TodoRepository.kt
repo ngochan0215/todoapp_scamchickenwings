@@ -8,7 +8,9 @@ import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +32,27 @@ constructor(
     /** B02: every todo by deadline, those without one last. [done] = null returns both states. */
     fun observeTodos(done: Boolean? = null): Flow<List<Todo>> =
         todoDao.observeByDeadline(done).map { list -> list.map { it.toModel() } }
+
+    /** S04's default list: open todos and those done today, by deadline. Older done todos stay in the database. */
+    fun observeOpenAndDoneOn(today: LocalDate): Flow<List<Todo>> =
+        todoDao.observeOpenOrDoneSince(startOf(today)).map { list -> list.map { it.toModel() } }
+
+    /** The Done filter (B10): todos done from the start of [from], newest first. */
+    fun observeDoneSince(from: LocalDate): Flow<List<Todo>> =
+        todoDao.observeDoneSince(startOf(from)).map { list -> list.map { it.toModel() } }
+
+    /** The local day the first todo still marked done was done, or null when none is. */
+    fun observeFirstDoneDay(): Flow<LocalDate?> =
+        todoDao.observeFirstDoneAt().map { millis -> millis?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDate() } }
+
+    /** The days of [month] on which at least one todo was done, for the calendar. */
+    fun observeDoneDays(month: YearMonth): Flow<Set<LocalDate>> =
+        todoDao.observeDoneAtBetween(startOf(month.atDay(1)), startOf(month.plusMonths(1).atDay(1)))
+            .map { list -> list.mapTo(HashSet()) { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDate() } }
+
+    /** "Jump to a day": todos done on [day] (local time) and todos due on [day]. */
+    fun observeOnDay(day: LocalDate): Flow<List<Todo>> =
+        todoDao.observeOnDay(day, startOf(day), startOf(day.plusDays(1))).map { list -> list.map { it.toModel() } }
 
     /** B03: emits null once the todo is deleted. */
     fun observeTodo(id: Long): Flow<Todo?> = todoDao.observeById(id).map { it?.toModel() }

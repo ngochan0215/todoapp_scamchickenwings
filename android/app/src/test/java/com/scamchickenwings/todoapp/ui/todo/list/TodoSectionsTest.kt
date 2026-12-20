@@ -5,8 +5,11 @@ import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TodoSectionsTest {
@@ -93,7 +96,7 @@ class TodoSectionsTest {
         )
         val done = sections[0].items.last()
         assertEquals(TodoStatus.DONE, done.status)
-        assertEquals(LocalTime.of(9, 0), done.doneTime)
+        assertEquals(now.withHour(9), done.doneAt)
         assertEquals(1, sections[0].openCount)
     }
 
@@ -107,5 +110,93 @@ class TodoSectionsTest {
     @Test
     fun `no todos means no groups`() {
         assertEquals(emptyList<TodoSection>(), group())
+    }
+
+    @Test
+    fun `a week ahead gets a group per day, then the rest of the month, then each month`() {
+        val sections = group(
+            todo(1, today.plusDays(6)),
+            todo(2, today.plusDays(7)),
+            todo(3, LocalDate.of(2026, 12, 31)),
+            todo(4, LocalDate.of(2027, 1, 5)),
+            todo(5, LocalDate.of(2027, 3, 1)),
+            todo(6, null),
+        )
+        assertEquals(
+            listOf(
+                TodoSectionKey.Day(today.plusDays(6)) to listOf(1L),
+                TodoSectionKey.Month(YearMonth.of(2026, 12)) to listOf(2L, 3L),
+                TodoSectionKey.Month(YearMonth.of(2027, 1)) to listOf(4L),
+                TodoSectionKey.Month(YearMonth.of(2027, 3)) to listOf(5L),
+                TodoSectionKey.NoDeadline to listOf(6L),
+            ),
+            sections.shape(),
+        )
+    }
+
+    @Test
+    fun `near the end of a month the week ahead runs into the next one`() {
+        val lateDecember = LocalDateTime.of(2026, 12, 28, 9, 0)
+        val sections = TodoSections.group(
+            listOf(todo(1, LocalDate.of(2027, 1, 3)), todo(2, LocalDate.of(2027, 1, 4))),
+            lateDecember,
+            zone,
+        )
+        assertEquals(
+            listOf(
+                TodoSectionKey.Day(LocalDate.of(2027, 1, 3)) to listOf(1L),
+                TodoSectionKey.Month(YearMonth.of(2027, 1)) to listOf(2L),
+            ),
+            sections.shape(),
+        )
+    }
+
+    @Test
+    fun `the history groups done todos by the day they were done, newest first`() {
+        val sections = TodoSections.history(
+            listOf(
+                todo(1, doneAt = now.minusDays(1).withHour(8)),
+                todo(2, doneAt = now.withHour(9)),
+                todo(3, doneAt = now.minusDays(1).withHour(20)),
+                todo(4, due = today),
+                todo(5, doneAt = now.minusDays(18)),
+            ),
+            zone,
+        )
+        assertEquals(
+            listOf(
+                TodoSectionKey.DoneOn(today) to listOf(2L),
+                TodoSectionKey.DoneOn(today.minusDays(1)) to listOf(3L, 1L),
+                TodoSectionKey.DoneOn(today.minusDays(18)) to listOf(5L),
+            ),
+            sections.shape(),
+        )
+    }
+
+    @Test
+    fun `a picked day lists what was done then, then what was due, each todo once`() {
+        val day = today.minusDays(18)
+        val sections = TodoSections.day(
+            listOf(
+                todo(1, due = day, doneAt = day.atTime(20, 0)),
+                todo(2, doneAt = day.atTime(10, 0)),
+                todo(3, due = day, doneAt = day.plusDays(2).atTime(9, 0)),
+                todo(4, due = day),
+            ),
+            day,
+            now,
+            zone,
+        )
+        assertEquals(
+            listOf(
+                TodoSectionKey.JumpDone(day) to listOf(2L, 1L),
+                TodoSectionKey.JumpDue(day) to listOf(4L, 3L),
+            ),
+            sections.shape(),
+        )
+        val due = sections[1].items
+        assertEquals(TodoStatus.OVERDUE, due[0].status)
+        assertTrue(due[1].showDoneDate)
+        assertFalse(sections[0].items[0].showDoneDate)
     }
 }

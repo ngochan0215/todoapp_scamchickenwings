@@ -168,7 +168,13 @@ Todos
 
 - [ ] **B08** Priority: high, medium, low
 - [ ] **B09** Search by title, ignoring diacritics
-- [ ] **B10** Filters: all, today, overdue, done. `TodoDao` has no query for "due today only", and search cannot be combined with "today" or "overdue" yet
+- [x] **B10** Filters: all, today, overdue, done. Today and Overdue filter the default list in memory; combining them with search waits for B09
+- [x] Long lists on S04, drafted in Figma as proposals ("S04 Todos · Proposal: long lists and history", [frames](https://www.figma.com/design/usbuKYOIalGInGnye3AzYh?node-id=59-4668)); agree on the frames before building:
+  - [x] Groups beyond this week: Today, Tomorrow, each day up to 7 days ahead, then the rest of this month, then one group per month, then No deadline (`TodoSections`)
+  - [x] Overdue shows its 3 oldest todos and "Show all N overdue"
+  - [x] `TodoDao` loads open todos plus those done today for the default list, instead of every todo (with B10)
+  - [x] Done filter as history: newest first, one group per day the todos were done ("Today", "Yesterday", then dates). Loads one date range at a time, not the whole table (with B10)
+  - [x] "Jump to a day" (calendar icon in place of Sort on Done): a month calendar sheet like S07's, marking days a todo was done. Picking a day shows the todos done that day and those due that day, with a "Back to latest" banner
 - [ ] **B12** Overdue warning (S02, S04, S10). S04 and S10 have it (Overdue group and tag, "Overdue since …" banner), moving at the due minute; S02 still to do
 - [x] **[test]** Searching "hoc" finds "Học tiếng Anh" (`TodoRepositoryTest`; the search UI is still B09)
 
