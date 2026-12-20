@@ -199,4 +199,43 @@ class TodoSectionsTest {
         assertTrue(due[1].showDoneDate)
         assertFalse(sections[0].items[0].showDoneDate)
     }
+
+    @Test
+    fun `today lists overdue oldest first, then due today by time, then done today`() {
+        val items = TodoSections.today(
+            listOf(
+                todo(1, due = today),
+                todo(2, due = today, time = LocalTime.of(17, 0)),
+                todo(3, due = today.minusDays(1)),
+                todo(4, due = today.minusDays(3)),
+                todo(5, due = today, time = LocalTime.of(9, 0)), // passed: overdue
+                todo(6, due = today, doneAt = now.withHour(11)),
+                todo(7, due = today.minusDays(2), doneAt = now.withHour(8)),
+            ),
+            now,
+            zone,
+        )
+        assertEquals(listOf(4L, 3L, 5L, 2L, 1L, 7L, 6L), items.map { it.todo.id })
+        assertEquals(
+            listOf(TodoStatus.OVERDUE, TodoStatus.OVERDUE, TodoStatus.OVERDUE, TodoStatus.OPEN, TodoStatus.OPEN, TodoStatus.DONE, TodoStatus.DONE),
+            items.map { it.status },
+        )
+    }
+
+    @Test
+    fun `today leaves out later and undated todos, and those done before today`() {
+        val items = TodoSections.today(
+            listOf(
+                todo(1, due = today.plusDays(1)),
+                todo(2, due = null),
+                todo(3, due = today, doneAt = now.minusDays(1)),
+                // Done today ahead of its deadline: it still counts for today.
+                todo(4, due = today.plusDays(5), doneAt = now.withHour(10)),
+                todo(5, due = null, doneAt = now.withHour(12)),
+            ),
+            now,
+            zone,
+        )
+        assertEquals(listOf(4L, 5L), items.map { it.todo.id })
+    }
 }

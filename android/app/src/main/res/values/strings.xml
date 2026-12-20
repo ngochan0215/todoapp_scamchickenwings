@@ -238,7 +238,7 @@
     <string name="habit_delete_body">“%1$s”, its check-ins and its reminder will be removed. You can’t undo this.</string>
     <string name="habit_delete_confirm">Delete habit</string>
 
-    <!-- S02 Today (habits; todos come with step 5) -->
+    <!-- S02 Today -->
     <string name="today_loading_status">Loading your day…</string>
     <string name="today_failed_status">Something went wrong</string>
     <string name="today_load_failed">Your list didn’t load. Your data is still on this phone.</string>
@@ -257,7 +257,29 @@
         <item quantity="one">%d habit left today</item>
         <item quantity="other">%d habits left today</item>
     </plurals>
+    <plurals name="today_todos_left">
+        <item quantity="one">%d todo left today</item>
+        <item quantity="other">%d todos left today</item>
+    </plurals>
+    <!-- "2 habits and 4 todos left today": %1$s is today_n_habits, %2$s today_n_todos -->
+    <string name="today_both_left">%1$s and %2$s left today</string>
+    <plurals name="today_n_habits">
+        <item quantity="one">%d habit</item>
+        <item quantity="other">%d habits</item>
+    </plurals>
+    <plurals name="today_n_todos">
+        <item quantity="one">%d todo</item>
+        <item quantity="other">%d todos</item>
+    </plurals>
     <string name="today_all_done_status">Every habit is done today</string>
+    <string name="today_all_done_status_todos">Every todo is done today</string>
+    <string name="today_all_done_status_both">Every habit and todo is done today</string>
+    <plurals name="today_overdue">
+        <item quantity="one">%d overdue</item>
+        <item quantity="other">%d overdue</item>
+    </plurals>
+    <!-- Todos header: "1 overdue · 4 left" -->
+    <string name="today_overdue_and_left">%1$s · %2$s</string>
     <plurals name="today_left">
         <item quantity="one">%d left</item>
         <item quantity="other">%d left</item>
@@ -266,10 +288,10 @@
     <string name="today_empty_title">A clear page</string>
     <string name="today_empty_body">Nothing is due today. Add a todo, or a habit you want to keep.</string>
     <string name="today_done_title">All done for today</string>
-    <plurals name="today_done_body">
-        <item quantity="one">%d habit stamped. Tomorrow’s page is ready when you are.</item>
-        <item quantity="other">%d habits stamped. Tomorrow’s page is ready when you are.</item>
-    </plurals>
+    <!-- %1$s is today_n_habits, %2$s today_n_todos -->
+    <string name="today_done_body_habits">%1$s stamped. Tomorrow’s page is ready when you are.</string>
+    <string name="today_done_body_todos">%1$s finished. Tomorrow’s page is ready when you are.</string>
+    <string name="today_done_body_both">%1$s stamped and %2$s finished. Tomorrow’s page is ready when you are.</string>
     <string name="tile_tap_to_stick">Tap to stick</string>
     <string name="tile_done_at">Done %1$s</string>
     <string name="tile_skipped">Skipped</string>

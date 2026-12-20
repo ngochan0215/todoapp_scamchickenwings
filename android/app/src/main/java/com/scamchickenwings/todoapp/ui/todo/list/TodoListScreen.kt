@@ -37,20 +37,17 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.ui.todo.TodoItemRow
 import com.scamchickenwings.todoapp.ui.components.AddButton
 import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
-import com.scamchickenwings.todoapp.ui.components.DeadlineTag
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.FilterChip
 import com.scamchickenwings.todoapp.ui.components.RootTopBar
 import com.scamchickenwings.todoapp.ui.components.SectionHeader
 import com.scamchickenwings.todoapp.ui.components.TextActionButton
-import com.scamchickenwings.todoapp.ui.components.TodoCheckState
-import com.scamchickenwings.todoapp.ui.components.TodoRow
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
 import com.scamchickenwings.todoapp.ui.theme.Spacing
-import com.scamchickenwings.todoapp.ui.todo.deadlineTag
 import com.scamchickenwings.todoapp.ui.todo.formatDueDate
 import com.scamchickenwings.todoapp.ui.todo.sectionTitle
 import com.scamchickenwings.todoapp.ui.todo.sectionTrailing
@@ -228,7 +225,13 @@ private fun LazyListScope.loadedList(state: TodoListState.Loaded, actions: TodoL
             section.items.size > OVERDUE_PREVIEW
         val shown = if (collapse) section.items.take(OVERDUE_PREVIEW) else section.items
         items(shown, key = { it.todo.id }) { item ->
-            TodoListRow(item, state.today, actions, Modifier.animateItem())
+            TodoItemRow(
+                item = item,
+                today = state.today,
+                onOpen = { actions.onOpenTodo(item.todo.id) },
+                onToggle = { actions.onToggleDone(item) },
+                modifier = Modifier.animateItem(),
+            )
         }
         if (collapse) {
             item(key = "show-all-overdue") {
@@ -293,21 +296,4 @@ private fun FilterEmptyState(state: TodoListState.Loaded) {
         else -> stringResource(R.string.todos_empty_title) to stringResource(R.string.todos_empty_body)
     }
     EmptyState(title = title, body = body)
-}
-
-@Composable
-private fun TodoListRow(item: TodoListItem, today: LocalDate, actions: TodoListActions, modifier: Modifier = Modifier) {
-    val tag = deadlineTag(item, today)
-    TodoRow(
-        title = item.todo.title,
-        check = when (item.status) {
-            TodoStatus.OPEN -> TodoCheckState.Open
-            TodoStatus.OVERDUE -> TodoCheckState.Overdue
-            TodoStatus.DONE -> TodoCheckState.Done
-        },
-        onClick = { actions.onOpenTodo(item.todo.id) },
-        onToggle = { actions.onToggleDone(item) },
-        meta = tag?.let { (text, tone) -> { DeadlineTag(text, tone) } },
-        modifier = modifier,
-    )
 }

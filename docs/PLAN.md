@@ -114,8 +114,8 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 - [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline and description; the Priority, Reminder and Repeat rows come with B08, D02 and B13
 - [x] **B05** Delete a todo after confirmation (P01). Alarm cancel is still a TODO until D07
 - [x] **B06** Mark done or not done (S04, S10). S04 offers Undo (P11); on S10 the button switches
-- [ ] **C03** Dashboard: todos due today and overdue, overdue first
-- [ ] **C05** Dashboard: number of habits and todos completed
+- [x] **C03** Dashboard: todos due today and overdue, overdue first. Todos done today stay, struck through, whatever their deadline
+- [x] **C05** Dashboard: number of habits and todos completed (header status line, Todos header, "All done for today")
 
 ## 6. Reminders (`reminder`)
 
@@ -175,7 +175,7 @@ Todos
   - [x] `TodoDao` loads open todos plus those done today for the default list, instead of every todo (with B10)
   - [x] Done filter as history: newest first, one group per day the todos were done ("Today", "Yesterday", then dates). Loads one date range at a time, not the whole table (with B10)
   - [x] "Jump to a day" (calendar icon in place of Sort on Done): a month calendar sheet like S07's, marking days a todo was done. Picking a day shows the todos done that day and those due that day, with a "Back to latest" banner
-- [ ] **B12** Overdue warning (S02, S04, S10). S04 and S10 have it (Overdue group and tag, "Overdue since …" banner), moving at the due minute; S02 still to do
+- [x] **B12** Overdue warning (S02, S04, S10): Overdue group and tag on S04, "Overdue since …" banner on S10, overdue rows first and "N overdue" in the Todos header on S02, all moving at the due minute
 - [x] **[test]** Searching "hoc" finds "Học tiếng Anh" (`TodoRepositoryTest`; the search UI is still B09)
 
 Reminders
