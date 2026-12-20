@@ -3,7 +3,9 @@ package com.scamchickenwings.todoapp.core.time
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -36,6 +38,30 @@ class TodayTicker @Inject constructor(private val clock: Clock, private val chan
                 }
             }
             .distinctUntilChanged()
+
+    /**
+     * The local time to the minute, for rules that change during the day (a todo due at 14:00 is
+     * overdue from 14:00). Emits on collection, at each new minute, and after a clock change.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeNow(): Flow<LocalDateTime> =
+        changes.observe()
+            .onStart { emit(Unit) }
+            .flatMapLatest {
+                flow {
+                    while (true) {
+                        emit(LocalDateTime.now(clock).truncatedTo(ChronoUnit.MINUTES))
+                        delay(millisUntilNextMinute(ZonedDateTime.now(clock)))
+                    }
+                }
+            }
+            .distinctUntilChanged()
+}
+
+/** Milliseconds from [now] to the start of the next minute, at least 1. */
+fun millisUntilNextMinute(now: ZonedDateTime): Long {
+    val next = now.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1)
+    return Duration.between(now, next).toMillis().coerceAtLeast(1)
 }
 
 /**

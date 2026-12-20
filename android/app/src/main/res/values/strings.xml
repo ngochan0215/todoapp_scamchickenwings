@@ -133,6 +133,20 @@
     <string name="todo_error_title_too_long">Keep the title to 100 characters</string>
     <string name="todo_error_time_without_date">Pick a date first</string>
 
+    <!-- S04 Todos -->
+    <string name="todos_empty_title">Nothing on your list</string>
+    <string name="todos_empty_body">Add the next thing you need to do. A deadline is optional.</string>
+    <string name="todo_section_overdue">Overdue</string>
+    <string name="todo_section_today">Today · %1$s</string>
+    <string name="todo_section_no_deadline">No deadline</string>
+    <string name="todo_due_today">Today</string>
+    <string name="todo_due_today_at">Today, %1$s</string>
+    <string name="todo_due_on_at">%1$s, %2$s</string>
+    <string name="todo_overdue_since">Overdue, %1$s</string>
+    <string name="todo_done_at">Done %1$s</string>
+    <string name="todo_marked_done">%1$s done</string>
+    <string name="todo_marked_not_done">Marked not done</string>
+
     <!-- Icon and colour sheet (P05) -->
     <string name="colour">Colour</string>
     <string name="icon">Icon</string>
