@@ -1,0 +1,190 @@
+package com.scamchickenwings.todoapp.data.repository
+
+import androidx.room.Room
+import com.scamchickenwings.todoapp.data.local.AppDatabase
+import com.scamchickenwings.todoapp.data.local.CheckConstraints
+import com.scamchickenwings.todoapp.domain.model.TodoDraft
+import com.scamchickenwings.todoapp.domain.model.TodoError
+import com.scamchickenwings.todoapp.domain.model.TodoPriority
+import com.scamchickenwings.todoapp.domain.model.TodoRuleException
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+class TodoRepositoryTest {
+    private val offset: ZoneId = ZoneOffset.ofHours(7)
+    private val monday = LocalDate.of(2026, 12, 14)
+    private val sunday = monday.plusDays(6)
+
+    private var now: LocalDateTime = monday.atTime(9, 0)
+    private val clock = object : Clock() {
+        override fun getZone(): ZoneId = offset
+        override fun withZone(zone: ZoneId): Clock = this
+        override fun instant(): Instant = now.atZone(offset).toInstant()
+    }
+
+    private lateinit var db: AppDatabase
+    private lateinit var repository: TodoRepository
+
+    @Before fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
+            .addCallback(CheckConstraints)
+            .build()
+        repository = TodoRepository(db, clock)
+    }
+
+    @After fun tearDown() = db.close()
+
+    // Create and edit (B01, B04, B07)
+
+    @Test fun `create trims the text and fills title_search`() = runBlocking {
+        val id = repository.create(TodoDraft(title = "  Học tiếng Anh ", description = " ", dueDate = monday))
+
+        val todo = repository.observeTodo(id).first()!!
+        assertEquals("Học tiếng Anh", todo.title)
+        assertNull(todo.description)
+        assertEquals(TodoPriority.MEDIUM, todo.priority)
+        assertEquals(monday, todo.dueDate)
+        assertFalse(todo.isDone)
+        assertEquals("hoc tieng anh", db.todoDao().getById(id)!!.titleSearch)
+    }
+
+    @Test fun `create reports every invalid field and saves nothing`() = runBlocking {
+        val invalid = TodoDraft(title = " ", dueTime = LocalTime.of(8, 0))
+        try {
+            repository.create(invalid)
+            fail("expected TodoRuleException")
+        } catch (e: TodoRuleException) {
+            assertEquals(setOf(TodoError.TITLE_EMPTY, TodoError.TIME_WITHOUT_DATE), e.errors)
+        }
+        assertTrue(repository.observeTodos().first().isEmpty())
+    }
+
+    @Test fun `a title over 100 characters is rejected`() = runBlocking {
+        repository.create(TodoDraft(title = "x".repeat(100)))
+        try {
+            repository.create(TodoDraft(title = "x".repeat(101)))
+            fail("expected TodoRuleException")
+        } catch (e: TodoRuleException) {
+            assertEquals(setOf(TodoError.TITLE_TOO_LONG), e.errors)
+        }
+    }
+
+    @Test fun `editing the title updates title_search and keeps the done state`() = runBlocking {
+        val id = repository.create(TodoDraft(title = "Buy milk"))
+        repository.setDone(id, true)
+        val doneAt = repository.observeTodo(id).first()!!.doneAt
+
+        now = now.plusHours(1)
+        repository.update(id, TodoDraft(title = "Đi chợ", priority = TodoPriority.HIGH, dueDate = monday, dueTime = LocalTime.of(18, 0)))
+
+        val todo = repository.observeTodo(id).first()!!
+        assertEquals("Đi chợ", todo.title)
+        assertEquals(TodoPriority.HIGH, todo.priority)
+        assertEquals(LocalTime.of(18, 0), todo.dueTime)
+        assertTrue(todo.isDone)
+        assertEquals(doneAt, todo.doneAt)
+        assertEquals("di cho", db.todoDao().getById(id)!!.titleSearch)
+    }
+
+    @Test fun `editing a missing todo is rejected`() = runBlocking {
+        try {
+            repository.update(42, TodoDraft(title = "Ghost"))
+            fail("expected TodoRuleException")
+        } catch (e: TodoRuleException) {
+            assertEquals(setOf(TodoError.NOT_FOUND), e.errors)
+        }
+    }
+
+    // Done and delete (B05, B06)
+
+    @Test fun `marking done sets done_at and marking not done clears it`() = runBlocking {
+        val id = repository.create(TodoDraft(title = "Pay rent"))
+
+        repository.setDone(id, true)
+        val done = repository.observeTodo(id).first()!!
+        assertTrue(done.isDone)
+        assertEquals(clock.millis(), done.doneAt)
+
+        repository.setDone(id, false)
+        val undone = repository.observeTodo(id).first()!!
+        assertFalse(undone.isDone)
+        assertNull(undone.doneAt)
+    }
+
+    @Test fun `marking done twice keeps the first done_at`() = runBlocking {
+        val id = repository.create(TodoDraft(title = "Pay rent"))
+        repository.setDone(id, true)
+        val first = repository.observeTodo(id).first()!!.doneAt
+
+        now = now.plusDays(1)
+        repository.setDone(id, true)
+        assertEquals(first, repository.observeTodo(id).first()!!.doneAt)
+    }
+
+    @Test fun `delete removes the todo`() = runBlocking {
+        val id = repository.create(TodoDraft(title = "Pay rent"))
+        repository.delete(id)
+        assertNull(repository.observeTodo(id).first())
+    }
+
+    // Lists and search (B02, B09, C03, C05)
+
+    @Test fun `the list is ordered by deadline with undated todos last`() = runBlocking {
+        repository.create(TodoDraft(title = "No date"))
+        repository.create(TodoDraft(title = "Wednesday", dueDate = monday.plusDays(2)))
+        repository.create(TodoDraft(title = "Monday evening", dueDate = monday, dueTime = LocalTime.of(18, 0)))
+        repository.create(TodoDraft(title = "Monday morning", dueDate = monday, dueTime = LocalTime.of(8, 0)))
+
+        assertEquals(
+            listOf("Monday morning", "Monday evening", "Wednesday", "No date"),
+            repository.observeTodos().first().map { it.title },
+        )
+    }
+
+    @Test fun `due by today lists open todos due today or earlier, overdue first`() = runBlocking {
+        repository.create(TodoDraft(title = "Today", dueDate = monday))
+        repository.create(TodoDraft(title = "Last week", dueDate = monday.minusDays(7)))
+        repository.create(TodoDraft(title = "Tomorrow", dueDate = monday.plusDays(1)))
+        repository.create(TodoDraft(title = "No date"))
+        val done = repository.create(TodoDraft(title = "Done yesterday", dueDate = monday.minusDays(1)))
+        repository.setDone(done, true)
+
+        assertEquals(listOf("Last week", "Today"), repository.observeDueBy(monday).first().map { it.title })
+    }
+
+    @Test fun `searching hoc finds Học tiếng Anh`() = runBlocking {
+        repository.create(TodoDraft(title = "Học tiếng Anh"))
+        repository.create(TodoDraft(title = "Buy milk"))
+
+        assertEquals(listOf("Học tiếng Anh"), repository.search("hoc").first().map { it.title })
+        assertEquals(listOf("Học tiếng Anh"), repository.search(" HỌC ").first().map { it.title })
+    }
+
+    @Test fun `a todo done at 23 59 30 on the last day of the week counts in that week`() = runBlocking {
+        val id = repository.create(TodoDraft(title = "Weekly review"))
+        now = sunday.atTime(23, 59, 30)
+        repository.setDone(id, true)
+
+        assertEquals(1, repository.observeDoneCount(monday, sunday.plusDays(1)).first())
+        assertEquals(0, repository.observeDoneCount(sunday.plusDays(1), sunday.plusDays(8)).first())
+    }
+}

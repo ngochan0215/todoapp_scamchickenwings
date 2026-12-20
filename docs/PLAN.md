@@ -11,7 +11,7 @@ Tracks progress only. Two sources define what to build:
 |---|---|---|---|
 | Must have (priority 0) | 1 | Room and DataStore | Done |
 | | 2 | Statistics logic | Done |
-| | 3 | Repositories | In progress: habits done |
+| | 3 | Repositories | In progress: habits, todos and settings done |
 | | 4 | App shell, habit screens, Dashboard habits | Done |
 | | 5 | Todo screens, Dashboard todos | Not started |
 | | 6 | Reminders | Not started |
@@ -72,11 +72,12 @@ Pure Kotlin; today's date is always a parameter. Best streak, skipped days and t
 - [x] Way to test Room code: Robolectric, on SDK 34 because SDK 36 needs Java 21 (example: `HabitRepositoryTest`)
 - [ ] Tests for the `CheckConstraints` triggers
 - [x] `Clock`, `TodayProvider` and `TimeModule`. Refreshing at midnight comes with F11 in step 8
-- [ ] `TextNormalizer`: needed now because `title_search` is NOT NULL
-- [ ] Models: `Todo`, `Reminder`; mapping between entities and models
+- [x] `TextNormalizer`: needed now because `title_search` is NOT NULL
+- [x] Model: `Todo`; mapping between entities and models
+- [ ] Model: `Reminder`, with `ReminderRepository` in step 6
 - [x] `HabitRepository`: create, edit, delete. Writes `habits` and `habit_schedules` in one transaction
 - [x] `HabitRepository`: check in and undo, today only (see Decisions). Demo data (F09) and import (F13) write past logs directly, not through check-in
-- [ ] `TodoRepository`: create, edit, delete, mark done and not done
+- [x] `TodoRepository`: create, edit, delete, mark done and not done. Alarm cancel and reset are TODOs until step 6
 - [x] `SettingsRepository`. Week rows, the month calendar and the habit form follow the week start setting
 - [x] **[test]** Check-in on a future date, before `start_date` or on an unscheduled day is rejected
 - [x] Extra test: check-in on a past day is rejected
@@ -169,7 +170,7 @@ Todos
 - [ ] **B09** Search by title, ignoring diacritics
 - [ ] **B10** Filters: all, today, overdue, done. `TodoDao` has no query for "due today only", and search cannot be combined with "today" or "overdue" yet
 - [ ] **B12** Overdue warning (S02, S04, S10)
-- [ ] **[test]** Searching "hoc" finds "Học tiếng Anh"
+- [x] **[test]** Searching "hoc" finds "Học tiếng Anh" (`TodoRepositoryTest`; the search UI is still B09)
 
 Reminders
 
@@ -182,7 +183,7 @@ Reports
 - [ ] **E04** Todos completed in the week
 - [ ] **E05** Current and best streak on S05
 - [ ] **E06** Switch between the previous and current week
-- [ ] **[test]** A todo completed at 23:59:30 on the last day of the week counts in that week
+- [x] **[test]** A todo completed at 23:59:30 on the last day of the week counts in that week (`TodoRepositoryTest`)
 
 Settings and quality
 
