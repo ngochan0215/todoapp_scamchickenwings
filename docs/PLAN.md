@@ -13,7 +13,7 @@ Tracks progress only. Two sources define what to build:
 | | 2 | Statistics logic | Done |
 | | 3 | Repositories | Done |
 | | 4 | App shell, habit screens, Dashboard habits | Done |
-| | 5 | Todo screens, Dashboard todos | In progress: todo form (S11) and list (S04) |
+| | 5 | Todo screens, Dashboard todos | In progress: todo form (S11), list (S04) and detail (S10) |
 | | 6 | Reminders | Not started |
 | | 7 | Reports, settings, demo data | Not started |
 | Should have (priority 1) | 8 | 19 functions | Not started |
@@ -106,14 +106,14 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 
 ## 5. Todo screens and Dashboard todos
 
-- [ ] Add a `TodoDetailRoute`: S10 has no route in `Routes.kt` yet
+- [x] Add a `TodoDetailRoute` for S10
 - [x] **B01** Add a todo (S11), from "+ Todo" on the Todos tab
 - [x] **B07** Deadline date and optional time (P06, P07). Time waits for a date; each picker can remove its value
-- [x] **B04** Edit a todo (S11). A row on S04 opens it until S10 exists; then S10's Edit does
+- [x] **B04** Edit a todo (S11), from S10's ⋮ menu
 - [x] **B02** Todo list (S04), grouped Overdue, Today, each later day, No deadline. Todos done today stay struck through; older done todos wait for the Done filter (B10)
-- [ ] **B03** Todo detail (S10)
-- [ ] **B05** Delete a todo after confirmation (P01)
-- [ ] **B06** Mark done or not done (S04, S10). Done on S04, with Undo (P11); S10 still to do
+- [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline and description; the Priority, Reminder and Repeat rows come with B08, D02 and B13
+- [x] **B05** Delete a todo after confirmation (P01). Alarm cancel is still a TODO until D07
+- [x] **B06** Mark done or not done (S04, S10). S04 offers Undo (P11); on S10 the button switches
 - [ ] **C03** Dashboard: todos due today and overdue, overdue first
 - [ ] **C05** Dashboard: number of habits and todos completed
 
@@ -169,7 +169,7 @@ Todos
 - [ ] **B08** Priority: high, medium, low
 - [ ] **B09** Search by title, ignoring diacritics
 - [ ] **B10** Filters: all, today, overdue, done. `TodoDao` has no query for "due today only", and search cannot be combined with "today" or "overdue" yet
-- [ ] **B12** Overdue warning (S02, S04, S10). S04 has it: Overdue group, red box and "Overdue, …" tag, moving at the due minute
+- [ ] **B12** Overdue warning (S02, S04, S10). S04 and S10 have it (Overdue group and tag, "Overdue since …" banner), moving at the due minute; S02 still to do
 - [x] **[test]** Searching "hoc" finds "Học tiếng Anh" (`TodoRepositoryTest`; the search UI is still B09)
 
 Reminders

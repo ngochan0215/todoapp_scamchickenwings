@@ -174,7 +174,6 @@ private fun TodoListRow(
         },
         onClick = { onOpenTodo(item.todo.id) },
         onToggle = { onToggleDone(item) },
-        onClickLabel = stringResource(R.string.action_edit),
         meta = tag?.let { (text, tone) -> { DeadlineTag(text, tone) } },
         modifier = modifier,
     )

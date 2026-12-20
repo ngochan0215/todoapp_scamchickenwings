@@ -33,6 +33,12 @@ fun formatDue(date: LocalDate, time: LocalTime?, today: LocalDate): String = whe
     else -> formatDueDate(date, today)
 }
 
+/** A deadline written out in full, as on S10: "Wed 16 Dec, 23:59" or "Thu 17 Dec", without "Today". */
+@Composable
+fun formatDeadline(date: LocalDate, time: LocalTime?, today: LocalDate): String =
+    if (time == null) formatDueDate(date, today)
+    else stringResource(R.string.todo_due_on_at, formatDueDate(date, today), formatTime(time))
+
 /** The row's deadline tag (Figma "Deadline tag"), or null for an open todo with no deadline. */
 @Composable
 fun deadlineTag(item: TodoListItem, today: LocalDate): Pair<String, DeadlineTone>? {

@@ -31,6 +31,7 @@ import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScre
 import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
+import com.scamchickenwings.todoapp.ui.todo.detail.TodoDetailRoute as TodoDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.edit.TodoEditRoute as TodoEditScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.list.TodoListRoute as TodoListScreenRoute
 import com.scamchickenwings.todoapp.ui.theme.Spacing
@@ -100,8 +101,15 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 Box(belowStatusBar) {
                     TodoListScreenRoute(
                         onAddTodo = { navController.navigate(TodoEditRoute()) },
-                        // S10 does not exist yet (B03), so a row opens the edit form (B04) for now.
-                        onOpenTodo = { id -> navController.navigate(TodoEditRoute(todoId = id)) },
+                        onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
+                    )
+                }
+            }
+            composable<TodoDetailRoute> {
+                Box(belowStatusBar) {
+                    TodoDetailScreenRoute(
+                        onBack = { navController.popBackStack() },
+                        onEdit = { id -> navController.navigate(TodoEditRoute(todoId = id)) },
                     )
                 }
             }

@@ -147,6 +147,18 @@
     <string name="todo_marked_done">%1$s done</string>
     <string name="todo_marked_not_done">Marked not done</string>
 
+    <!-- S10 Todo detail, P01 -->
+    <string name="todo_deadline">Deadline</string>
+    <string name="todo_details_description">Description</string>
+    <string name="todo_overdue_banner">Overdue since %1$s</string>
+    <string name="todo_done_today_banner">Done today at %1$s</string>
+    <string name="todo_done_on_banner">Done %1$s at %2$s</string>
+    <string name="todo_mark_done">Mark as done</string>
+    <string name="todo_mark_not_done">Mark as not done</string>
+    <string name="todo_delete_title">Delete this todo?</string>
+    <string name="todo_delete_body">“%1$s” and its reminder will be removed. You can’t undo this.</string>
+    <string name="todo_delete_confirm">Delete todo</string>
+
     <!-- Icon and colour sheet (P05) -->
     <string name="colour">Colour</string>
     <string name="icon">Icon</string>

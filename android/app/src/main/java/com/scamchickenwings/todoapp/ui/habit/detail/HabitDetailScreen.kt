@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +51,8 @@ import com.scamchickenwings.todoapp.ui.components.DangerDialog
 import com.scamchickenwings.todoapp.ui.components.DayCell
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
+import com.scamchickenwings.todoapp.ui.components.MoreMenu
+import com.scamchickenwings.todoapp.ui.components.detailCard
 import com.scamchickenwings.todoapp.ui.components.IconTile
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SecondaryButton
@@ -171,45 +171,6 @@ fun HabitDetailScreen(state: HabitDetailState, snackbar: SnackbarHostState, acti
 }
 
 @Composable
-private fun MoreMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(
-                painterResource(R.drawable.ic_ellipsis_vertical),
-                contentDescription = stringResource(R.string.action_more),
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-        }
-        DropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            shape = TodoTheme.shapes.page,
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) {
-            MenuItem(R.drawable.ic_pencil, stringResource(R.string.action_edit), MaterialTheme.colorScheme.onSurface) {
-                open = false
-                onEdit()
-            }
-            MenuItem(R.drawable.ic_trash_2, stringResource(R.string.action_delete), MaterialTheme.colorScheme.error) {
-                open = false
-                onDelete()
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuItem(icon: Int, text: String, color: Color, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(text, style = TodoTheme.type.bodyLarge, color = color) },
-        leadingIcon = { Icon(painterResource(icon), contentDescription = null, tint = color) },
-        onClick = onClick,
-        modifier = Modifier.width(220.dp),
-    )
-}
-
-@Composable
 private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActions) {
     val habit = state.habit
     val color = StickerColor.fromHex(habit.color)
@@ -256,15 +217,6 @@ private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActio
 
         MonthCard(state, color.color, actions)
     }
-}
-
-/** The card shape shared by the stats and the calendar. */
-@Composable
-private fun Modifier.detailCard(): Modifier {
-    val shape = TodoTheme.shapes.page
-    return fillMaxWidth()
-        .background(MaterialTheme.colorScheme.surface, shape)
-        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
 }
 
 /** Current streak, best streak and this month's rate (Figma S07 "Stats"). */
