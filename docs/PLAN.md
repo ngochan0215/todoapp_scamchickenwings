@@ -160,7 +160,7 @@ Habits and Dashboard
 
 - [x] **A10** Best streak on S07
 - [x] **A11** Completion history by day: month calendar with completed, skipped and missed days (S07). Uses the current schedule, not its history
-- [ ] **C01** Today's date and a greeting
+- [x] **C01** Today's date and a greeting: the date sticker, with "Good morning", "Good afternoon" or "Good evening" above the headline (from 5:00, 12:00, 18:00), following the minute ticker
 - [x] **C06** Check in or complete directly on the Dashboard, with undo (P11): habit tiles (C02) and todo boxes (C03) on S02, each with an Undo snackbar
 - [x] **F11** Refresh "today" at midnight, on resume, and on time or time zone changes (L06). `TodayTicker` drives Today, Habits and habit detail; the habit form keeps the date it opened with
 

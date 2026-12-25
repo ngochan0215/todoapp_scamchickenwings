@@ -5,6 +5,7 @@ enum class TodoError {
     TITLE_EMPTY,
     TITLE_TOO_LONG,
     DATE_IN_PAST,
+    TIME_IN_PAST,
     TIME_WITHOUT_DATE,
 
     NOT_FOUND,

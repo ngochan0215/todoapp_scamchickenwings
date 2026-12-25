@@ -149,6 +149,7 @@ class TodoRepositoryTest {
     // Lists and search (B02, B09, C03, C05)
 
     @Test fun `the list is ordered by deadline with undated todos last`() = runBlocking {
+        now = monday.atTime(7, 0)
         repository.create(TodoDraft(title = "No date"))
         repository.create(TodoDraft(title = "Wednesday", dueDate = monday.plusDays(2)))
         repository.create(TodoDraft(title = "Monday evening", dueDate = monday, dueTime = LocalTime.of(18, 0)))
@@ -183,6 +184,14 @@ class TodoRepositoryTest {
             repository.create(TodoDraft(title = "Yesterday", dueDate = monday.minusDays(1)))
         }
         assertTrue(repository.observeTodos().first().isEmpty())
+    }
+
+    @Test fun `an earlier time today is refused, a later one is not`() = runBlocking {
+        assertRejected(TodoError.TIME_IN_PAST) {
+            repository.create(TodoDraft(title = "Standup", dueDate = monday, dueTime = LocalTime.of(8, 30)))
+        }
+        repository.create(TodoDraft(title = "Standup", dueDate = monday, dueTime = LocalTime.of(9, 30)))
+        assertEquals(1, repository.observeTodos().first().size)
     }
 
     @Test fun `an overdue todo keeps its date when edited but cannot move to another past day`() = runBlocking {

@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
@@ -90,6 +92,12 @@ constructor(
     // The minute ticker moves a todo due at 14:00 to overdue at 14:00, as on S04.
     private val now: Flow<LocalDateTime> =
         ticker.observeNow().shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    /** C01: follows the minute ticker, so the greeting changes at 12:00 and 18:00 on an open screen. */
+    val dayPart: StateFlow<DayPart> =
+        now.map { DayPart.of(it.hour) }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DayPart.of(todayProvider.now().hour))
 
     /** Bumped by "Try again" to subscribe to the database afresh. */
     private val attempts = MutableStateFlow(0)

@@ -198,6 +198,7 @@ private val TodoError.message: Int
         TodoError.TITLE_EMPTY -> R.string.todo_error_title_empty
         TodoError.TITLE_TOO_LONG -> R.string.todo_error_title_too_long
         TodoError.DATE_IN_PAST -> R.string.todo_error_date_in_past
+        TodoError.TIME_IN_PAST -> R.string.todo_error_time_in_past
         TodoError.TIME_WITHOUT_DATE -> R.string.todo_error_time_without_date
         TodoError.NOT_FOUND -> R.string.error_generic
     }

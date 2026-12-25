@@ -157,6 +157,7 @@
     <string name="todo_error_title_too_long">Keep the title to 100 characters</string>
     <string name="todo_error_time_without_date">Pick a date first</string>
     <string name="todo_error_date_in_past">Pick today or a later day</string>
+    <string name="todo_error_time_in_past">Pick a later time today</string>
 
     <!-- S04 Todos -->
     <string name="todos_empty_title">Nothing on your list</string>
@@ -342,6 +343,9 @@
         <item quantity="other">%d left</item>
     </plurals>
     <string name="today_all_done">All done</string>
+    <string name="today_greeting_morning">Good morning</string>
+    <string name="today_greeting_afternoon">Good afternoon</string>
+    <string name="today_greeting_evening">Good evening</string>
     <string name="today_empty_title">A clear page</string>
     <string name="today_empty_body">Nothing is due today. Add a todo, or a habit you want to keep.</string>
     <string name="today_done_title">All done for today</string>

@@ -77,6 +77,7 @@ fun DashboardRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
+    val dayPart by viewModel.dayPart.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val context = LocalContext.current
@@ -125,6 +126,7 @@ fun DashboardRoute(
 
     DashboardScreen(
         today = today,
+        dayPart = dayPart,
         state = state,
         topInset = topInset,
         snackbar = snackbar,
@@ -154,6 +156,7 @@ class DashboardActions(
 @Composable
 fun DashboardScreen(
     today: LocalDate,
+    dayPart: DayPart,
     state: DashboardState,
     topInset: Dp,
     snackbar: SnackbarHostState,
@@ -185,6 +188,7 @@ fun DashboardScreen(
             val (headline, status) = headerText(state)
             TodayHeader(
                 today = today,
+                greeting = stringResource(dayPart.greeting),
                 headline = headline,
                 status = status,
                 week = (state as? DashboardState.Loaded)?.week,
