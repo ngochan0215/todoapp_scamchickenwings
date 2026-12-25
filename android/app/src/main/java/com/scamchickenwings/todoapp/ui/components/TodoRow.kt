@@ -134,3 +134,14 @@ fun TodoRow(
         }
     }
 }
+
+/** A row-shaped placeholder while Today loads (Figma "Today – loading"). */
+@Composable
+fun TodoRowPlaceholder(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .background(TodoTheme.colors.sunken, TodoTheme.shapes.page),
+    )
+}

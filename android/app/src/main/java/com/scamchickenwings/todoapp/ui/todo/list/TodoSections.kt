@@ -110,6 +110,32 @@ object TodoSections {
         )
     }
 
+    /**
+     * Today's todos on S02 (C03): overdue first, oldest deadline first, then those due today by time,
+     * then every todo done today in the order it was done, struck through so the tick can be undone.
+     * A todo done today counts for today whatever its deadline, so the list and the counts agree.
+     */
+    fun today(todos: List<Todo>, now: LocalDateTime, zone: ZoneId): List<TodoListItem> {
+        val today = now.toLocalDate()
+        return todos
+            .mapNotNull { todo ->
+                when {
+                    todo.isDone -> todo.doneAt(zone)
+                        ?.takeIf { it.toLocalDate() == today }
+                        ?.let { TodoListItem(todo, TodoStatus.DONE, it) }
+                    todo.dueDate != null && todo.dueDate <= today -> itemOf(todo, now)
+                    else -> null
+                }
+            }
+            .sortedWith(compareBy<TodoListItem> { it.status.ordinalForToday() }.then(ItemOrder))
+    }
+
+    private fun TodoStatus.ordinalForToday(): Int = when (this) {
+        TodoStatus.OVERDUE -> 0
+        TodoStatus.OPEN -> 1
+        TodoStatus.DONE -> 2
+    }
+
     private fun itemOf(todo: Todo, now: LocalDateTime): TodoListItem {
         val overdue = todo.isOverdue(now.toLocalDate(), now.toLocalTime())
         return TodoListItem(todo, if (overdue) TodoStatus.OVERDUE else TodoStatus.OPEN)

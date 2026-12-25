@@ -74,7 +74,13 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 bottom = innerPadding.calculateBottomPadding(),
             ),
         ) {
-            composable<DashboardRoute> { DashboardScreenRoute(topInset = topInset) }
+            composable<DashboardRoute> {
+                DashboardScreenRoute(
+                    topInset = topInset,
+                    onAddTodo = { navController.navigate(TodoEditRoute()) },
+                    onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
+                )
+            }
             composable<HabitListRoute> {
                 Box(belowStatusBar) {
                     HabitListScreenRoute(
