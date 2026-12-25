@@ -2,6 +2,7 @@ package com.scamchickenwings.todoapp.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +23,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,6 +58,7 @@ private const val TODAY_FRAME_TILT = -6f
 /**
  * The header. [greeting] (C01) sits above the headline in the status line's style. [topInset] is the status bar height: the field runs up behind it, as in the design.
  * [week] is null while loading or after an error, which draws blank frames around today.
+ * [onTearOff] is set in the evening (G01): the sticker's corner peels and a tap opens "Wrap up today".
  */
 @Composable
 fun TodayHeader(
@@ -63,6 +69,7 @@ fun TodayHeader(
     week: List<WeekFrameDay>?,
     topInset: Dp,
     modifier: Modifier = Modifier,
+    onTearOff: (() -> Unit)? = null,
 ) {
     Column(
         modifier
@@ -73,7 +80,7 @@ fun TodayHeader(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            DateSticker(today, Modifier.padding(start = Spacing.x8))
+            DateSticker(today, Modifier.padding(start = Spacing.x8), onTearOff = onTearOff)
             Spacer(Modifier.width(18.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.x4)) {
                 Text(greeting, style = TodoTheme.type.statusLine, color = TodoTheme.colors.onBrandField)
@@ -90,46 +97,88 @@ fun TodayHeader(
     }
 }
 
-/** Today as a page torn from a lịch bloc wall calendar (Figma "Date sticker"), tilted −4°. */
+/**
+ * Today as a page torn from a lịch bloc wall calendar (Figma "Date sticker"), tilted −4°. With
+ * [onTearOff] the bottom-right corner is peeled (Figma "Peeled corner") and the sticker is a button.
+ */
 @Composable
-fun DateSticker(date: LocalDate, modifier: Modifier = Modifier) {
+fun DateSticker(date: LocalDate, modifier: Modifier = Modifier, onTearOff: (() -> Unit)? = null) {
     val locale = currentLocale()
     val shape = TodoTheme.shapes.dateSticker
     val ink = TodoTheme.colors.stickerInkBlue
     val spoken = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
-    Column(
+    val tearLabel = stringResource(R.string.tear_off_open)
+    val action = if (onTearOff != null) {
+        Modifier.clickable(onClickLabel = tearLabel, role = Role.Button, onClick = onTearOff)
+    } else {
+        Modifier
+    }
+    Box(
         modifier
             .width(116.dp)
-            .clearAndSetSemantics { contentDescription = spoken }
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                if (onTearOff != null) {
+                    role = Role.Button
+                    onClick(label = tearLabel) { onTearOff(); true }
+                }
+            }
             .rotate(DATE_TILT)
-            .shadow(10.dp, shape, ambientColor = TodoTheme.colors.stickerShadow, spotColor = TodoTheme.colors.stickerShadow)
-            .background(TodoTheme.colors.stickerEdge, shape)
-            .padding(4.dp)
-            .clip(TodoTheme.shapes.sticker)
-            .background(TodoTheme.colors.stickerEdge)
-            .padding(bottom = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .then(action),
     ) {
-        Box(
-            Modifier.fillMaxWidth().background(TodoTheme.colors.calendarStrip).padding(vertical = 5.dp),
-            contentAlignment = Alignment.Center,
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .shadow(10.dp, shape, ambientColor = TodoTheme.colors.stickerShadow, spotColor = TodoTheme.colors.stickerShadow)
+                .background(TodoTheme.colors.stickerEdge, shape)
+                .padding(4.dp)
+                .clip(TodoTheme.shapes.sticker)
+                .background(TodoTheme.colors.stickerEdge)
+                .padding(bottom = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val month = date.month.getDisplayName(TextStyle.SHORT, locale).trimEnd('.')
+            Box(
+                Modifier.fillMaxWidth().background(TodoTheme.colors.calendarStrip).padding(vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val month = date.month.getDisplayName(TextStyle.SHORT, locale).trimEnd('.')
+                Text(
+                    "$month ${date.year}".uppercase(locale),
+                    style = TodoTheme.type.stickerMonth,
+                    color = TodoTheme.colors.onBrandField,
+                    maxLines = 1,
+                )
+            }
+            Perforation()
+            Text(date.dayOfMonth.toString(), style = TodoTheme.type.stickerNumeral, color = ink)
             Text(
-                "$month ${date.year}".uppercase(locale),
-                style = TodoTheme.type.stickerMonth,
-                color = TodoTheme.colors.onBrandField,
+                date.dayOfWeek.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) },
+                style = TodoTheme.type.tileTitle,
+                color = ink,
                 maxLines = 1,
             )
         }
-        Perforation()
-        Text(date.dayOfMonth.toString(), style = TodoTheme.type.stickerNumeral, color = ink)
-        Text(
-            date.dayOfWeek.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) },
-            style = TodoTheme.type.tileTitle,
-            color = ink,
-            maxLines = 1,
-        )
+        if (onTearOff != null) PeeledCorner(Modifier.align(Alignment.BottomEnd))
+    }
+}
+
+/**
+ * The page lifting at its bottom-right corner (Figma "Peeled corner", 26 × 26): the header's blue
+ * shows where the paper came away, and the fold shows the paper's back with a soft shadow.
+ */
+@Composable
+private fun PeeledCorner(modifier: Modifier = Modifier) {
+    val field = TodoTheme.colors.brandField
+    val fold = TodoTheme.colors.stickerFold
+    val shadow = TodoTheme.colors.stickerShadow
+    Canvas(modifier.size(26.dp)) {
+        val w = size.width
+        val h = size.height
+        drawPath(Path().apply { moveTo(w, 0f); lineTo(w, h); lineTo(0f, h); close() }, field)
+        // Figma: drop shadow −1, −1, blur 3, at 25 %.
+        val d = 1.dp.toPx()
+        drawPath(Path().apply { moveTo(-d, -d); lineTo(w - d, -d); lineTo(-d, h - d); close() }, shadow, alpha = 0.25f)
+        drawPath(Path().apply { moveTo(0f, 0f); lineTo(w, 0f); lineTo(0f, h); close() }, fold)
     }
 }
 

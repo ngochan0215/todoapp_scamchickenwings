@@ -14,6 +14,8 @@ data class Settings(
     val lastReconcileDate: LocalDate? = null,
     val lastExportAt: Long? = null,
     val lastExportFormat: ExportFormat? = null,
+    /** G01: the last day the user tore off in the evening, so it is offered once a day. */
+    val lastTornDate: LocalDate? = null,
 )
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }

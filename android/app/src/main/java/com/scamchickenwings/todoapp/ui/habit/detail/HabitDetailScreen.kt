@@ -289,8 +289,10 @@ private fun BottomActions(state: HabitDetailState.Loaded, actions: HabitDetailAc
 @Composable
 private fun TodayBanner(state: HabitDetailState.Loaded) {
     val text = when (state.stamp) {
-        StampState.Done, StampState.Partial ->
+        StampState.Done ->
             state.checkedInAt?.let { stringResource(R.string.habit_checked_in_at, formatTime(it)) }
+        // Not done until the target: the count, not "Checked in" (A16).
+        StampState.Partial -> stringResource(R.string.habit_partial_today, state.todayCount, state.habit.targetCount)
         StampState.Skipped -> stringResource(R.string.habit_skipped_today)
         else -> null
     } ?: return

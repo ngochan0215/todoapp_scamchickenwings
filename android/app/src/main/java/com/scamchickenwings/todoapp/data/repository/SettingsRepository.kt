@@ -42,5 +42,10 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setLastReconcileDate(date: LocalDate) = store.setLastReconcileDate(date)
 
+    /** G01: the evening tear-off is offered until this is today. */
+    val lastTornDate: Flow<LocalDate?> = settings.map { it.lastTornDate }.distinctUntilChanged()
+
+    suspend fun setLastTornDate(date: LocalDate?) = store.setLastTornDate(date)
+
     suspend fun setLastExport(atMillis: Long, format: ExportFormat) = store.setLastExport(atMillis, format)
 }

@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
@@ -67,7 +68,32 @@ sealed interface DashboardEvent {
     data class TodoDone(val todoId: Long, val title: String) : DashboardEvent
     data object TodoReopened : DashboardEvent
     data object TodoFailed : DashboardEvent
+    /** G01: [moved] maps each moved todo to its old due date; Undo needs it and [previousTorn]. */
+    data class TornOff(val day: LocalDate, val moved: Map<Long, LocalDate>, val previousTorn: LocalDate?) : DashboardEvent
 }
+
+/** G01: where the evening tear-off stands for today. */
+enum class TearOff {
+    /** Before [TEAR_OFF_FROM]: the sticker is plain. */
+    NOT_YET,
+    /** The corner is peeled and the sticker opens "Wrap up today". */
+    READY,
+    /** Torn off today: the status line says so until midnight. */
+    WRAPPED,
+    ;
+
+    companion object {
+        /** [torn] is the last day torn off; a day torn off and undone counts as not torn. */
+        fun of(now: LocalDateTime, torn: LocalDate?): TearOff = when {
+            torn == now.toLocalDate() -> WRAPPED
+            now.hour >= TEAR_OFF_FROM -> READY
+            else -> NOT_YET
+        }
+    }
+}
+
+/** The tear-off is offered from 18:00, when the greeting turns to evening. */
+const val TEAR_OFF_FROM = 18
 
 /**
  * S02 Today: the habit stickers and week strip (C02, C04), then today's todos (C03), with how many of
@@ -98,6 +124,12 @@ constructor(
         now.map { DayPart.of(it.hour) }
             .distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DayPart.of(todayProvider.now().hour))
+
+    /** G01: follows the minute ticker and the saved tear-off day, so the corner peels at 18:00. */
+    val tearOff: StateFlow<TearOff> =
+        combine(now, settings.lastTornDate, TearOff::of)
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TearOff.NOT_YET)
 
     /** Bumped by "Try again" to subscribe to the database afresh. */
     private val attempts = MutableStateFlow(0)
@@ -190,6 +222,22 @@ constructor(
     /** The snackbar's Undo after marking a todo done (P11). */
     fun undoTodo(todoId: Long) = run {
         todos.setDone(todoId, false)
+        null
+    }
+
+    /** G01: tear off today, moving the todos in [moveIds] to tomorrow first (none for "Just tear off"). */
+    fun tearOff(moveIds: List<Long>) = run {
+        val day = today.value
+        val previous = settings.lastTornDate.first()
+        val moved = if (moveIds.isEmpty()) emptyMap() else todos.moveToNextDay(moveIds, day)
+        settings.setLastTornDate(day)
+        DashboardEvent.TornOff(day, moved, previous)
+    }
+
+    /** The snackbar's Undo after a tear-off: the todos go back and the corner peels again. */
+    fun undoTearOff(event: DashboardEvent.TornOff) = run {
+        if (event.moved.isNotEmpty()) todos.restoreDueDates(event.moved, movedTo = event.day.plusDays(1))
+        settings.setLastTornDate(event.previousTorn)
         null
     }
 

@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">TodoApp</string>
 
     <!-- Bottom navigation (S01); also the placeholder screen titles -->
@@ -94,7 +94,8 @@
     <string name="stamp_skipped">%1$s, skipped today</string>
     <string name="stamp_not_today">%1$s, not on today</string>
     <!-- A16: "Drink water, 5 of 8 today. Tap to add one" -->
-    <string name="stamp_partial">%1$s, %2$d of %3$d today. Tap to add one</string>
+    <!-- "n of m" reads the same for every count, so no plural (PluralsCandidate). -->
+    <string name="stamp_partial" tools:ignore="PluralsCandidate">%1$s, %2$d of %3$d today. Tap to add one</string>
     <string name="stamp_count">%1$d/%2$d</string>
     <string name="week_mark_done">%1$s: done</string>
     <string name="week_mark_skipped">%1$s: skipped</string>
@@ -242,6 +243,7 @@
     <string name="habit_undo_today">Undo today’s check-in</string>
     <string name="habit_checked_in_at">Checked in today at %1$s</string>
     <string name="habit_skipped_today">Skipped today</string>
+    <string name="habit_partial_today" tools:ignore="PluralsCandidate">%1$d of %2$d today</string>
     <string name="habit_today_note">Note: %1$s</string>
     <!-- A16: "+1 (5 of 8)" -->
     <string name="habit_add_one">+1 (%1$d of %2$d)</string>
@@ -346,6 +348,32 @@
     <string name="today_greeting_morning">Good morning</string>
     <string name="today_greeting_afternoon">Good afternoon</string>
     <string name="today_greeting_evening">Good evening</string>
+    <!-- G01 Evening tear-off: the sticker's tap action and the "Wrap up today" sheet (P12) -->
+    <string name="tear_off_open">Wrap up today</string>
+    <string name="tear_off_title">Wrap up today</string>
+    <!-- "2 of 4 stickers" in the sheet's summary line -->
+    <string name="tear_off_stickers" tools:ignore="PluralsCandidate">%1$d of %2$d stickers</string>
+    <!-- %1$s is today_n_todos: "1 todo done" -->
+    <string name="tear_off_todos_done">%1$s done</string>
+    <string name="tear_off_move_header">Move to tomorrow</string>
+    <!-- %1$s is the todo's time, kept on the new day -->
+    <string name="tear_off_move_at">Today, %1$s → tomorrow, %1$s</string>
+    <string name="tear_off_move">Today → tomorrow</string>
+    <plurals name="tear_off_and_move">
+        <item quantity="one">Tear off and move %d todo</item>
+        <item quantity="other">Tear off and move %d todos</item>
+    </plurals>
+    <string name="tear_off_just">Just tear off</string>
+    <string name="tear_off_today">Tear off today</string>
+    <string name="tear_off_hint">Moved todos keep their time. Habits left today stay as they are.</string>
+    <string name="tear_off_nothing_left">Nothing left over today.</string>
+    <string name="tear_off_nothing_left_all_done">Nothing left over today. Every todo is done.</string>
+    <string name="tear_off_wrapped_status">Day wrapped up. See you tomorrow</string>
+    <plurals name="tear_off_moved">
+        <item quantity="one">%d todo moved to tomorrow</item>
+        <item quantity="other">%d todos moved to tomorrow</item>
+    </plurals>
+    <string name="tear_off_done">Today torn off</string>
     <string name="today_empty_title">A clear page</string>
     <string name="today_empty_body">Nothing is due today. Add a todo, or a habit you want to keep.</string>
     <string name="today_done_title">All done for today</string>

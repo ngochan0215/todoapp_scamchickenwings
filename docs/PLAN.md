@@ -5,7 +5,7 @@ Tracks progress only. Two sources define what to build:
 - [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to F16) and screens (S, P, N, W, L), with priorities.
 - [Design doc](https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit): schema, business rules and architecture. "Section" below refers to this doc.
 
-**Current step: 5** (steps 1 to 4 are done)
+**Current step: 6** (steps 1 to 5 are done)
 
 | Milestone | Step | Work | Status |
 |---|---|---|---|
@@ -13,11 +13,11 @@ Tracks progress only. Two sources define what to build:
 | | 2 | Statistics logic | Done |
 | | 3 | Repositories | Done |
 | | 4 | App shell, habit screens, Dashboard habits | Done |
-| | 5 | Todo screens, Dashboard todos | In progress: todo form (S11), list (S04) and detail (S10) |
+| | 5 | Todo screens, Dashboard todos | Done |
 | | 6 | Reminders | Not started |
 | | 7 | Reports, settings, demo data | Not started |
-| Should have (priority 1) | 8 | 19 functions | Not started |
-| Nice to have (priority 2) | 9 | 14 functions | Not started |
+| Should have (priority 1) | 8 | 19 functions | In progress: 7 done (habits, filters, Today) |
+| Nice to have (priority 2) | 9 | 14 functions, plus G01 to G05 | In progress: 6 done (A12 to A16, G01) |
 
 ## How to use this file
 
@@ -221,6 +221,14 @@ Pick in any order.
 - [ ] **E08** Monthly heatmap (S12)
 - [ ] **F08** Export to JSON or CSV (S14). JSON comes earlier with F13, so CSV is what remains
 - [ ] **F14** Home screen widget with quick check-in (W01). Needs the Jetpack Glance library
+
+### Extra features (G, added by the team)
+
+- [x] **G01** Evening tear-off (P12): from 18:00 the Today date sticker's corner peels; tapping it opens "Wrap up today" with today's open and overdue todos, each with a switch, to move to tomorrow keeping their time. Once a day, with Undo; habits are not touched. Reminders must be set again for moved todos once step 6 exists
+- [ ] **G02** Lunar date on the date sticker
+- [ ] **G03** Tết break mode
+- [ ] **G04** Pomodoro that adds one to a counted habit
+- [ ] **G05** Natural-language quick add
 
 ---
 

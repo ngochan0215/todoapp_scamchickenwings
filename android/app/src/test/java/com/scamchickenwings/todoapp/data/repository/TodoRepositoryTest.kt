@@ -291,4 +291,44 @@ class TodoRepositoryTest {
             repository.observeOnDay(day).first().map { it.title }.toSet(),
         )
     }
+
+    // Evening tear-off (G01)
+
+    @Test fun `tear-off moves open todos due today or earlier to tomorrow and keeps their time`() = runBlocking {
+        val wednesday = monday.plusDays(2)
+        val overdue = createOverdue("Overdue", monday)
+        now = wednesday.atTime(9, 0)
+        val timed = repository.create(TodoDraft(title = "Meeting", dueDate = wednesday, dueTime = LocalTime.of(14, 0)))
+        val later = repository.create(TodoDraft(title = "Friday", dueDate = wednesday.plusDays(2)))
+        val done = repository.create(TodoDraft(title = "Done", dueDate = wednesday))
+        repository.setDone(done, true)
+        now = wednesday.atTime(19, 0)
+
+        val moved = repository.moveToNextDay(listOf(overdue, timed, later, done, 999L), wednesday)
+
+        val thursday = wednesday.plusDays(1)
+        assertEquals(mapOf(overdue to monday, timed to wednesday), moved)
+        assertEquals(thursday, repository.observeTodo(overdue).first()!!.dueDate)
+        val meeting = repository.observeTodo(timed).first()!!
+        assertEquals(thursday, meeting.dueDate)
+        assertEquals(LocalTime.of(14, 0), meeting.dueTime)
+        assertEquals(wednesday.plusDays(2), repository.observeTodo(later).first()!!.dueDate)
+        assertEquals(wednesday, repository.observeTodo(done).first()!!.dueDate)
+    }
+
+    @Test fun `undo of a tear-off puts the old dates back, but not over a later change`() = runBlocking {
+        val wednesday = monday.plusDays(2)
+        val overdue = createOverdue("Overdue", monday)
+        now = wednesday.atTime(9, 0)
+        val today = repository.create(TodoDraft(title = "Today", dueDate = wednesday))
+        now = wednesday.atTime(19, 0)
+        val moved = repository.moveToNextDay(listOf(overdue, today), wednesday)
+        // The user gives one of them another day before pressing Undo.
+        repository.update(today, TodoDraft(title = "Today", dueDate = sunday))
+
+        repository.restoreDueDates(moved, movedTo = wednesday.plusDays(1))
+
+        assertEquals(monday, repository.observeTodo(overdue).first()!!.dueDate)
+        assertEquals(sunday, repository.observeTodo(today).first()!!.dueDate)
+    }
 }

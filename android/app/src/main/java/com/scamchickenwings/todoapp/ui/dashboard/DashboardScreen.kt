@@ -78,6 +78,7 @@ fun DashboardRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
     val dayPart by viewModel.dayPart.collectAsStateWithLifecycle()
+    val tearOff by viewModel.tearOff.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val context = LocalContext.current
@@ -120,6 +121,19 @@ fun DashboardRoute(
                     snackbar.showSnackbar(resources.getString(R.string.todo_marked_not_done), duration = duration)
                 DashboardEvent.TodoFailed ->
                     snackbar.showSnackbar(resources.getString(R.string.error_generic), duration = duration)
+                is DashboardEvent.TornOff -> {
+                    val count = event.moved.size
+                    val result = snackbar.showSnackbar(
+                        message = if (count > 0) {
+                            resources.getQuantityString(R.plurals.tear_off_moved, count, count)
+                        } else {
+                            resources.getString(R.string.tear_off_done)
+                        },
+                        actionLabel = resources.getString(R.string.action_undo),
+                        duration = duration,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoTearOff(event)
+                }
             }
         }
     }
@@ -127,6 +141,7 @@ fun DashboardRoute(
     DashboardScreen(
         today = today,
         dayPart = dayPart,
+        tearOff = tearOff,
         state = state,
         topInset = topInset,
         snackbar = snackbar,
@@ -138,6 +153,7 @@ fun DashboardRoute(
             onOpenTodo = onOpenTodo,
             onAddTodo = onAddTodo,
             onRetry = viewModel::retry,
+            onTearOff = viewModel::tearOff,
         ),
     )
 }
@@ -151,12 +167,15 @@ class DashboardActions(
     val onOpenTodo: (Long) -> Unit,
     val onAddTodo: () -> Unit,
     val onRetry: () -> Unit,
+    /** G01: from "Wrap up today", with the todos to move to tomorrow. */
+    val onTearOff: (List<Long>) -> Unit,
 )
 
 @Composable
 fun DashboardScreen(
     today: LocalDate,
     dayPart: DayPart,
+    tearOff: TearOff,
     state: DashboardState,
     topInset: Dp,
     snackbar: SnackbarHostState,
@@ -186,13 +205,29 @@ fun DashboardScreen(
                 .padding(bottom = ListEndPadding),
         ) {
             val (headline, status) = headerText(state)
+            // G01: the sheet opens from the peeled sticker, and closes by itself once torn off.
+            var wrapUpOpen by rememberSaveable { mutableStateOf(false) }
+            val ready = tearOff == TearOff.READY && state is DashboardState.Loaded
+            if (wrapUpOpen && ready) {
+                WrapUpSheet(
+                    today = today,
+                    state = state,
+                    onTearOff = { ids -> wrapUpOpen = false; actions.onTearOff(ids) },
+                    onDismiss = { wrapUpOpen = false },
+                )
+            }
             TodayHeader(
                 today = today,
                 greeting = stringResource(dayPart.greeting),
                 headline = headline,
-                status = status,
+                status = if (tearOff == TearOff.WRAPPED && state is DashboardState.Loaded) {
+                    stringResource(R.string.tear_off_wrapped_status)
+                } else {
+                    status
+                },
                 week = (state as? DashboardState.Loaded)?.week,
                 topInset = topInset,
+                onTearOff = if (ready) ({ wrapUpOpen = true }) else null,
             )
             Column(
                 Modifier.padding(top = Spacing.x16),

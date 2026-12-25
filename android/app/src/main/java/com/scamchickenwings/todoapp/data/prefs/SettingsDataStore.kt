@@ -46,6 +46,11 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun setLastReconcileDate(date: LocalDate) = set { it[LAST_RECONCILE_DATE] = DateTimeText.formatDate(date) }
 
+    /** G01; null takes the key away again (Undo of the first tear-off). */
+    suspend fun setLastTornDate(date: LocalDate?) = set {
+        if (date == null) it.remove(LAST_TORN_DATE) else it[LAST_TORN_DATE] = DateTimeText.formatDate(date)
+    }
+
     suspend fun setLastExport(atMillis: Long, format: ExportFormat) = set {
         it[LAST_EXPORT_AT] = atMillis
         it[LAST_EXPORT_FORMAT] = format.name
@@ -69,6 +74,7 @@ class SettingsDataStore @Inject constructor(
             lastReconcileDate = this[LAST_RECONCILE_DATE]?.let { runCatching { DateTimeText.parseDate(it) }.getOrNull() },
             lastExportAt = this[LAST_EXPORT_AT],
             lastExportFormat = this[LAST_EXPORT_FORMAT].toEnumOrNull<ExportFormat>(),
+            lastTornDate = this[LAST_TORN_DATE]?.let { runCatching { DateTimeText.parseDate(it) }.getOrNull() },
         )
     }
 
@@ -84,5 +90,6 @@ class SettingsDataStore @Inject constructor(
         val LAST_RECONCILE_DATE = stringPreferencesKey("last_reconcile_date")
         val LAST_EXPORT_AT = longPreferencesKey("last_export_at")
         val LAST_EXPORT_FORMAT = stringPreferencesKey("last_export_format")
+        val LAST_TORN_DATE = stringPreferencesKey("last_torn_date")
     }
 }

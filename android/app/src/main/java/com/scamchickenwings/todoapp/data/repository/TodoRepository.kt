@@ -1,5 +1,6 @@
 package com.scamchickenwings.todoapp.data.repository
 
+import androidx.room.withTransaction
 import com.scamchickenwings.todoapp.core.util.TextNormalizer
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.entity.TodoEntity
@@ -25,7 +26,7 @@ import kotlinx.coroutines.flow.map
 class TodoRepository
 @Inject
 constructor(
-    db: AppDatabase,
+    private val db: AppDatabase,
     private val clock: Clock,
 ) {
     private val todoDao = db.todoDao()
@@ -128,6 +129,42 @@ constructor(
         val now = clock.millis()
         todoDao.update(todo.copy(isDone = done, doneAt = if (done) now else null, updatedAt = now))
     }
+
+    /**
+     * G01 "Tear off and move": the open todos in [ids] that are due on [today] or earlier go to the
+     * next day, keeping their time, in one transaction. Todos done or moved in the meantime are left
+     * alone. Returns each moved todo's previous due date, for Undo. Step 6 must set the reminder
+     * again here.
+     */
+    suspend fun moveToNextDay(ids: Collection<Long>, today: LocalDate): Map<Long, LocalDate> =
+        db.withTransaction {
+            val tomorrow = today.plusDays(1)
+            val now = clock.millis()
+            buildMap {
+                for (id in ids) {
+                    val todo = todoDao.getById(id) ?: continue
+                    val due = todo.dueDate ?: continue
+                    if (todo.isDone || due > today) continue
+                    todoDao.update(todo.copy(dueDate = tomorrow, updatedAt = now))
+                    put(id, due)
+                }
+            }
+        }
+
+    /**
+     * Undo of [moveToNextDay]: puts back the due dates it returned. Skips the past-date rule on
+     * purpose, because these are the dates the todos had. A todo deleted or given another date since
+     * is left alone.
+     */
+    suspend fun restoreDueDates(previous: Map<Long, LocalDate>, movedTo: LocalDate) =
+        db.withTransaction {
+            val now = clock.millis()
+            for ((id, due) in previous) {
+                val todo = todoDao.getById(id) ?: continue
+                if (todo.dueDate != movedTo) continue
+                todoDao.update(todo.copy(dueDate = due, updatedAt = now))
+            }
+        }
 
     private fun startOf(date: LocalDate): Long = date.atStartOfDay(clock.zone).toInstant().toEpochMilli()
 
