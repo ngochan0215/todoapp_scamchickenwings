@@ -1,0 +1,110 @@
+package com.scamchickenwings.todoapp.ui.habit.list
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.scamchickenwings.todoapp.core.time.TodayProvider
+import com.scamchickenwings.todoapp.core.time.TodayTicker
+import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.domain.model.Habit
+import com.scamchickenwings.todoapp.domain.model.HabitError
+import com.scamchickenwings.todoapp.domain.model.HabitRuleException
+import com.scamchickenwings.todoapp.domain.model.Settings
+import com.scamchickenwings.todoapp.ui.habit.StampState
+import com.scamchickenwings.todoapp.ui.habit.WeekDay
+import com.scamchickenwings.todoapp.ui.habit.stampState
+import com.scamchickenwings.todoapp.ui.habit.weekMarks
+import com.scamchickenwings.todoapp.ui.habit.weekOf
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class HabitListItem(val habit: Habit, val stamp: StampState, val week: List<WeekDay>)
+
+sealed interface HabitListState {
+    data object Loading : HabitListState
+    data object Failed : HabitListState
+    data class Loaded(val today: LocalDate, val items: List<HabitListItem>) : HabitListState
+}
+
+sealed interface HabitListEvent {
+    data class CheckedIn(val habitId: Long, val name: String) : HabitListEvent
+    data object Undone : HabitListEvent
+    data class Failed(val error: HabitError?) : HabitListEvent
+}
+
+/** S03: the habits in display order, each with today's stamp and this week's marks. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class HabitListViewModel
+@Inject
+constructor(
+    private val repository: HabitRepository,
+    todayProvider: TodayProvider,
+    ticker: TodayTicker,
+) : ViewModel() {
+    /** Moves on at midnight and after a clock change (F11). */
+    private val today: StateFlow<LocalDate> =
+        ticker.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), todayProvider.today())
+
+    val state: StateFlow<HabitListState> =
+        today
+            .flatMapLatest { day ->
+                // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
+                val week = weekOf(day, Settings().weekStartDay)
+                combine(repository.observeHabits(), repository.observeLogsBetween(week.first(), week.last())) { habits, logs ->
+                    val items = habits.map { habit ->
+                        val todayLog = logs.firstOrNull { it.habitId == habit.id && it.date == day }
+                        HabitListItem(habit, stampState(habit, todayLog, day), weekMarks(habit, logs, week, day))
+                    }
+                    HabitListState.Loaded(day, items) as HabitListState
+                }
+            }
+            .catch { emit(HabitListState.Failed) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitListState.Loading)
+
+    private val _events = Channel<HabitListEvent>(Channel.BUFFERED)
+    val events: Flow<HabitListEvent> = _events.receiveAsFlow()
+
+    /** A07 on a due stamp, A08 on a done one ("tap the button again"). */
+    fun toggleStamp(item: HabitListItem) = run {
+        when (item.stamp) {
+            StampState.Due -> {
+                repository.checkIn(item.habit.id, today.value)
+                HabitListEvent.CheckedIn(item.habit.id, item.habit.name)
+            }
+            StampState.Done -> {
+                repository.undoCheckIn(item.habit.id, today.value)
+                HabitListEvent.Undone
+            }
+            else -> null
+        }
+    }
+
+    /** The snackbar's Undo after a check-in. */
+    fun undoCheckIn(habitId: Long) = run {
+        repository.undoCheckIn(habitId, today.value)
+        null
+    }
+
+    private fun run(block: suspend () -> HabitListEvent?) {
+        viewModelScope.launch {
+            val event = try {
+                block()
+            } catch (e: HabitRuleException) {
+                HabitListEvent.Failed(e.errors.firstOrNull())
+            }
+            if (event != null) _events.send(event)
+        }
+    }
+}

@@ -1,0 +1,221 @@
+package com.scamchickenwings.todoapp.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.ui.dashboard.FrameState
+import com.scamchickenwings.todoapp.ui.dashboard.WeekFrameDay
+import com.scamchickenwings.todoapp.ui.habit.currentLocale
+import com.scamchickenwings.todoapp.ui.theme.Spacing
+import com.scamchickenwings.todoapp.ui.theme.StickerColor
+import com.scamchickenwings.todoapp.ui.theme.TodoTheme
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+
+// The blue Today header (Figma "Sticker header"): the date sticker, the headline and a status line,
+// then the week strip. Electric Field Blue is allowed here and on the active tab only.
+
+private const val DATE_TILT = -4f
+private const val FRAME_TILT = 8f
+private const val TODAY_FRAME_TILT = -6f
+
+/**
+ * The header. [topInset] is the status bar height: the field runs up behind it, as in the design.
+ * [week] is null while loading or after an error, which draws blank frames around today.
+ */
+@Composable
+fun TodayHeader(
+    today: LocalDate,
+    headline: String,
+    status: String,
+    week: List<WeekFrameDay>?,
+    topInset: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(TodoTheme.shapes.header)
+            .background(TodoTheme.colors.brandField)
+            .padding(PaddingValues(start = Spacing.x20, end = Spacing.x20, top = topInset + Spacing.x12, bottom = 22.dp)),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            DateSticker(today, Modifier.padding(start = Spacing.x8))
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.x4)) {
+                Text(
+                    headline,
+                    modifier = Modifier.semantics { heading() },
+                    style = TodoTheme.type.headingScreen,
+                    color = TodoTheme.colors.onBrandField,
+                )
+                Text(status, style = TodoTheme.type.statusLine, color = TodoTheme.colors.onBrandField)
+            }
+        }
+        WeekStrip(today, week)
+    }
+}
+
+/** Today as a page torn from a lịch bloc wall calendar (Figma "Date sticker"), tilted −4°. */
+@Composable
+fun DateSticker(date: LocalDate, modifier: Modifier = Modifier) {
+    val locale = currentLocale()
+    val shape = TodoTheme.shapes.dateSticker
+    val ink = TodoTheme.colors.stickerInkBlue
+    val spoken = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    Column(
+        modifier
+            .width(116.dp)
+            .clearAndSetSemantics { contentDescription = spoken }
+            .rotate(DATE_TILT)
+            .shadow(10.dp, shape, ambientColor = TodoTheme.colors.stickerShadow, spotColor = TodoTheme.colors.stickerShadow)
+            .background(TodoTheme.colors.stickerEdge, shape)
+            .padding(4.dp)
+            .clip(TodoTheme.shapes.sticker)
+            .background(TodoTheme.colors.stickerEdge)
+            .padding(bottom = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.fillMaxWidth().background(TodoTheme.colors.calendarStrip).padding(vertical = 5.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val month = date.month.getDisplayName(TextStyle.SHORT, locale).trimEnd('.')
+            Text(
+                "$month ${date.year}".uppercase(locale),
+                style = TodoTheme.type.stickerMonth,
+                color = TodoTheme.colors.onBrandField,
+                maxLines = 1,
+            )
+        }
+        Perforation()
+        Text(date.dayOfMonth.toString(), style = TodoTheme.type.stickerNumeral, color = ink)
+        Text(
+            date.dayOfWeek.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) },
+            style = TodoTheme.type.tileTitle,
+            color = ink,
+            maxLines = 1,
+        )
+    }
+}
+
+/** The binding holes under the month strip: decoration only. */
+@Composable
+private fun Perforation() {
+    val color = TodoTheme.colors.perforation
+    Row(Modifier.padding(top = Spacing.x4), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(9) { Canvas(Modifier.size(5.dp)) { drawCircle(color) } }
+    }
+}
+
+/** Seven frames, one per day of this week (Figma "Week strip"). */
+@Composable
+private fun WeekStrip(today: LocalDate, week: List<WeekFrameDay>?) {
+    val first = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    val days = week ?: List(7) { i ->
+        val date = first.plusDays(i.toLong())
+        WeekFrameDay(date, if (date == today) FrameState.Today else FrameState.Future, null, 0, 0)
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        days.forEach { WeekFrame(it, showCount = week != null, modifier = Modifier.weight(1f)) }
+    }
+}
+
+/**
+ * One day: past days are tinted frames holding the first sticker earned and "done/due"; today is a
+ * white frame with a dashed blue edge; days ahead are blank. [showCount] is false while nothing is known.
+ */
+@Composable
+private fun WeekFrame(day: WeekFrameDay, showCount: Boolean, modifier: Modifier = Modifier) {
+    val shape = TodoTheme.shapes.weekFrame
+    val isToday = day.state == FrameState.Today
+    val text = if (isToday) TodoTheme.colors.stickerInkBlue else TodoTheme.colors.onBrandField
+    val index = day.date.dayOfWeek.value - 1
+    val name = stringArrayResource(R.array.weekday_names)[index]
+    val spoken = when {
+        !showCount || day.state == FrameState.Future -> name
+        day.due == 0 && day.done == 0 -> stringResource(R.string.week_frame_nothing_due, name)
+        isToday -> pluralStringResource(R.plurals.week_frame_today, day.due, name, day.done, day.due)
+        else -> pluralStringResource(R.plurals.week_frame_progress, day.due, name, day.done, day.due)
+    }
+    val frame = when (day.state) {
+        FrameState.Today -> Modifier
+            .background(TodoTheme.colors.stickerEdge, shape)
+            .dashedOutline(TodoTheme.colors.stickerInkBlue, 12.dp, width = 2.dp)
+        FrameState.Future -> Modifier.background(TodoTheme.colors.weekFrameFuture, shape)
+        else -> Modifier.background(TodoTheme.colors.weekFrame, shape)
+    }
+    Column(
+        modifier
+            .height(70.dp)
+            .then(frame)
+            .clearAndSetSemantics { contentDescription = spoken }
+            .padding(top = Spacing.x4, bottom = 5.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Label(stringArrayResource(R.array.weekday_letters)[index], text)
+        FrameSticker(day, showCount)
+        Label(if (showCount && day.state != FrameState.Future && day.due + day.done > 0) "${day.done}/${day.due}" else "", text)
+    }
+}
+
+@Composable
+private fun ColumnScope.FrameSticker(day: WeekFrameDay, showCount: Boolean) {
+    val shape = TodoTheme.shapes.cell
+    val box = Modifier.size(22.dp)
+    val colour = day.stickerColor
+    when {
+        colour != null && day.state != FrameState.Future -> Box(
+            box.rotate(if (day.state == FrameState.Today) TODAY_FRAME_TILT else FRAME_TILT)
+                .shadow(2.dp, shape, ambientColor = TodoTheme.colors.stickerShadow, spotColor = TodoTheme.colors.stickerShadow)
+                .background(TodoTheme.colors.stickerEdge, shape)
+                .padding(2.5.dp)
+                .clip(shape)
+                .background(StickerColor.fromHex(colour).color),
+        )
+        // Today's empty slot, waiting for its first sticker.
+        day.state == FrameState.Today -> Box(box.dashedOutline(TodoTheme.colors.stickerInkBlue, 7.dp, width = 2.dp, dash = 3.dp))
+        // Habits were due and none was done: an empty dashed slot, never red.
+        showCount && day.state == FrameState.Missed ->
+            Box(box.dashedOutline(TodoTheme.colors.onBrandField, 7.dp, width = 1.5.dp, dash = 3.dp))
+        else -> Spacer(box)
+    }
+}
+
+@Composable
+private fun Label(text: String, color: Color) {
+    Text(text, style = TodoTheme.type.stickerLabel, color = color, maxLines = 1)
+}

@@ -1,3 +1,205 @@
 <resources>
     <string name="app_name">TodoApp</string>
+
+    <!-- Bottom navigation (S01); also the placeholder screen titles -->
+    <string name="nav_today">Today</string>
+    <string name="nav_habits">Habits</string>
+    <string name="nav_todos">Todos</string>
+    <string name="nav_report">Report</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Shared -->
+    <string name="action_close">Close</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_done">Done</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_back">Back</string>
+    <string name="action_more">More options</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="counter">%1$d/%2$d</string>
+    <string name="error_generic">Something went wrong. Try again.</string>
+
+    <!-- Weekdays, Monday first (DayOfWeek order) -->
+    <string-array name="weekday_letters">
+        <item>M</item>
+        <item>T</item>
+        <item>W</item>
+        <item>T</item>
+        <item>F</item>
+        <item>S</item>
+        <item>S</item>
+    </string-array>
+    <string-array name="weekday_names">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
+    <string-array name="weekday_short">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+
+    <!-- Habit list (S03) -->
+    <plurals name="habits_active">
+        <item quantity="one">%d active.</item>
+        <item quantity="other">%d active.</item>
+    </plurals>
+    <string name="habit_add">Habit</string>
+    <string name="habit_add_description">Add a habit</string>
+    <string name="habits_empty_title">No habits yet</string>
+    <string name="habits_empty_body">A habit is something you repeat on set days. Start with one small one, like reading 10 pages.</string>
+    <string name="habit_checked_in">%1$s checked in</string>
+    <string name="habit_check_in_undone">Check-in undone</string>
+    <string name="habit_error_not_today">That day has passed. Only today can be checked in.</string>
+    <string name="habit_error_not_scheduled">This habit isn’t on for today.</string>
+    <string name="habit_error_not_found">This habit no longer exists.</string>
+
+    <!-- Schedule text on a habit card -->
+    <string name="schedule_every_day">Every day</string>
+    <string name="schedule_weekdays">Mon–Fri</string>
+    <string name="schedule_weekends">Sat and Sun</string>
+    <string name="schedule_starts">Starts %1$s</string>
+
+    <!-- Stamp and week marks: spoken labels, as colour alone says nothing to TalkBack -->
+    <string name="stamp_due">%1$s, not done today. Tap to check in</string>
+    <string name="stamp_done">%1$s, done today. Tap to undo</string>
+    <string name="stamp_skipped">%1$s, skipped today</string>
+    <string name="stamp_not_today">%1$s, not on today</string>
+    <string name="week_mark_done">%1$s: done</string>
+    <string name="week_mark_skipped">%1$s: skipped</string>
+    <string name="week_mark_missed">%1$s: missed</string>
+    <string name="week_mark_today">%1$s: today, not done yet</string>
+    <string name="week_mark_scheduled">%1$s: to do</string>
+    <string name="week_mark_off">%1$s: off</string>
+
+    <!-- Habit form (S08) -->
+    <string name="habit_new">New habit</string>
+    <string name="habit_edit">Edit habit</string>
+    <string name="habit_name">Name</string>
+    <string name="habit_description">Description (optional)</string>
+    <string name="habit_description_hint">Why it matters, or how you’ll do it</string>
+    <string name="habit_icon_colour">Icon and colour</string>
+    <string name="habit_icon_colour_value">%1$s, %2$s</string>
+    <string name="habit_every_day">Every day</string>
+    <string name="habit_chosen_days">Chosen days</string>
+    <string name="habit_repeat_on">Repeat on</string>
+    <string name="habit_start_date">Start date</string>
+    <string name="habit_save">Save habit</string>
+    <plurals name="form_errors_banner">
+        <item quantity="one">%d thing needs fixing before saving</item>
+        <item quantity="other">%d things need fixing before saving</item>
+    </plurals>
+    <string name="habit_today_unscheduled_warning">Today is checked in but won’t be a habit day any more. The check-in stays.</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_body">What you entered on this form will be lost.</string>
+    <string name="discard_confirm">Discard</string>
+    <string name="discard_keep">Keep editing</string>
+
+    <string name="habit_error_name_empty">Give the habit a name</string>
+    <string name="habit_error_name_too_long">Keep the name to 50 characters</string>
+    <string name="habit_error_description_too_long">Keep the description to 200 characters</string>
+    <string name="habit_error_no_days">Choose at least one day</string>
+    <string name="habit_error_start_in_past">Pick today or a later day</string>
+    <string name="habit_error_start_after_check_in">There are check-ins before this day. Pick an earlier day.</string>
+
+    <!-- Icon and colour sheet (P05) -->
+    <string name="colour">Colour</string>
+    <string name="icon">Icon</string>
+    <string name="colour_pink">pink</string>
+    <string name="colour_orange">orange</string>
+    <string name="colour_lime">lime</string>
+    <string name="colour_teal">teal</string>
+    <string name="colour_sky">sky</string>
+    <string name="colour_violet">violet</string>
+    <string name="colour_orchid">orchid</string>
+    <string name="colour_pebble">pebble</string>
+    <string name="icon_book">Book</string>
+    <string name="icon_dumbbell">Dumbbell</string>
+    <string name="icon_water">Water</string>
+    <string name="icon_languages">Languages</string>
+    <string name="icon_star">Star</string>
+    <string name="icon_moon">Moon</string>
+    <string name="icon_notebook">Notebook</string>
+    <string name="icon_flame">Flame</string>
+    <string name="icon_checklist">Checklist</string>
+    <string name="icon_clock">Clock</string>
+    <string name="icon_house">House</string>
+    <string name="icon_chart">Chart</string>
+
+    <!-- S07 Habit detail -->
+    <string name="habit_check_in_today">Check in today</string>
+    <string name="habit_undo_today">Undo today’s check-in</string>
+    <string name="habit_checked_in_at">Checked in today at %1$s</string>
+    <string name="month_previous">Previous month</string>
+    <string name="month_next">Next month</string>
+    <string name="legend_done">Done</string>
+    <string name="legend_skipped">Skipped</string>
+    <string name="legend_missed">Missed</string>
+    <string name="day_done">%1$s, done</string>
+    <string name="day_skipped">%1$s, skipped</string>
+    <string name="day_missed">%1$s, missed</string>
+    <string name="day_today">%1$s, today, not done yet</string>
+    <string name="day_scheduled">%1$s, habit day</string>
+    <string name="day_off">%1$s, not a habit day</string>
+
+    <!-- P01 Delete habit dialog -->
+    <string name="habit_delete_title">Delete this habit?</string>
+    <string name="habit_delete_body">“%1$s”, its check-ins and its reminder will be removed. You can’t undo this.</string>
+    <string name="habit_delete_confirm">Delete habit</string>
+
+    <!-- S02 Today (habits; todos come with step 5) -->
+    <string name="today_loading_status">Loading your day…</string>
+    <string name="today_failed_status">Something went wrong</string>
+    <string name="today_load_failed">Your list didn’t load. Your data is still on this phone.</string>
+    <string name="action_try_again">Try again</string>
+    <string name="today_fresh_title">A fresh page</string>
+    <string name="today_fresh_status">Nothing planned for today yet</string>
+    <plurals name="today_stickers_so_far">
+        <item quantity="one">%d sticker so far</item>
+        <item quantity="other">%d stickers so far</item>
+    </plurals>
+    <plurals name="today_all_stickers_in">
+        <item quantity="one">Your sticker is in!</item>
+        <item quantity="other">All %d stickers in!</item>
+    </plurals>
+    <plurals name="today_habits_left">
+        <item quantity="one">%d habit left today</item>
+        <item quantity="other">%d habits left today</item>
+    </plurals>
+    <string name="today_all_done_status">Every habit is done today</string>
+    <plurals name="today_left">
+        <item quantity="one">%d left</item>
+        <item quantity="other">%d left</item>
+    </plurals>
+    <string name="today_all_done">All done</string>
+    <string name="today_empty_title">A clear page</string>
+    <string name="today_empty_body">Nothing is due today. Add a todo, or a habit you want to keep.</string>
+    <string name="today_done_title">All done for today</string>
+    <plurals name="today_done_body">
+        <item quantity="one">%d habit stamped. Tomorrow’s page is ready when you are.</item>
+        <item quantity="other">%d habits stamped. Tomorrow’s page is ready when you are.</item>
+    </plurals>
+    <string name="tile_tap_to_stick">Tap to stick</string>
+    <string name="tile_done_at">Done %1$s</string>
+    <string name="tile_skipped">Skipped</string>
+    <plurals name="week_frame_progress">
+        <item quantity="one">%1$s: %2$d of %3$d habit done</item>
+        <item quantity="other">%1$s: %2$d of %3$d habits done</item>
+    </plurals>
+    <plurals name="week_frame_today">
+        <item quantity="one">%1$s, today: %2$d of %3$d habit done</item>
+        <item quantity="other">%1$s, today: %2$d of %3$d habits done</item>
+    </plurals>
+    <string name="week_frame_nothing_due">%1$s: no habits due</string>
 </resources>

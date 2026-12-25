@@ -1,22 +1,123 @@
 package com.scamchickenwings.todoapp.ui.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
+import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
+import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScreenRoute
+import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
+import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
+import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
+import com.scamchickenwings.todoapp.ui.theme.Spacing
+import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
 @Composable
-fun AppNavHost() {
-    val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = DashboardRoute) {
-        composable<DashboardRoute> {
-            // Replace with DashboardScreen() when building the ui/dashboard package
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Dashboard") }
+fun AppNavHost(navController: NavHostController = rememberNavController()) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val destination = backStackEntry?.destination
+    val currentTab = TopLevelDestination.entries.firstOrNull { destination.isOn(it) }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            // Shown on the five top-level screens only; detail and form screens hide it.
+            if (currentTab != null) {
+                TodoBottomBar {
+                    TopLevelDestination.entries.forEach { tab ->
+                        TodoBottomBarItem(
+                            selected = tab == currentTab,
+                            onClick = { navController.navigateToTab(tab) },
+                            icon = tab.icon,
+                            label = stringResource(tab.label),
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        // Today's blue header runs up behind the status bar, so the top inset is left to each screen.
+        val topInset = innerPadding.calculateTopPadding()
+        val belowStatusBar = Modifier.padding(top = topInset)
+        val layoutDirection = LocalLayoutDirection.current
+        NavHost(
+            navController = navController,
+            startDestination = DashboardRoute,
+            modifier = Modifier.padding(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+                bottom = innerPadding.calculateBottomPadding(),
+            ),
+        ) {
+            composable<DashboardRoute> { DashboardScreenRoute(topInset = topInset) }
+            composable<HabitListRoute> {
+                Box(belowStatusBar) {
+                    HabitListScreenRoute(
+                        onAddHabit = { navController.navigate(HabitEditRoute()) },
+                        onOpenHabit = { id -> navController.navigate(HabitDetailRoute(id)) },
+                    )
+                }
+            }
+            composable<HabitDetailRoute> {
+                Box(belowStatusBar) {
+                    HabitDetailScreenRoute(
+                        onBack = { navController.popBackStack() },
+                        onEdit = { id -> navController.navigate(HabitEditRoute(habitId = id)) },
+                    )
+                }
+            }
+            composable<HabitEditRoute> {
+                Box(belowStatusBar) { HabitEditScreenRoute(onClose = { navController.popBackStack() }) }
+            }
+            // Placeholders until each screen is built (B02, E01, F10 in docs/PLAN.md).
+            composable<TodoListRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Todos) } }
+            composable<StatsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Report) } }
+            composable<SettingsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Settings) } }
         }
+    }
+}
+
+private fun NavDestination?.isOn(tab: TopLevelDestination): Boolean =
+    this?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
+
+/** Standard tab switching: one copy of each tab, its scroll and back stack kept when you leave it. */
+private fun NavHostController.navigateToTab(tab: TopLevelDestination) {
+    navigate(tab.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+@Composable
+private fun TabPlaceholder(tab: TopLevelDestination) {
+    Box(Modifier.fillMaxSize().padding(horizontal = Spacing.screenMargin, vertical = Spacing.x24)) {
+        Text(
+            text = stringResource(tab.label),
+            modifier = Modifier.semantics { heading() },
+            style = TodoTheme.type.headingScreen,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
     }
 }

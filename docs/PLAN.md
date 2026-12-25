@@ -5,14 +5,14 @@ Tracks progress only. Two sources define what to build:
 - [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to F16) and screens (S, P, N, W, L), with priorities.
 - [Design doc](https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit): schema, business rules and architecture. "Section" below refers to this doc.
 
-**Current step: 2**
+**Current step: 3 and 5** (step 4 is done; step 2 is postponed, and nothing in steps 3 to 5 is blocked by it except showing streaks)
 
 | Milestone | Step | Work | Status |
 |---|---|---|---|
 | Must have (priority 0) | 1 | Room and DataStore | Done |
-| | 2 | Statistics logic | Next |
-| | 3 | Repositories | Not started |
-| | 4 | App shell, habit screens, Dashboard habits | Not started |
+| | 2 | Statistics logic | Postponed |
+| | 3 | Repositories | In progress: habits done |
+| | 4 | App shell, habit screens, Dashboard habits | Done |
 | | 5 | Todo screens, Dashboard todos | Not started |
 | | 6 | Reminders | Not started |
 | | 7 | Reports, settings, demo data | Not started |
@@ -49,7 +49,8 @@ A step is done when:
 
 Pure Kotlin; today's date is always a parameter. Best streak, skipped days and target counts belong to lower-priority functions (A10, A13, A16), but their logic is built here: the schema already has them and section 7 tests most of it. Only their UI waits.
 
-- [ ] Models: `Habit`, `HabitLog`, `HabitSchedule`
+- [x] Models: `Habit`, `HabitLog`
+- [ ] Model: `HabitSchedule`
 - [ ] `ScheduleResolver`: the schedule in effect on a date (section 2a)
 - [ ] **A09** `StreakCalculator`: current streak, and the best streak logic
 - [ ] `WeeklyStats`: week range, weekly rate, and completion per day for the 7-day chart
@@ -68,39 +69,39 @@ Pure Kotlin; today's date is always a parameter. Best streak, skipped days and t
 
 ## 3. Repositories (`data/repository`)
 
-- [ ] Choose and set up a way to test Room code (open question 1)
+- [x] Way to test Room code: Robolectric, on SDK 34 because SDK 36 needs Java 21 (example: `HabitRepositoryTest`)
 - [ ] Tests for the `CheckConstraints` triggers
-- [ ] `Clock`, `TodayProvider` and `TimeModule`. Refreshing at midnight comes with F11 in step 8
+- [x] `Clock`, `TodayProvider` and `TimeModule`. Refreshing at midnight comes with F11 in step 8
 - [ ] `TextNormalizer`: needed now because `title_search` is NOT NULL
 - [ ] Models: `Todo`, `Reminder`; mapping between entities and models
-- [ ] `HabitRepository`: create, edit, delete. Writes `habits` and `habit_schedules` in one transaction
-- [ ] `HabitRepository`: check in and undo, today only (see Decisions). Demo data (F09) and import (F13) write past logs directly, not through check-in
+- [x] `HabitRepository`: create, edit, delete. Writes `habits` and `habit_schedules` in one transaction
+- [x] `HabitRepository`: check in and undo, today only (see Decisions). Demo data (F09) and import (F13) write past logs directly, not through check-in
 - [ ] `TodoRepository`: create, edit, delete, mark done and not done
 - [ ] `SettingsRepository`
-- [ ] **[test]** Check-in on a future date, before `start_date` or on an unscheduled day is rejected
-- [ ] Extra test: check-in on a past day is rejected
-- [ ] **[test]** Two schedule edits on one day leave one `habit_schedules` row for that day
-- [ ] **[test]** Moving `start_date` later is rejected when there are earlier logs
+- [x] **[test]** Check-in on a future date, before `start_date` or on an unscheduled day is rejected
+- [x] Extra test: check-in on a past day is rejected
+- [x] **[test]** Two schedule edits on one day leave one `habit_schedules` row for that day
+- [x] **[test]** Moving `start_date` later is rejected when there are earlier logs
 
 ## 4. App shell, habit screens and Dashboard habits
 
 Build one thin slice first: create a habit (S08), see it in the list (S03), check it in.
 
-- [ ] **F01** Bottom navigation with 5 tabs (S01), hidden on detail and form screens
-- [ ] **F02** Light theme
-- [ ] **F05** Shared empty state (P13). Use it on S02, S03, S04, S05 and S09 as each is built
-- [ ] **F06** Form validation with errors at the field (S08, reused by S11)
-- [ ] **A01** Add a habit: name, description, icon, color, start date chosen by the user (S08, date picker P07, icon and color picker P05)
-- [ ] **A06** Repeat daily or on chosen weekdays; at least one day is required
-- [ ] **A04** Edit a habit (S08). Warn when today is checked in but no longer scheduled; block moving `start_date` later when there are earlier logs
-- [ ] **A02** Habit list (S03)
-- [ ] **A03** Habit detail (S07)
-- [ ] **A05** Delete a habit after confirmation (P01)
-- [ ] **A07** Check in today's habit (S03, S07)
-- [ ] **A08** Undo a check-in: Snackbar (P11), or tap the button again
-- [ ] **C02** Dashboard: habits due today (S02)
-- [ ] **C04** Dashboard: habit progress bar for the day
-- [ ] **F07** Data is still there after closing and reopening the app (L07): check on a device
+- [x] **F01** Bottom navigation with 5 tabs (S01), hidden on detail and form screens
+- [x] **F02** Light theme (dark colours are in too and follow the system; choosing it in Settings is F03)
+- [x] **F05** Shared empty state (P13). Use it on S02, S03, S04, S05 and S09 as each is built (`ui/components/EmptyState.kt`; on S03 so far)
+- [x] **F06** Form validation with errors at the field (S08, reused by S11)
+- [x] **A01** Add a habit: name, description, icon, color, start date chosen by the user (S08, date picker P07, icon and color picker P05)
+- [x] **A06** Repeat daily or on chosen weekdays; at least one day is required
+- [x] **A04** Edit a habit (S08). Warn when today is checked in but no longer scheduled; block moving `start_date` later when there are earlier logs
+- [x] **A02** Habit list (S03). Tapping a card opens S07
+- [x] **A03** Habit detail (S07). Stats card waits for A09/A10; Archive (A12), Skip (A13) and +1 (A16) are not in it yet
+- [x] **A05** Delete a habit after confirmation (P01). Alarm cancel is still a TODO until D01
+- [x] **A07** Check in today's habit (S03, S07)
+- [x] **A08** Undo a check-in: Snackbar (P11), or tap the button again
+- [x] **C02** Dashboard: habits due today (S02). Tapping a tile checks in with Undo, the habit half of C06
+- [x] **C04** Dashboard: habit progress bar for the day. The design shows it as the headline ("2 stickers so far") and today's week frame ("2/4"), not a bar
+- [x] **F07** Data is still there after closing and reopening the app (L07): checked on the emulator
 
 ## 5. Todo screens and Dashboard todos
 
@@ -156,10 +157,10 @@ Priority 0 is complete here: the app can be demonstrated and handed over.
 Habits and Dashboard
 
 - [ ] **A10** Best streak on S07
-- [ ] **A11** Completion history by day: month calendar with completed, skipped and missed days (S07)
+- [x] **A11** Completion history by day: month calendar with completed, skipped and missed days (S07). Uses the current schedule, not its history
 - [ ] **C01** Today's date and a greeting
 - [ ] **C06** Check in or complete directly on the Dashboard, with undo (P11)
-- [ ] **F11** Refresh "today" at midnight, on resume, and on time or time zone changes (L06)
+- [x] **F11** Refresh "today" at midnight, on resume, and on time or time zone changes (L06). `TodayTicker` drives Today, Habits and habit detail; the habit form keeps the date it opened with
 
 Todos
 
@@ -220,16 +221,14 @@ Pick in any order.
 Made after the sheet and design doc were written; where they differ, these apply.
 
 - **Check-in is for today only.** A missed day stays missed and breaks the streak. The design doc allows any scheduled day from `start_date` to today, so it needs updating.
-- **Users choose a habit's start date** (S08).
+- **Users choose a habit's start date** (S08), today or later: missed days cannot be checked in, so a past start date would add days that always count as missed.
 - **The week runs Monday to Sunday by default**, and users can change the start day in Settings (S06).
 - **Reminder duration is postponed.** It is not in the sheet or schema, and its meaning is still to be decided.
 
 ## Open questions
 
-1. **Testing Room code (before step 3):** Robolectric runs with the unit tests; instrumented tests need a device or emulator but use real Android SQLite. Proposed: Robolectric.
-2. **Start date in the past (before step 4):** missed days cannot be checked in, so a past start date would add days that always count as missed. Proposed: a new habit starts today or later.
-3. **Default reminder time (before step 7):** it only pre-fills the time picker. It is a stored setting, but S06 lists no control for it. Proposed: add it to S06.
-4. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
+1. **Default reminder time (before step 7):** it only pre-fills the time picker. It is a stored setting, but S06 lists no control for it. Proposed: add it to S06.
+2. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
 
 ## Technical notes
 
