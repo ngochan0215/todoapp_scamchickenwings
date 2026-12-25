@@ -6,6 +6,7 @@ import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.CheckConstraints
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitReminder
@@ -48,6 +49,7 @@ class ReminderSchedulerTest {
     private lateinit var fake: FakeReminders
     private lateinit var habits: HabitRepository
     private lateinit var todos: TodoRepository
+    private lateinit var settings: SettingsRepository
 
     @Before fun setUp() {
         db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
@@ -56,6 +58,7 @@ class ReminderSchedulerTest {
         fake = FakeReminders(db, clock)
         habits = HabitRepository(db, TodayProvider(clock), clock, fake.repository)
         todos = TodoRepository(db, clock, fake.repository)
+        settings = SettingsRepository(fake.settings, fake.scheduler)
     }
 
     @After fun tearDown() = db.close()
@@ -308,6 +311,57 @@ class ReminderSchedulerTest {
         fake.settings.setNotificationsEnabled(true)
         fake.scheduler.refreshAll()
         assertTrue(fake.shown.isEmpty())
+    }
+
+    @Test fun `a snoozed todo is still asked again after the switch goes off and on`() = runBlocking {
+        todos.create(todo())
+        fire()
+        now = monday.atTime(13, 0, 5)
+        fake.scheduler.snooze(reminderId())
+        settings.setNotificationsEnabled(false)
+        assertTrue(fake.alarms.isEmpty())
+        now = monday.atTime(13, 4)
+        settings.setNotificationsEnabled(true)
+        assertEquals(monday.atTime(13, 10, 5), alarm())
+        fire()
+        assertEquals(2, fake.shown.size)
+    }
+
+    @Test fun `a snoozed habit is still asked again after the switch goes off and on`() = runBlocking {
+        habits.create(habit())
+        fire()
+        now = monday.atTime(7, 0, 5)
+        fake.scheduler.snooze(reminderId())
+        settings.setNotificationsEnabled(false)
+        assertTrue(fake.alarms.isEmpty())
+        settings.setNotificationsEnabled(true)
+        assertEquals(monday.atTime(7, 10, 5), alarm())
+        fire()
+        assertEquals(tuesday.atTime(seven), alarm())
+    }
+
+    @Test fun `a snooze that passed while the switch was off is not shown`() = runBlocking {
+        todos.create(todo())
+        fire()
+        now = monday.atTime(13, 0, 5)
+        fake.scheduler.snooze(reminderId())
+        settings.setNotificationsEnabled(false)
+        now = monday.atTime(13, 30)
+        settings.setNotificationsEnabled(true)
+        assertEquals(1, fake.shown.size)
+        assertTrue(fake.alarms.isEmpty())
+    }
+
+    @Test fun `done while the switch is off ends a snooze`() = runBlocking {
+        val id = todos.create(todo())
+        fire()
+        now = monday.atTime(13, 0, 5)
+        fake.scheduler.snooze(reminderId())
+        settings.setNotificationsEnabled(false)
+        todos.setDone(id, true)
+        settings.setNotificationsEnabled(true)
+        assertTrue(fake.alarms.isEmpty())
+        assertEquals(1, fake.shown.size)
     }
 
     @Test fun `an alarm of a deleted reminder does nothing`() = runBlocking {

@@ -50,8 +50,10 @@ class SettingsRepositoryTest {
     @Test
     fun `the master switch refreshes every alarm`() = runBlocking {
         repository.setNotificationsEnabled(false)
+        assertEquals(1, refreshes)
+        // Once before turning on, for what passed meanwhile, and once after.
         repository.setNotificationsEnabled(true)
-        assertEquals(2, refreshes)
+        assertEquals(3, refreshes)
     }
 
     @Test

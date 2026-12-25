@@ -36,6 +36,8 @@ class SettingsRepository @Inject constructor(
 
     /** The master switch (D05): off cancels every alarm, on sets again those still ahead. */
     suspend fun setNotificationsEnabled(enabled: Boolean) {
+        // Still off here: a snooze that passed meanwhile is dropped, so turning on does not show it late.
+        if (enabled) reminders.refreshAll()
         store.setNotificationsEnabled(enabled)
         reminders.refreshAll()
     }

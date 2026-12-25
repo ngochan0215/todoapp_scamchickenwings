@@ -82,9 +82,12 @@ constructor(
 
     private suspend fun refresh(reminder: ReminderEntity) {
         val now = ZonedDateTime.now(clock)
-        val on = reminder.isEnabled && settings.settings.first().notificationsEnabled
-        val habit = reminder.habitId?.let { habitDao.getById(it) }?.takeIf { on && !it.isArchived }
-        val todo = reminder.todoId?.let { todoDao.getById(it) }?.takeIf { on && !it.isDone }
+        val habit = reminder.habitId?.let { habitDao.getById(it) }?.takeIf { reminder.isEnabled && !it.isArchived }
+        val todo = reminder.todoId?.let { todoDao.getById(it) }?.takeIf { reminder.isEnabled && !it.isDone }
+        if ((habit != null || todo != null) && !settings.settings.first().notificationsEnabled) {
+            silence(reminder, now.toInstant().toEpochMilli())
+            return
+        }
         val next = when {
             habit != null -> refreshHabit(reminder, habit, now)
             todo != null -> refreshTodo(reminder, todo, now)
@@ -95,6 +98,17 @@ constructor(
         }
         reminderDao.setNextTrigger(reminder.id, next)
         if (next == null) alarms.cancel(reminder.id) else alarms.set(reminder.id, next)
+    }
+
+    /**
+     * The master switch is off (D05): no alarm, and only a snooze still ahead is remembered. Regular
+     * times can be worked out again when the switch comes back on, but a snooze is saved nowhere else.
+     */
+    private suspend fun silence(reminder: ReminderEntity, nowMs: Long) {
+        notifier.cancel(reminder.id)
+        alarms.cancel(reminder.id)
+        val snoozed = reminder.nextTriggerAt?.takeIf { it > nowMs && NextTrigger.isSnooze(it) }
+        reminderDao.setNextTrigger(reminder.id, snoozed)
     }
 
     private suspend fun refreshHabit(reminder: ReminderEntity, habit: HabitEntity, now: ZonedDateTime): Long? {
