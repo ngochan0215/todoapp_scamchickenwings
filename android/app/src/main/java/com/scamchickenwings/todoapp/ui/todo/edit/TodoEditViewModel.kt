@@ -35,7 +35,7 @@ data class TodoEditState(
 ) {
     val dirty: Boolean get() = form != initial
 
-    val errors: Set<TodoError> get() = form.toDraft().validate()
+    val errors: Set<TodoError> get() = form.toDraft().validate(today, savedDate = initial.dueDate)
 
     val fieldErrors: Map<TodoFormField, TodoError> get() = if (showErrors) errors.byField() else emptyMap()
 }

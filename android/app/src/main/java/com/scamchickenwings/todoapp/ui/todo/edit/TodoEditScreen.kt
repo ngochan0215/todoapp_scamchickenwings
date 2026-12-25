@@ -116,7 +116,9 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
 
     if (showDatePicker) {
         TodoDatePickerDialog(
-            selected = state.form.dueDate ?: state.today,
+            // Days before today are greyed out; an overdue todo opens on today.
+            selected = state.form.dueDate?.takeIf { it >= state.today } ?: state.today,
+            earliest = state.today,
             onPick = { actions.date(it); showDatePicker = false },
             onDismiss = { showDatePicker = false },
             clearLabel = stringResource(R.string.todo_remove_date),
@@ -176,6 +178,7 @@ private fun FormBody(
             label = stringResource(R.string.todo_date),
             value = form.dueDate?.let { formatDueDate(it, state.today) } ?: stringResource(R.string.todo_no_date),
             onClick = onOpenDatePicker,
+            error = errors[TodoFormField.Date]?.let { stringResource(it.message) },
         )
         // A time only makes sense on a day, so the field waits for a date (Figma "Picker field / Disabled").
         PickerField(
@@ -194,6 +197,7 @@ private val TodoError.message: Int
     get() = when (this) {
         TodoError.TITLE_EMPTY -> R.string.todo_error_title_empty
         TodoError.TITLE_TOO_LONG -> R.string.todo_error_title_too_long
+        TodoError.DATE_IN_PAST -> R.string.todo_error_date_in_past
         TodoError.TIME_WITHOUT_DATE -> R.string.todo_error_time_without_date
         TodoError.NOT_FOUND -> R.string.error_generic
     }

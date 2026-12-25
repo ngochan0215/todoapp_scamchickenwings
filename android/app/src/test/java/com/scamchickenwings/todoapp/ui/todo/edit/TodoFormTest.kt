@@ -37,6 +37,15 @@ class TodoFormTest {
     }
 
     @Test fun `a blank title is the only error of an empty form`() {
-        assertEquals(setOf(TodoError.TITLE_EMPTY), TodoForm().toDraft().validate())
+        assertEquals(setOf(TodoError.TITLE_EMPTY), TodoForm().toDraft().validate(day))
+    }
+
+    @Test fun `a past deadline is refused unless it is the saved one`() {
+        val yesterday = day.minusDays(1)
+        val draft = TodoForm(title = "Report", dueDate = yesterday).toDraft()
+        assertEquals(setOf(TodoError.DATE_IN_PAST), draft.validate(day))
+        assertEquals(emptySet<TodoError>(), draft.validate(day, savedDate = yesterday))
+        assertEquals(setOf(TodoError.DATE_IN_PAST), draft.validate(day, savedDate = yesterday.minusDays(1)))
+        assertEquals(emptySet<TodoError>(), draft.copy(dueDate = day).validate(day))
     }
 }

@@ -156,6 +156,7 @@
     <string name="todo_error_title_empty">Write what needs doing</string>
     <string name="todo_error_title_too_long">Keep the title to 100 characters</string>
     <string name="todo_error_time_without_date">Pick a date first</string>
+    <string name="todo_error_date_in_past">Pick today or a later day</string>
 
     <!-- S04 Todos -->
     <string name="todos_empty_title">Nothing on your list</string>

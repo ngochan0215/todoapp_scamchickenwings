@@ -74,7 +74,7 @@ constructor(
 
     /** B01, B07. Returns the new todo's id. */
     suspend fun create(draft: TodoDraft): Long {
-        requireValid(draft.validate())
+        requireValid(draft.validate(today()))
         val now = clock.millis()
         val title = draft.title.trim()
         return todoDao.insert(
@@ -96,8 +96,8 @@ constructor(
      * when the deadline changes.
      */
     suspend fun update(id: Long, draft: TodoDraft) {
-        requireValid(draft.validate())
         val todo = getOrThrow(id)
+        requireValid(draft.validate(today(), savedDate = todo.dueDate))
         val title = draft.title.trim()
         todoDao.update(
             todo.copy(
@@ -127,6 +127,8 @@ constructor(
         val now = clock.millis()
         todoDao.update(todo.copy(isDone = done, doneAt = if (done) now else null, updatedAt = now))
     }
+
+    private fun today(): LocalDate = LocalDate.now(clock)
 
     private fun startOf(date: LocalDate): Long = date.atStartOfDay(clock.zone).toInstant().toEpochMilli()
 
