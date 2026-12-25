@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import com.scamchickenwings.todoapp.R
@@ -22,18 +23,26 @@ import java.util.Locale
 private val WEEKDAYS = DaysMask.of(DayOfWeek.entries.take(5))
 private val WEEKEND = DaysMask.of(listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
 
-/** "Every day", "Mon–Fri" or "Mon, Wed, Fri", then "Starts …" while the start date is ahead. */
+/**
+ * "Every day", "Mon–Fri" or "Mon, Wed, Fri", then the target when it is more than one ("8 a day" on
+ * cards, "8 times a day" when not [short]), then "Starts …" while the start date is ahead.
+ */
 @Composable
-fun scheduleText(habit: Habit, today: LocalDate): String {
-    val short = stringArrayResource(R.array.weekday_short)
+fun scheduleText(habit: Habit, today: LocalDate, short: Boolean = true): String {
+    val weekdays = stringArrayResource(R.array.weekday_short)
     val days = when (habit.daysMask) {
         DaysMask.EVERY_DAY -> stringResource(R.string.schedule_every_day)
         WEEKDAYS -> stringResource(R.string.schedule_weekdays)
         WEEKEND -> stringResource(R.string.schedule_weekends)
-        else -> DaysMask.toDays(habit.daysMask).joinToString(", ") { short[it.value - 1] }
+        else -> DaysMask.toDays(habit.daysMask).joinToString(", ") { weekdays[it.value - 1] }
     }
-    if (habit.startDate <= today) return days
-    return days + " · " + stringResource(R.string.schedule_starts, formatDate(habit.startDate))
+    val target = when {
+        habit.targetCount <= 1 -> null
+        short -> pluralStringResource(R.plurals.schedule_n_a_day, habit.targetCount, habit.targetCount)
+        else -> pluralStringResource(R.plurals.schedule_times_a_day, habit.targetCount, habit.targetCount)
+    }
+    val start = if (habit.startDate > today) stringResource(R.string.schedule_starts, formatDate(habit.startDate)) else null
+    return listOfNotNull(days, target, start).joinToString(" · ")
 }
 
 /** A date as people read it, in the device's language, e.g. "Dec 14, 2026". */
@@ -46,6 +55,7 @@ val HabitError?.checkInMessage: Int
         HabitError.NOT_TODAY -> R.string.habit_error_not_today
         HabitError.NOT_SCHEDULED, HabitError.NOT_STARTED -> R.string.habit_error_not_scheduled
         HabitError.NOT_FOUND -> R.string.habit_error_not_found
+        HabitError.NOTE_TOO_LONG -> R.string.habit_error_note_too_long
         else -> R.string.error_generic
     }
 

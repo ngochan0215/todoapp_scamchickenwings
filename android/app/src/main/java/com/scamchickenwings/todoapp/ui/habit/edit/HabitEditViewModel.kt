@@ -8,6 +8,7 @@ import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
+import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
@@ -112,6 +113,7 @@ constructor(
     fun setColor(value: StickerColor) = edit { copy(color = value) }
     fun setEveryDay(value: Boolean) = edit { copy(everyDay = value) }
     fun toggleDay(day: DayOfWeek) = edit { toggleDay(day) }
+    fun setTargetCount(value: Int) = edit { copy(targetCount = value.coerceIn(1, HabitDraft.MAX_TARGET_COUNT)) }
 
     fun setStartDate(value: LocalDate) {
         _state.update { it.copy(form = it.form.copy(startDate = value), saveErrors = emptySet()) }

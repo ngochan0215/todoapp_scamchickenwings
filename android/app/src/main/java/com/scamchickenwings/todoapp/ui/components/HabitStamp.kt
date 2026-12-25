@@ -76,7 +76,8 @@ fun Modifier.dashedOutline(color: Color, cornerRadius: Dp, width: Dp = 1.5.dp, d
 
 /**
  * The habit stamp at the right of a habit card: tap to check in today, tap a done stamp to undo it
- * (A07, A08). [label] is the spoken description, e.g. "Read 20 pages, not done today".
+ * (A07, A08). A partial stamp shows [count], e.g. "5/8", and each tap adds one (A16).
+ * [label] is the spoken description, e.g. "Read 20 pages, not done today".
  */
 @Composable
 fun HabitStamp(
@@ -86,12 +87,13 @@ fun HabitStamp(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
+    count: String? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val focused by interaction.collectIsFocusedAsState()
     val done = state == StampState.Done
-    val enabled = state == StampState.Due || done
+    val enabled = state == StampState.Due || state == StampState.Partial || done
 
     val landing = stickerLanding(done)
     val tilt by animateFloatAsState(if (done) STICKER_TILT else 0f, tween(Motion.STAMP), label = "tilt")
@@ -134,6 +136,16 @@ fun HabitStamp(
                 body.dashedOutline(TodoTheme.colors.stickerSlot, 16.dp),
                 contentAlignment = Alignment.Center,
             ) { Tick(TodoTheme.colors.stickerSlot, size * 0.42f) }
+
+            // Schedule Blue outline and count, like the partial tile on Today (DESIGN.md).
+            StampState.Partial -> Box(
+                body.clip(shape)
+                    .background(TodoTheme.colors.scheduleContainer)
+                    .border(2.dp, TodoTheme.colors.scheduleFg, shape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(count.orEmpty(), style = TodoTheme.type.labelDefault, color = TodoTheme.colors.scheduleFg, maxLines = 1)
+            }
 
             StampState.Skipped -> Box(
                 body.clip(shape).background(TodoTheme.colors.sunken),

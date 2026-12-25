@@ -160,8 +160,8 @@ Habits and Dashboard
 
 - [x] **A10** Best streak on S07
 - [x] **A11** Completion history by day: month calendar with completed, skipped and missed days (S07). Uses the current schedule, not its history
-- [ ] **C01** Today's date and a greeting
-- [ ] **C06** Check in or complete directly on the Dashboard, with undo (P11)
+- [x] **C01** Today's date and a greeting: the date sticker, with "Good morning", "Good afternoon" or "Good evening" above the headline (from 5:00, 12:00, 18:00), following the minute ticker
+- [x] **C06** Check in or complete directly on the Dashboard, with undo (P11): habit tiles (C02) and todo boxes (C03) on S02, each with an Undo snackbar
 - [x] **F11** Refresh "today" at midnight, on resume, and on time or time zone changes (L06). `TodayTicker` drives Today, Habits and habit detail; the habit form keeps the date it opened with
 
 Todos
@@ -206,11 +206,11 @@ Settings and quality
 
 Pick in any order.
 
-- [ ] **A12** Archive and restore habits (S09); archiving cancels the alarm, restoring sets it again
-- [ ] **A13** Skip a day (S07, P04)
-- [ ] **A14** Note when checking in (P04)
-- [ ] **A15** Reorder habits by dragging (S03)
-- [ ] **A16** Several times a day: target field (S08), +1 button and progress (S07)
+- [x] **A12** Archive and restore habits (S09): ⋮ Archive on S07, the archive icon on S03 opens S09 with Restore and Delete. Alarm cancel and re-set are still a TODO until D01
+- [x] **A13** Skip a day (S07, P04): "Skip today" on S07 and a long press on a Today tile open P04; Undo skip on S07 and in the snackbar
+- [x] **A14** Note when checking in (P04), shown under today's banner on S07
+- [x] **A15** Reorder habits by dragging (S03), after a long press; TalkBack gets Move up and Move down
+- [x] **A16** Several times a day: target field (S08), +1 button and progress (S07); partial stamp "5/8" on S03 and "5 of 8" tile on S02. Undo takes one check-in back
 - [ ] **B11** Sort by deadline or priority (P08)
 - [ ] **B13** Repeating todos: completing one creates the next, with its reminder
 - [ ] **C07** Highlighted streak on the Dashboard

@@ -51,12 +51,13 @@ private const val FRAME_TILT = 8f
 private const val TODAY_FRAME_TILT = -6f
 
 /**
- * The header. [topInset] is the status bar height: the field runs up behind it, as in the design.
+ * The header. [greeting] (C01) sits above the headline in the status line's style. [topInset] is the status bar height: the field runs up behind it, as in the design.
  * [week] is null while loading or after an error, which draws blank frames around today.
  */
 @Composable
 fun TodayHeader(
     today: LocalDate,
+    greeting: String,
     headline: String,
     status: String,
     week: List<WeekFrameDay>?,
@@ -75,6 +76,7 @@ fun TodayHeader(
             DateSticker(today, Modifier.padding(start = Spacing.x8))
             Spacer(Modifier.width(18.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.x4)) {
+                Text(greeting, style = TodoTheme.type.statusLine, color = TodoTheme.colors.onBrandField)
                 Text(
                     headline,
                     modifier = Modifier.semantics { heading() },

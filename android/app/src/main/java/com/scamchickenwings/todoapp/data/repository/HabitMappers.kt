@@ -18,6 +18,7 @@ internal fun HabitEntity.toModel() = Habit(
     startDate = startDate,
     targetCount = targetCount,
     isArchived = isArchived,
+    updatedAt = updatedAt,
 )
 
 internal fun HabitLogEntity.toModel() = HabitLog(

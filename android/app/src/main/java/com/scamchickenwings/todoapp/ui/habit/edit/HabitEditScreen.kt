@@ -38,6 +38,7 @@ import com.scamchickenwings.todoapp.ui.components.ActionBar
 import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.CloseTopBar
+import com.scamchickenwings.todoapp.ui.components.CountStepper
 import com.scamchickenwings.todoapp.ui.components.DiscardDialog
 import com.scamchickenwings.todoapp.ui.components.FieldError
 import com.scamchickenwings.todoapp.ui.components.IconTile
@@ -71,6 +72,7 @@ fun HabitEditRoute(onClose: () -> Unit, viewModel: HabitEditViewModel = hiltView
             color = viewModel::setColor,
             everyDay = viewModel::setEveryDay,
             toggleDay = viewModel::toggleDay,
+            targetCount = viewModel::setTargetCount,
             startDate = viewModel::setStartDate,
             save = viewModel::save,
         ),
@@ -84,6 +86,7 @@ class HabitEditActions(
     val color: (com.scamchickenwings.todoapp.ui.theme.StickerColor) -> Unit,
     val everyDay: (Boolean) -> Unit,
     val toggleDay: (DayOfWeek) -> Unit,
+    val targetCount: (Int) -> Unit,
     val startDate: (LocalDate) -> Unit,
     val save: () -> Unit,
 )
@@ -196,6 +199,13 @@ private fun FormBody(
         if (!form.everyDay) {
             RepeatOn(form.chosenDays, state.weekStart, errors[FormField.Days], actions.toggleDay)
         }
+        CountStepper(
+            label = stringResource(R.string.habit_times_a_day),
+            hint = stringResource(R.string.habit_times_a_day_hint),
+            value = form.targetCount,
+            onValueChange = actions.targetCount,
+            range = 1..HabitDraft.MAX_TARGET_COUNT,
+        )
         PickerField(
             icon = R.drawable.ic_calendar,
             label = stringResource(R.string.habit_start_date),

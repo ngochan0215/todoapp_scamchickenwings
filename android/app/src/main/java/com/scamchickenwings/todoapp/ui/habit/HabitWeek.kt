@@ -13,8 +13,11 @@ import java.time.LocalDate
 /** One slot of the week row on a habit card (Figma "Week mark"). */
 enum class WeekMarkState { Done, Skipped, Missed, Today, Scheduled, Off }
 
-/** The big stamp on the right of a habit card (Figma "Habit stamp"). */
-enum class StampState { Due, Done, Skipped, NotToday }
+/**
+ * The big stamp on the right of a habit card (Figma "Habit stamp"). Partial: checked in today, but
+ * fewer times than the habit's target (A16), shown as "5/8".
+ */
+enum class StampState { Due, Partial, Done, Skipped, NotToday }
 
 data class WeekDay(val date: LocalDate, val state: WeekMarkState)
 
@@ -38,8 +41,10 @@ fun weekMarks(
     val byDate = logs.filter { it.habitId == habit.id }.associateBy { it.date }
     return week.map { date ->
         val log = byDate[date]
+        val target = schedule.on(date)?.targetCount ?: habit.targetCount
         val state = when {
-            log?.status == HabitLogStatus.DONE -> WeekMarkState.Done
+            // Fewer check-ins than that day's target (A16): still open today, missed before it.
+            log?.status == HabitLogStatus.DONE && log.count >= target -> WeekMarkState.Done
             log?.status == HabitLogStatus.SKIPPED -> WeekMarkState.Skipped
             !isScheduledOn(habit, schedule, date) -> WeekMarkState.Off
             date == today -> WeekMarkState.Today
@@ -52,7 +57,8 @@ fun weekMarks(
 
 /** Today's stamp for [habit]: [todayLog] is its log for today, if any. */
 fun stampState(habit: Habit, todayLog: HabitLog?, today: LocalDate): StampState = when {
-    todayLog?.status == HabitLogStatus.DONE -> StampState.Done
+    todayLog?.status == HabitLogStatus.DONE ->
+        if (todayLog.count >= habit.targetCount) StampState.Done else StampState.Partial
     todayLog?.status == HabitLogStatus.SKIPPED -> StampState.Skipped
     isScheduled(habit, today) -> StampState.Due
     else -> StampState.NotToday

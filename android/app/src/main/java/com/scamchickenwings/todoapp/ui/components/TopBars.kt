@@ -26,19 +26,26 @@ import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
 /**
- * Top bar "Root", on the five tabs: the screen title in Heading/Screen and an optional line under it.
+ * Top bar "Root", on the five tabs: the screen title in Heading/Screen, optional [actions] on the right
+ * (S03's archive icon) and an optional line under it.
  * It scrolls with the list, so the screen margin comes from the list around it.
  */
 @Composable
-fun RootTopBar(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
+fun RootTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 title,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.weight(1f).semantics { heading() },
                 style = TodoTheme.type.headingScreen,
                 color = MaterialTheme.colorScheme.onBackground,
             )
+            actions()
         }
         if (subtitle != null) {
             Text(subtitle, style = TodoTheme.type.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -71,9 +78,17 @@ fun CloseTopBar(title: String, onClose: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
-/** Top bar "Back", on detail screens: Back (←) on the left, [actions] such as the ⋮ menu on the right. */
+/**
+ * Top bar "Back", on detail screens: Back (←) on the left, then an optional [title] (S09), and
+ * [actions] such as the ⋮ menu on the right.
+ */
 @Composable
-fun BackTopBar(onBack: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+fun BackTopBar(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     Row(
         modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Spacing.x4),
         verticalAlignment = Alignment.CenterVertically,
@@ -85,7 +100,17 @@ fun BackTopBar(onBack: () -> Unit, modifier: Modifier = Modifier, actions: @Comp
                 tint = MaterialTheme.colorScheme.onBackground,
             )
         }
-        Spacer(Modifier.weight(1f))
+        if (title != null) {
+            Spacer(Modifier.width(Spacing.x4))
+            Text(
+                title,
+                modifier = Modifier.weight(1f).semantics { heading() },
+                style = TodoTheme.type.headingSection,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
         actions()
     }
 }

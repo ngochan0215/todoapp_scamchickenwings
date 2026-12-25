@@ -10,6 +10,7 @@ import com.scamchickenwings.todoapp.domain.model.TodoRuleException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -74,7 +75,7 @@ constructor(
 
     /** B01, B07. Returns the new todo's id. */
     suspend fun create(draft: TodoDraft): Long {
-        requireValid(draft.validate())
+        requireValid(draft.validate(LocalDateTime.now(clock)))
         val now = clock.millis()
         val title = draft.title.trim()
         return todoDao.insert(
@@ -96,8 +97,8 @@ constructor(
      * when the deadline changes.
      */
     suspend fun update(id: Long, draft: TodoDraft) {
-        requireValid(draft.validate())
         val todo = getOrThrow(id)
+        requireValid(draft.validate(LocalDateTime.now(clock), savedDate = todo.dueDate, savedTime = todo.dueTime))
         val title = draft.title.trim()
         todoDao.update(
             todo.copy(

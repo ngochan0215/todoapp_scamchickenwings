@@ -55,6 +55,9 @@ sealed interface HabitDetailState {
         val stamp: StampState,
         /** When today was checked in, in epoch ms; null when it wasn't. */
         val checkedInAt: Long?,
+        /** Today's check-ins (A16) and today's note (A14). */
+        val todayCount: Int,
+        val todayNote: String?,
         val month: YearMonth,
         val weeks: List<List<WeekDay?>>,
         val canGoBack: Boolean,
@@ -67,7 +70,16 @@ sealed interface HabitDetailState {
     ) : HabitDetailState
 }
 
-/** S07: one habit, today's check-in (A07, A08), its streaks (A09, A10), month calendar (A11) and delete (A05). */
+sealed interface HabitDetailEvent {
+    /** One more check-in on a habit counted several times a day: the snackbar offers Undo. */
+    data object Counted : HabitDetailEvent
+    data object Archived : HabitDetailEvent
+    data class Failed(val error: HabitError?) : HabitDetailEvent
+}
+
+/** S07: one habit, today's check-in (A07, A08) or skip (A13) with a note (A14), its count (A16), its
+ * streaks (A09, A10), month calendar (A11), archive (A12) and delete (A05).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HabitDetailViewModel
@@ -110,6 +122,8 @@ constructor(
                         today = day,
                         stamp = stampState(habit, todayLog, day),
                         checkedInAt = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.loggedAt,
+                        todayCount = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.count ?: 0,
+                        todayNote = todayLog?.note,
                         month = m,
                         weeks = monthGrid(habit, logs, m, day, weekStart, schedule),
                         canGoBack = m > range.start,
@@ -127,29 +141,54 @@ constructor(
             .catch { emit(HabitDetailState.Failed) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitDetailState.Loading)
 
-    private val _errors = Channel<HabitError?>(Channel.BUFFERED)
+    private val _events = Channel<HabitDetailEvent>(Channel.BUFFERED)
 
-    /** A failed check-in, undo or delete, for the snackbar. */
-    val errors: Flow<HabitError?> = _errors.receiveAsFlow()
+    /** Snackbars, and closing the screen after archiving. */
+    val events: Flow<HabitDetailEvent> = _events.receiveAsFlow()
 
     fun previousMonth() = monthOffset.update { it - 1 }
 
     fun nextMonth() = monthOffset.update { it + 1 }
 
-    fun checkIn() = run { repository.checkIn(habitId, today.value) }
+    /** A07; with a target above one (A16), one more and a snackbar to take it back. */
+    fun checkIn(note: String? = null) = run {
+        repository.checkIn(habitId, today.value, note)
+        val loaded = state.value as? HabitDetailState.Loaded
+        if (loaded != null && loaded.habit.targetCount > 1) HabitDetailEvent.Counted else null
+    }
 
-    fun undoCheckIn() = run { repository.undoCheckIn(habitId, today.value) }
+    /** A13, from the check-in sheet. */
+    fun skip(note: String) = run {
+        repository.skip(habitId, today.value, note)
+        null
+    }
+
+    /** A08: one check-in back, or the skip. */
+    fun undoCheckIn() = run {
+        repository.undoCheckIn(habitId, today.value)
+        null
+    }
+
+    /** A12: the habit leaves the list, so the screen closes. */
+    fun archive() = run {
+        repository.archive(habitId)
+        HabitDetailEvent.Archived
+    }
 
     /** The habit Flow then emits null and the screen closes (state [HabitDetailState.Gone]). */
-    fun delete() = run { repository.delete(habitId) }
+    fun delete() = run {
+        repository.delete(habitId)
+        null
+    }
 
-    private fun run(block: suspend () -> Unit) {
+    private fun run(block: suspend () -> HabitDetailEvent?) {
         viewModelScope.launch {
-            try {
+            val event = try {
                 block()
             } catch (e: HabitRuleException) {
-                _errors.send(e.errors.firstOrNull())
+                HabitDetailEvent.Failed(e.errors.firstOrNull())
             }
+            if (event != null) _events.send(event)
         }
     }
 }

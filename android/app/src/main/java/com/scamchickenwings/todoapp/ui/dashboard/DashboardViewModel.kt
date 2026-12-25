@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
@@ -59,6 +61,7 @@ sealed interface DashboardState {
 
 sealed interface DashboardEvent {
     data class CheckedIn(val habitId: Long, val name: String) : DashboardEvent
+    data class Skipped(val habitId: Long, val name: String) : DashboardEvent
     data object Undone : DashboardEvent
     data class Failed(val error: HabitError?) : DashboardEvent
     data class TodoDone(val todoId: Long, val title: String) : DashboardEvent
@@ -89,6 +92,12 @@ constructor(
     // The minute ticker moves a todo due at 14:00 to overdue at 14:00, as on S04.
     private val now: Flow<LocalDateTime> =
         ticker.observeNow().shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    /** C01: follows the minute ticker, so the greeting changes at 12:00 and 18:00 on an open screen. */
+    val dayPart: StateFlow<DayPart> =
+        now.map { DayPart.of(it.hour) }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DayPart.of(todayProvider.now().hour))
 
     /** Bumped by "Try again" to subscribe to the database afresh. */
     private val attempts = MutableStateFlow(0)
@@ -135,10 +144,13 @@ constructor(
         attempts.value++
     }
 
-    /** "Tap to stick" on a due tile (A07); tapping a done tile takes it back (A08), as on S03. */
+    /**
+     * "Tap to stick" on a due tile (A07), or one more on a partial one (A16); tapping a done tile takes
+     * one back (A08), as on S03.
+     */
     fun toggle(item: TodayHabit) = run {
         when (item.state) {
-            TileState.Due -> {
+            TileState.Due, TileState.Partial -> {
                 repository.checkIn(item.habit.id, today.value)
                 DashboardEvent.CheckedIn(item.habit.id, item.habit.name)
             }
@@ -150,7 +162,19 @@ constructor(
         }
     }
 
-    /** The snackbar's Undo after a check-in. */
+    /** P04: check in with a note (A14). */
+    fun checkIn(item: TodayHabit, note: String) = run {
+        repository.checkIn(item.habit.id, today.value, note)
+        DashboardEvent.CheckedIn(item.habit.id, item.habit.name)
+    }
+
+    /** P04: skip today (A13), with an optional note. */
+    fun skip(item: TodayHabit, note: String) = run {
+        repository.skip(item.habit.id, today.value, note)
+        DashboardEvent.Skipped(item.habit.id, item.habit.name)
+    }
+
+    /** The snackbar's Undo after a check-in or a skip. */
     fun undoCheckIn(habitId: Long) = run {
         repository.undoCheckIn(habitId, today.value)
         null

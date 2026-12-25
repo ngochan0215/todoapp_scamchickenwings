@@ -18,6 +18,7 @@
     <string name="action_more">More options</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
+    <string name="action_archive">Archive</string>
     <string name="counter">%1$d/%2$d</string>
     <string name="error_generic">Something went wrong. Try again.</string>
 
@@ -64,18 +65,37 @@
     <string name="habit_error_not_today">That day has passed. Only today can be checked in.</string>
     <string name="habit_error_not_scheduled">This habit isn’t on for today.</string>
     <string name="habit_error_not_found">This habit no longer exists.</string>
+    <string name="habit_error_note_too_long">Keep the note to 200 characters</string>
+    <string name="habit_skipped">%1$s skipped today</string>
+    <!-- S03: %1$s is habits_active -->
+    <string name="habits_reorder_hint">%1$s Long-press a card to drag it, or use Move up and Move down in its menu.</string>
+    <string name="habit_move_up">Move up</string>
+    <string name="habit_move_down">Move down</string>
 
     <!-- Schedule text on a habit card -->
     <string name="schedule_every_day">Every day</string>
     <string name="schedule_weekdays">Mon–Fri</string>
     <string name="schedule_weekends">Sat and Sun</string>
     <string name="schedule_starts">Starts %1$s</string>
+    <!-- A16 on a card: "Every day · 8 a day" -->
+    <plurals name="schedule_n_a_day">
+        <item quantity="one">%d a day</item>
+        <item quantity="other">%d a day</item>
+    </plurals>
+    <!-- A16 on S07: "Every day · 8 times a day" -->
+    <plurals name="schedule_times_a_day">
+        <item quantity="one">%d time a day</item>
+        <item quantity="other">%d times a day</item>
+    </plurals>
 
     <!-- Stamp and week marks: spoken labels, as colour alone says nothing to TalkBack -->
     <string name="stamp_due">%1$s, not done today. Tap to check in</string>
     <string name="stamp_done">%1$s, done today. Tap to undo</string>
     <string name="stamp_skipped">%1$s, skipped today</string>
     <string name="stamp_not_today">%1$s, not on today</string>
+    <!-- A16: "Drink water, 5 of 8 today. Tap to add one" -->
+    <string name="stamp_partial">%1$s, %2$d of %3$d today. Tap to add one</string>
+    <string name="stamp_count">%1$d/%2$d</string>
     <string name="week_mark_done">%1$s: done</string>
     <string name="week_mark_skipped">%1$s: skipped</string>
     <string name="week_mark_missed">%1$s: missed</string>
@@ -95,6 +115,10 @@
     <string name="habit_chosen_days">Chosen days</string>
     <string name="habit_repeat_on">Repeat on</string>
     <string name="habit_start_date">Start date</string>
+    <string name="habit_times_a_day">Times a day</string>
+    <string name="habit_times_a_day_hint">Check-in counts up to this, like 5/8.</string>
+    <string name="stepper_less">Fewer: %1$s</string>
+    <string name="stepper_more">More: %1$s</string>
     <string name="habit_save">Save habit</string>
     <plurals name="form_errors_banner">
         <item quantity="one">%d thing needs fixing before saving</item>
@@ -132,6 +156,8 @@
     <string name="todo_error_title_empty">Write what needs doing</string>
     <string name="todo_error_title_too_long">Keep the title to 100 characters</string>
     <string name="todo_error_time_without_date">Pick a date first</string>
+    <string name="todo_error_date_in_past">Pick today or a later day</string>
+    <string name="todo_error_time_in_past">Pick a later time today</string>
 
     <!-- S04 Todos -->
     <string name="todos_empty_title">Nothing on your list</string>
@@ -215,6 +241,38 @@
     <string name="habit_check_in_today">Check in today</string>
     <string name="habit_undo_today">Undo today’s check-in</string>
     <string name="habit_checked_in_at">Checked in today at %1$s</string>
+    <string name="habit_skipped_today">Skipped today</string>
+    <string name="habit_today_note">Note: %1$s</string>
+    <!-- A16: "+1 (5 of 8)" -->
+    <string name="habit_add_one">+1 (%1$d of %2$d)</string>
+    <string name="habit_counted">One more checked in</string>
+    <string name="habit_skip_today">Skip today</string>
+    <string name="habit_undo_skip">Undo skip</string>
+    <plurals name="habit_streak_days">
+        <item quantity="one">%d-day streak</item>
+        <item quantity="other">%d-day streak</item>
+    </plurals>
+
+    <!-- P04 Check-in sheet -->
+    <string name="check_in_note">Note (optional)</string>
+    <string name="check_in_note_hint">How did it go?</string>
+    <string name="check_in_action">Check in</string>
+    <string name="check_in_skip_hint">Skipping keeps your streak but doesn’t add to it.</string>
+    <!-- "Today, Thu 17 Dec" -->
+    <string name="check_in_today_subtitle">Today, %1$s</string>
+    <!-- "Today, Thu 17 Dec · 9-day streak": %2$s is habit_streak_days -->
+    <string name="check_in_today_streak_subtitle">Today, %1$s · %2$s</string>
+    <string name="check_in_open_sheet">Add a note or skip</string>
+
+    <!-- S09 Archived habits -->
+    <string name="archived_title">Archived habits</string>
+    <string name="archived_intro">Archived habits keep their history but don’t appear on Today or in the weekly rate.</string>
+    <string name="archived_on">Archived %1$s</string>
+    <string name="archived_restore">Restore</string>
+    <string name="archived_delete">Delete %1$s</string>
+    <string name="archived_restored">%1$s is back on your list</string>
+    <string name="archived_empty_title">Nothing archived</string>
+    <string name="archived_empty_body">Habits you archive from their ⋮ menu wait here, with their history, until you restore them.</string>
     <string name="habit_stat_current_streak">Current streak</string>
     <string name="habit_stat_best_streak">Best streak</string>
     <string name="habit_stat_this_month">This month</string>
@@ -285,6 +343,9 @@
         <item quantity="other">%d left</item>
     </plurals>
     <string name="today_all_done">All done</string>
+    <string name="today_greeting_morning">Good morning</string>
+    <string name="today_greeting_afternoon">Good afternoon</string>
+    <string name="today_greeting_evening">Good evening</string>
     <string name="today_empty_title">A clear page</string>
     <string name="today_empty_body">Nothing is due today. Add a todo, or a habit you want to keep.</string>
     <string name="today_done_title">All done for today</string>
@@ -295,6 +356,8 @@
     <string name="tile_tap_to_stick">Tap to stick</string>
     <string name="tile_done_at">Done %1$s</string>
     <string name="tile_skipped">Skipped</string>
+    <!-- A16: "5 of 8" -->
+    <string name="tile_count">%1$d of %2$d</string>
     <plurals name="week_frame_progress">
         <item quantity="one">%1$s: %2$d of %3$d habit done</item>
         <item quantity="other">%1$s: %2$d of %3$d habits done</item>

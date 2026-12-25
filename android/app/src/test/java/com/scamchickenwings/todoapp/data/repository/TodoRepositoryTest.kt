@@ -149,6 +149,7 @@ class TodoRepositoryTest {
     // Lists and search (B02, B09, C03, C05)
 
     @Test fun `the list is ordered by deadline with undated todos last`() = runBlocking {
+        now = monday.atTime(7, 0)
         repository.create(TodoDraft(title = "No date"))
         repository.create(TodoDraft(title = "Wednesday", dueDate = monday.plusDays(2)))
         repository.create(TodoDraft(title = "Monday evening", dueDate = monday, dueTime = LocalTime.of(18, 0)))
@@ -160,12 +161,57 @@ class TodoRepositoryTest {
         )
     }
 
+    private suspend fun assertRejected(error: TodoError, block: suspend () -> Unit) {
+        try {
+            block()
+            fail("expected TodoRuleException")
+        } catch (e: TodoRuleException) {
+            assertEquals(setOf(error), e.errors)
+        }
+    }
+
+    /** A todo that is overdue now: it was created on its due day, as only today or later can be picked. */
+    private suspend fun createOverdue(title: String, due: LocalDate): Long {
+        val today = now
+        now = due.atTime(8, 0)
+        val id = repository.create(TodoDraft(title = title, dueDate = due))
+        now = today
+        return id
+    }
+
+    @Test fun `a deadline before today is refused`() = runBlocking {
+        assertRejected(TodoError.DATE_IN_PAST) {
+            repository.create(TodoDraft(title = "Yesterday", dueDate = monday.minusDays(1)))
+        }
+        assertTrue(repository.observeTodos().first().isEmpty())
+    }
+
+    @Test fun `an earlier time today is refused, a later one is not`() = runBlocking {
+        assertRejected(TodoError.TIME_IN_PAST) {
+            repository.create(TodoDraft(title = "Standup", dueDate = monday, dueTime = LocalTime.of(8, 30)))
+        }
+        repository.create(TodoDraft(title = "Standup", dueDate = monday, dueTime = LocalTime.of(9, 30)))
+        assertEquals(1, repository.observeTodos().first().size)
+    }
+
+    @Test fun `an overdue todo keeps its date when edited but cannot move to another past day`() = runBlocking {
+        val id = createOverdue("Report", monday.minusDays(3))
+
+        repository.update(id, TodoDraft(title = "Final report", dueDate = monday.minusDays(3)))
+        assertEquals("Final report", repository.observeTodo(id).first()!!.title)
+        assertRejected(TodoError.DATE_IN_PAST) {
+            repository.update(id, TodoDraft(title = "Final report", dueDate = monday.minusDays(1)))
+        }
+        repository.update(id, TodoDraft(title = "Final report", dueDate = monday))
+        assertEquals(monday, repository.observeTodo(id).first()!!.dueDate)
+    }
+
     @Test fun `due by today lists open todos due today or earlier, overdue first`() = runBlocking {
         repository.create(TodoDraft(title = "Today", dueDate = monday))
-        repository.create(TodoDraft(title = "Last week", dueDate = monday.minusDays(7)))
+        createOverdue("Last week", monday.minusDays(7))
         repository.create(TodoDraft(title = "Tomorrow", dueDate = monday.plusDays(1)))
         repository.create(TodoDraft(title = "No date"))
-        val done = repository.create(TodoDraft(title = "Done yesterday", dueDate = monday.minusDays(1)))
+        val done = createOverdue("Done yesterday", monday.minusDays(1))
         repository.setDone(done, true)
 
         assertEquals(listOf("Last week", "Today"), repository.observeDueBy(monday).first().map { it.title })
@@ -191,6 +237,8 @@ class TodoRepositoryTest {
     // S04's default list, the Done history and "Jump to a day" (B10)
 
     private suspend fun doneAt(title: String, at: LocalDateTime, due: LocalDate? = null): Long {
+        // Created on its due day at the latest, so the deadline was not in the past then.
+        now = due?.atStartOfDay()?.let { minOf(it, at) } ?: at
         val id = repository.create(TodoDraft(title = title, dueDate = due))
         now = at
         repository.setDone(id, true)
@@ -234,9 +282,9 @@ class TodoRepositoryTest {
         val day = LocalDate.of(2026, 11, 29)
         doneAt("Done that day", day.atTime(10, 0))
         doneAt("Due that day, done later", LocalDate.of(2026, 12, 1).atTime(9, 0), due = day)
-        repository.create(TodoDraft(title = "Due that day, still open", dueDate = day))
+        createOverdue("Due that day, still open", day)
         doneAt("Done the next day", day.plusDays(1).atTime(0, 0))
-        repository.create(TodoDraft(title = "Due the day before", dueDate = day.minusDays(1)))
+        createOverdue("Due the day before", day.minusDays(1))
 
         assertEquals(
             setOf("Done that day", "Due that day, done later", "Due that day, still open"),

@@ -21,6 +21,8 @@ data class HabitForm(
     val everyDay: Boolean = true,
     val chosenDays: Int = 0,
     val startDate: LocalDate,
+    /** A16: check-ins a day needs. */
+    val targetCount: Int = 1,
 ) {
     val daysMask: Int get() = if (everyDay) DaysMask.EVERY_DAY else chosenDays
 
@@ -33,6 +35,7 @@ data class HabitForm(
         color = color.hex,
         daysMask = daysMask,
         startDate = startDate,
+        targetCount = targetCount,
     )
 
     companion object {
@@ -44,6 +47,7 @@ data class HabitForm(
             everyDay = habit.daysMask == DaysMask.EVERY_DAY,
             chosenDays = if (habit.daysMask == DaysMask.EVERY_DAY) 0 else habit.daysMask,
             startDate = habit.startDate,
+            targetCount = habit.targetCount,
         )
     }
 }

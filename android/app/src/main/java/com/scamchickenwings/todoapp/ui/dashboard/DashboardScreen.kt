@@ -23,6 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -50,7 +53,9 @@ import com.scamchickenwings.todoapp.ui.components.AddButton
 import com.scamchickenwings.todoapp.ui.todo.TodoItemRow
 import com.scamchickenwings.todoapp.ui.todo.list.TodoListItem
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
+import com.scamchickenwings.todoapp.ui.habit.CheckInSheet
 import com.scamchickenwings.todoapp.ui.habit.checkInMessage
+import com.scamchickenwings.todoapp.ui.todo.formatDueDate
 import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
@@ -72,6 +77,7 @@ fun DashboardRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
+    val dayPart by viewModel.dayPart.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val context = LocalContext.current
@@ -85,6 +91,14 @@ fun DashboardRoute(
                 is DashboardEvent.CheckedIn -> {
                     val result = snackbar.showSnackbar(
                         message = resources.getString(R.string.habit_checked_in, event.name),
+                        actionLabel = resources.getString(R.string.action_undo),
+                        duration = duration,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoCheckIn(event.habitId)
+                }
+                is DashboardEvent.Skipped -> {
+                    val result = snackbar.showSnackbar(
+                        message = resources.getString(R.string.habit_skipped, event.name),
                         actionLabel = resources.getString(R.string.action_undo),
                         duration = duration,
                     )
@@ -112,11 +126,14 @@ fun DashboardRoute(
 
     DashboardScreen(
         today = today,
+        dayPart = dayPart,
         state = state,
         topInset = topInset,
         snackbar = snackbar,
         actions = DashboardActions(
             onToggleHabit = viewModel::toggle,
+            onCheckInWithNote = viewModel::checkIn,
+            onSkipHabit = viewModel::skip,
             onToggleTodo = viewModel::toggleTodo,
             onOpenTodo = onOpenTodo,
             onAddTodo = onAddTodo,
@@ -127,6 +144,9 @@ fun DashboardRoute(
 
 class DashboardActions(
     val onToggleHabit: (TodayHabit) -> Unit,
+    /** P04 (A13, A14): from a long press on a tile. */
+    val onCheckInWithNote: (TodayHabit, String) -> Unit,
+    val onSkipHabit: (TodayHabit, String) -> Unit,
     val onToggleTodo: (TodoListItem) -> Unit,
     val onOpenTodo: (Long) -> Unit,
     val onAddTodo: () -> Unit,
@@ -136,6 +156,7 @@ class DashboardActions(
 @Composable
 fun DashboardScreen(
     today: LocalDate,
+    dayPart: DayPart,
     state: DashboardState,
     topInset: Dp,
     snackbar: SnackbarHostState,
@@ -167,6 +188,7 @@ fun DashboardScreen(
             val (headline, status) = headerText(state)
             TodayHeader(
                 today = today,
+                greeting = stringResource(dayPart.greeting),
                 headline = headline,
                 status = status,
                 week = (state as? DashboardState.Loaded)?.week,
@@ -216,7 +238,7 @@ private fun LoadedBody(today: LocalDate, state: DashboardState.Loaded, actions: 
             modifier = Modifier.padding(horizontal = Spacing.screenMargin),
         )
     }
-    if (state.habits.isNotEmpty()) HabitsRow(today, state, actions.onToggleHabit)
+    if (state.habits.isNotEmpty()) HabitsRow(today, state, actions)
     if (state.todos.isNotEmpty()) {
         TodosSection(todosTrailing(state)) {
             state.todos.forEach { item ->
@@ -234,7 +256,19 @@ private fun LoadedBody(today: LocalDate, state: DashboardState.Loaded, actions: 
 }
 
 @Composable
-private fun HabitsRow(today: LocalDate, state: DashboardState.Loaded, onToggle: (TodayHabit) -> Unit) {
+private fun HabitsRow(today: LocalDate, state: DashboardState.Loaded, actions: DashboardActions) {
+    // P04 opens for one habit; it closes by itself if that habit leaves the row.
+    var sheetFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    val sheetItem = state.habits.firstOrNull { it.habit.id == sheetFor && it.state != TileState.Done }
+    if (sheetItem != null) {
+        CheckInSheet(
+            name = sheetItem.habit.name,
+            subtitle = stringResource(R.string.check_in_today_subtitle, formatDueDate(today, today)),
+            onCheckIn = { note -> sheetFor = null; actions.onCheckInWithNote(sheetItem, note) },
+            onSkip = { note -> sheetFor = null; actions.onSkipHabit(sheetItem, note) },
+            onDismiss = { sheetFor = null },
+        )
+    }
     val trailing = if (state.progress.left == 0) {
         stringResource(R.string.today_all_done)
     } else {
@@ -250,7 +284,12 @@ private fun HabitsRow(today: LocalDate, state: DashboardState.Loaded, onToggle: 
         }
         HabitsSection(trailing, row) {
             items(state.habits, key = { it.habit.id }) { item ->
-                HabitTile(item, onToggle = { onToggle(item) })
+                HabitTile(
+                    item,
+                    onToggle = { actions.onToggleHabit(item) },
+                    // Done tiles have nothing left to note or skip: tap takes them back.
+                    onLongPress = if (item.state != TileState.Done) ({ sheetFor = item.habit.id }) else null,
+                )
             }
         }
     }
@@ -316,15 +355,18 @@ private fun HabitsSection(trailing: String?, row: LazyListState, tiles: LazyList
 }
 
 @Composable
-private fun HabitTile(item: TodayHabit, onToggle: () -> Unit) {
+private fun HabitTile(item: TodayHabit, onToggle: () -> Unit, onLongPress: (() -> Unit)?) {
     val name = item.habit.name
+    val target = item.habit.targetCount
     val detail = when (item.state) {
         TileState.Done -> stringResource(R.string.tile_done_at, item.doneAt?.let { formatTime(it) }.orEmpty())
+        TileState.Partial -> stringResource(R.string.tile_count, item.count, target)
         TileState.Due -> stringResource(R.string.tile_tap_to_stick)
         TileState.Skipped -> stringResource(R.string.tile_skipped)
     }
     val label = when (item.state) {
         TileState.Done -> stringResource(R.string.stamp_done, name)
+        TileState.Partial -> stringResource(R.string.stamp_partial, name, item.count, target)
         TileState.Due -> stringResource(R.string.stamp_due, name)
         TileState.Skipped -> stringResource(R.string.stamp_skipped, name)
     }
@@ -337,6 +379,8 @@ private fun HabitTile(item: TodayHabit, onToggle: () -> Unit) {
         label = label,
         tilt = TileTilts[(item.habit.id % TileTilts.size).toInt()],
         onToggle = onToggle,
+        onLongPress = onLongPress,
+        longPressLabel = stringResource(R.string.check_in_open_sheet),
     )
 }
 

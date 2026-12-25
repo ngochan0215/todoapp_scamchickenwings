@@ -89,4 +89,20 @@ class HabitWeekTest {
         assertEquals(StampState.NotToday, stampState(habit(notThursday), null, today))
         assertEquals(StampState.NotToday, stampState(habit(start = today.plusDays(1)), null, today))
     }
+
+    @Test
+    fun `below the target today is a partial stamp, and a past day below it is missed`() {
+        val water = Habit(1, "Water", null, "droplets", "#3FA9F5", DaysMask.EVERY_DAY, LocalDate.of(2026, 1, 1), 8, false)
+        val yesterday = today.minusDays(1)
+        assertEquals(StampState.Partial, stampState(water, HabitLog(1, today, HabitLogStatus.DONE, 5, null, 0), today))
+        assertEquals(StampState.Done, stampState(water, HabitLog(1, today, HabitLogStatus.DONE, 8, null, 0), today))
+
+        val marks = weekMarks(
+            water,
+            listOf(HabitLog(1, yesterday, HabitLogStatus.DONE, 5, null, 0), HabitLog(1, today, HabitLogStatus.DONE, 3, null, 0)),
+            listOf(yesterday, today),
+            today,
+        )
+        assertEquals(listOf(WeekMarkState.Missed, WeekMarkState.Today), marks.map { it.state })
+    }
 }
