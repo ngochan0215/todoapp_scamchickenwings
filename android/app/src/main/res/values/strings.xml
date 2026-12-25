@@ -1,7 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">TodoApp</string>
 
-    <!-- Bottom navigation (S01); also the placeholder screen titles -->
+    <!-- Bottom navigation (S01); also the screen titles -->
     <string name="nav_today">Today</string>
     <string name="nav_habits">Habits</string>
     <string name="nav_todos">Todos</string>
@@ -454,4 +454,39 @@
     <string name="permissions_exact_body">Shows it on the minute. Without this, Android may delay it a little.</string>
     <string name="setting_on">On</string>
     <string name="setting_off">Off</string>
+
+    <!-- S05 Report -->
+    <string name="report_this_week">This week</string>
+    <string name="report_last_week">Last week</string>
+    <string name="report_range">%1$s – %2$s</string>
+    <string name="report_habits_done">Habits done</string>
+    <plurals name="report_done_of_due">
+        <item quantity="one">%1$d of %2$d check-in done</item>
+        <item quantity="other">%1$d of %2$d check-ins done</item>
+    </plurals>
+    <string name="report_nothing_due">No habits were due</string>
+    <string name="report_open_month">See the whole month</string>
+    <string name="report_todos_done">Todos done</string>
+    <string name="report_best_habit">Best habit</string>
+    <plurals name="report_best_days">
+        <item quantity="one">Done %1$d of %2$d day</item>
+        <item quantity="other">Done %1$d of %2$d days</item>
+    </plurals>
+    <string name="report_streaks">Streaks</string>
+    <string name="report_streaks_hint">Habit days in a row, up to today</string>
+    <string name="report_streak_values">Current %1$d · Best %2$d</string>
+    <string name="report_empty_title">Nothing to report yet</string>
+    <string name="report_empty_body">Check in a habit or finish a todo, and your progress shows up here.</string>
+
+    <!-- S12 Monthly heatmap -->
+    <string name="month_title">Month</string>
+    <string name="month_legend_all">All done</string>
+    <string name="month_legend_part">The bar is the share done</string>
+    <string name="month_pick_day">Tap a day to see its habits.</string>
+    <string name="month_not_done_yet">Not done yet</string>
+    <string name="month_empty_body">Add a habit, and each day fills up as you check in.</string>
+    <plurals name="month_day_done">
+        <item quantity="one">%1$d of %2$d habit done</item>
+        <item quantity="other">%1$d of %2$d habits done</item>
+    </plurals>
 </resources>

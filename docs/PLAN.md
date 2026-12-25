@@ -15,9 +15,9 @@ Tracks progress only. Two sources define what to build:
 | | 4 | App shell, habit screens, Dashboard habits | Done |
 | | 5 | Todo screens, Dashboard todos | Done |
 | | 6 | Reminders | In progress: built, still to be tried on a device with a reboot |
-| | 7 | Reports, settings, demo data | Not started |
-| Should have (priority 1) | 8 | 19 functions | In progress: 7 done (habits, filters, Today) |
-| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G08 | In progress: 7 done (A12 to A16, G01, G02) |
+| | 7 | Reports, settings, demo data | In progress: E01 to E03 done, F09, F10 and F16 left |
+| Should have (priority 1) | 8 | 19 functions | In progress: 13 done (habits, filters, Today, reminders, report) |
+| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G08 | In progress: 11 done (A12 to A16, D09, D13, E07, E08, G01, G02) |
 | Phase 2 (needs the server) | 10 | AI planner, H01 to H06 | Not started |
 
 ## How to use this file
@@ -143,9 +143,9 @@ Rules are in section 6.
 ## 7. Reports, settings and demo data
 
 - [ ] **F09** Load demo data after confirmation (P09): habits with 30 days of history, some overdue todos. Do this first, to have data for the charts
-- [ ] **E01** Weekly report (S05)
-- [ ] **E02** Weekly habit completion rate
-- [ ] **E03** 7-day habit chart
+- [x] **E01** Weekly report (S05)
+- [x] **E02** Weekly habit completion rate
+- [x] **E03** 7-day habit chart
 - [ ] **F10** Settings (S06): theme choice, week start day (Monday by default), links to S13, demo data, delete all data (P10), app version. So far the tab only links to S13
 - [ ] **F16** Unit tests for streaks, weekly rate and reminder scheduling: confirm those from steps 2 and 6 are complete
 
@@ -187,9 +187,9 @@ Reminders
 
 Reports
 
-- [ ] **E04** Todos completed in the week
-- [ ] **E05** Current and best streak on S05
-- [ ] **E06** Switch between the previous and current week
+- [x] **E04** Todos completed in the week
+- [x] **E05** Current and best streak on S05
+- [x] **E06** Switch between the previous and current week
 - [x] **[test]** A todo completed at 23:59:30 on the last day of the week counts in that week (`TodoRepositoryTest`)
 
 Settings and quality
@@ -218,8 +218,8 @@ Pick in any order.
 - [x] **D09** Background check with WorkManager (L04), every 12 hours
 - [x] **D13** Notification buttons: complete (+1 on a counted habit), and snooze 10 minutes. "Complete" on yesterday's notification must not check in any day
 - [x] **[test]** Snoozing does not lose the next scheduled reminder (`ReminderSchedulerTest`)
-- [ ] **E07** Best performing habit (S05)
-- [ ] **E08** Monthly heatmap (S12)
+- [x] **E07** Best performing habit (S05)
+- [x] **E08** Monthly heatmap (S12)
 - [ ] **F08** Export to JSON or CSV (S14). JSON comes earlier with F13, so CSV is what remains
 - [ ] **F14** Home screen widget with quick check-in (W01). Needs the Jetpack Glance library
 
@@ -318,7 +318,7 @@ Made after the sheet and design doc were written; where they differ, these apply
 
 ## Technical notes
 
-- **Charts (E03, E08):** the sheet allows MPAndroidChart or Canvas. Proposed: Compose Canvas, since MPAndroidChart is View-based and adds a dependency.
+- **Charts (E03, E08):** plain Compose, no chart library. The sheet also allows MPAndroidChart, but it is View-based and adds a dependency.
 - **Opening from a notification (D04):** `MainActivity` is singleTop and hands the tapped habit or todo to `AppNavHost`, which puts it on top of Today. No `NavDeepLinkBuilder` (XML navigation graphs) or `TaskStackBuilder`, which would restart the app's only activity and lose an open form.
 - **Snooze (D13):** kept in `next_trigger_at` like any trigger, and told apart by not falling on a whole minute, so the schema is unchanged.
 - **UI toolkit:** the sheet leaves Compose or XML open. The project uses Compose, so Material pickers mean the Compose Material 3 versions.

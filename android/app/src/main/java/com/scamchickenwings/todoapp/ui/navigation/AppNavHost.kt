@@ -3,19 +3,15 @@ package com.scamchickenwings.todoapp.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -36,11 +32,11 @@ import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScr
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.PermissionsRoute as PermissionsScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.SettingsRoute as SettingsScreenRoute
+import com.scamchickenwings.todoapp.ui.stats.month.MonthHeatRoute as MonthHeatScreenRoute
+import com.scamchickenwings.todoapp.ui.stats.report.ReportRoute as ReportScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.detail.TodoDetailRoute as TodoDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.edit.TodoEditRoute as TodoEditScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.list.TodoListRoute as TodoListScreenRoute
-import com.scamchickenwings.todoapp.ui.theme.Spacing
-import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
 /** [link] is what a tapped notification opens (D04); [onLinkOpened] is called once it is on screen. */
 @Composable
@@ -133,8 +129,12 @@ fun AppNavHost(
                     )
                 }
             }
-            // Placeholder until the screen is built (E01 in docs/PLAN.md).
-            composable<StatsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Report) } }
+            composable<StatsRoute> {
+                Box(belowStatusBar) { ReportScreenRoute(onOpenMonth = { navController.navigate(MonthHeatRoute) }) }
+            }
+            composable<MonthHeatRoute> {
+                Box(belowStatusBar) { MonthHeatScreenRoute(onBack = { navController.popBackStack() }) }
+            }
             composable<SettingsRoute> {
                 Box(belowStatusBar) { SettingsScreenRoute(onOpenPermissions = { navController.navigate(PermissionsRoute) }) }
             }
@@ -174,17 +174,5 @@ private fun NavHostController.navigateToTab(tab: TopLevelDestination) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
-    }
-}
-
-@Composable
-private fun TabPlaceholder(tab: TopLevelDestination) {
-    Box(Modifier.fillMaxSize().padding(horizontal = Spacing.screenMargin, vertical = Spacing.x24)) {
-        Text(
-            text = stringResource(tab.label),
-            modifier = Modifier.semantics { heading() },
-            style = TodoTheme.type.headingScreen,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
     }
 }

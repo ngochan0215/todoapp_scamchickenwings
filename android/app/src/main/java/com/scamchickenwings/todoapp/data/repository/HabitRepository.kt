@@ -235,6 +235,9 @@ constructor(
         reminders.refreshHabit(id)
     }
 
+    /** Every log of every habit up to [date]: streaks and the monthly heatmap look back to the start. */
+    fun observeLogsUpTo(date: LocalDate): Flow<List<HabitLog>> = observeLogsBetween(FIRST_DATE, date)
+
     /** A15: [ids] in their new display order; habits left out keep their place after them. */
     suspend fun reorder(ids: List<Long>) {
         db.withTransaction { ids.forEachIndexed { index, id -> habitDao.updateSortOrder(id, index) } }
@@ -304,4 +307,9 @@ constructor(
     }
 
     private fun String?.trimToNull(): String? = this?.trim()?.ifEmpty { null }
+
+    private companion object {
+        /** Before any log; dates are compared as yyyy-MM-dd text. */
+        val FIRST_DATE: LocalDate = LocalDate.of(1970, 1, 1)
+    }
 }
