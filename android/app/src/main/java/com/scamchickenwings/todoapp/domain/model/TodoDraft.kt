@@ -11,13 +11,21 @@ data class TodoDraft(
     val priority: TodoPriority = TodoPriority.MEDIUM,
     val dueDate: LocalDate? = null,
     val dueTime: LocalTime? = null,
+    /** D02: null for no reminder. */
+    val reminder: TodoReminder? = null,
 ) {
     /**
      * All broken rules at once, so the form can show an error at each field (F06). A deadline before
      * [now] is refused (a day before today, or an earlier time today), except the saved one: an
-     * overdue todo can still be edited without moving it.
+     * overdue todo can still be edited without moving it. A reminder that is on must be after [now],
+     * unless it is the saved one, and not after the deadline (D02).
      */
-    fun validate(now: LocalDateTime, savedDate: LocalDate? = null, savedTime: LocalTime? = null): Set<TodoError> = buildSet {
+    fun validate(
+        now: LocalDateTime,
+        savedDate: LocalDate? = null,
+        savedTime: LocalTime? = null,
+        savedReminder: TodoReminder? = null,
+    ): Set<TodoError> = buildSet {
         val trimmedTitle = title.trim()
         if (trimmedTitle.isEmpty()) add(TodoError.TITLE_EMPTY)
         if (trimmedTitle.length > MAX_TITLE_LENGTH) add(TodoError.TITLE_TOO_LONG)
@@ -28,6 +36,12 @@ data class TodoDraft(
         val keepsSaved = dueDate == savedDate && dueTime == savedTime
         if (dueDate == today && dueTime != null && dueTime < thisMinute && !keepsSaved) add(TodoError.TIME_IN_PAST)
         if (dueTime != null && dueDate == null) add(TodoError.TIME_WITHOUT_DATE)
+        if (reminder != null && reminder.enabled) {
+            if (reminder.at <= now && reminder != savedReminder) add(TodoError.REMINDER_IN_PAST)
+            // Without a time the deadline is the end of its day.
+            val deadline = dueDate?.atTime(dueTime ?: LocalTime.MAX)
+            if (deadline != null && reminder.at > deadline) add(TodoError.REMINDER_AFTER_DEADLINE)
+        }
     }
 
     companion object {

@@ -14,6 +14,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTop"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -34,7 +35,17 @@
                 tools:node="remove" />
         </provider>
 
-        <!-- Declare the reminder receivers (AlarmReceiver, BootReceiver, TimeChangeReceiver,
-             NotificationActionReceiver, ExactAlarmPermissionReceiver) here when writing the reminder/ package -->
+        <!-- Reminders (reminder/ package). None is exported: only the system and this app send to them. -->
+        <receiver android:name=".reminder.ReminderReceiver" android:exported="false" />
+        <receiver android:name=".reminder.ReminderActionReceiver" android:exported="false" />
+        <receiver android:name=".reminder.ReminderRestoreReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

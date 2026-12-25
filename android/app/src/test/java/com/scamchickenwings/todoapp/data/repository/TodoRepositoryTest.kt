@@ -7,6 +7,7 @@ import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
+import com.scamchickenwings.todoapp.reminder.FakeReminders
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -48,7 +49,7 @@ class TodoRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
             .addCallback(CheckConstraints)
             .build()
-        repository = TodoRepository(db, clock)
+        repository = TodoRepository(db, clock, FakeReminders(db, clock).repository)
     }
 
     @After fun tearDown() = db.close()

@@ -3,18 +3,15 @@ package com.scamchickenwings.todoapp.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -25,6 +22,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.reminder.ReminderLink
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
 import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScreenRoute
@@ -32,14 +30,21 @@ import com.scamchickenwings.todoapp.ui.habit.archived.ArchivedHabitsRoute as Arc
 import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
+import com.scamchickenwings.todoapp.ui.settings.PermissionsRoute as PermissionsScreenRoute
+import com.scamchickenwings.todoapp.ui.settings.SettingsRoute as SettingsScreenRoute
+import com.scamchickenwings.todoapp.ui.stats.month.MonthHeatRoute as MonthHeatScreenRoute
+import com.scamchickenwings.todoapp.ui.stats.report.ReportRoute as ReportScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.detail.TodoDetailRoute as TodoDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.edit.TodoEditRoute as TodoEditScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.list.TodoListRoute as TodoListScreenRoute
-import com.scamchickenwings.todoapp.ui.theme.Spacing
-import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
+/** [link] is what a tapped notification opens (D04); [onLinkOpened] is called once it is on screen. */
 @Composable
-fun AppNavHost(navController: NavHostController = rememberNavController()) {
+fun AppNavHost(
+    link: ReminderLink? = null,
+    onLinkOpened: () -> Unit = {},
+    navController: NavHostController = rememberNavController(),
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val currentTab = TopLevelDestination.entries.firstOrNull { destination.isOn(it) }
@@ -124,9 +129,25 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     )
                 }
             }
-            // Placeholders until each screen is built (E01, F10 in docs/PLAN.md).
-            composable<StatsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Report) } }
-            composable<SettingsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Settings) } }
+            composable<StatsRoute> {
+                Box(belowStatusBar) { ReportScreenRoute(onOpenMonth = { navController.navigate(MonthHeatRoute) }) }
+            }
+            composable<MonthHeatRoute> {
+                Box(belowStatusBar) { MonthHeatScreenRoute(onBack = { navController.popBackStack() }) }
+            }
+            composable<SettingsRoute> {
+                Box(belowStatusBar) { SettingsScreenRoute(onOpenPermissions = { navController.navigate(PermissionsRoute) }) }
+            }
+            composable<PermissionsRoute> {
+                Box(belowStatusBar) { PermissionsScreenRoute(onBack = { navController.popBackStack() }) }
+            }
+        }
+    }
+
+    LaunchedEffect(link) {
+        if (link != null) {
+            navController.open(link)
+            onLinkOpened()
         }
     }
 }
@@ -134,23 +155,24 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
 private fun NavDestination?.isOn(tab: TopLevelDestination): Boolean =
     this?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
 
+/**
+ * D04: S07 or S10 on top of Today, so Back goes there. Over an open form it goes on top of the form
+ * instead: what was typed is not lost, and Back returns to it.
+ */
+private fun NavHostController.open(link: ReminderLink) {
+    val onForm = currentDestination?.let { it.hasRoute<HabitEditRoute>() || it.hasRoute<TodoEditRoute>() } == true
+    if (!onForm) popBackStack(DashboardRoute, inclusive = false)
+    when (link) {
+        is ReminderLink.Habit -> navigate(HabitDetailRoute(link.id))
+        is ReminderLink.Todo -> navigate(TodoDetailRoute(link.id))
+    }
+}
+
 /** Standard tab switching: one copy of each tab, its scroll and back stack kept when you leave it. */
 private fun NavHostController.navigateToTab(tab: TopLevelDestination) {
     navigate(tab.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
-    }
-}
-
-@Composable
-private fun TabPlaceholder(tab: TopLevelDestination) {
-    Box(Modifier.fillMaxSize().padding(horizontal = Spacing.screenMargin, vertical = Spacing.x24)) {
-        Text(
-            text = stringResource(tab.label),
-            modifier = Modifier.semantics { heading() },
-            style = TodoTheme.type.headingScreen,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
     }
 }

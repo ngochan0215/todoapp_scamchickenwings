@@ -1,7 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">TodoApp</string>
 
-    <!-- Bottom navigation (S01); also the placeholder screen titles -->
+    <!-- Bottom navigation (S01); also the screen titles -->
     <string name="nav_today">Today</string>
     <string name="nav_habits">Habits</string>
     <string name="nav_todos">Todos</string>
@@ -159,6 +159,8 @@
     <string name="todo_error_time_without_date">Pick a date first</string>
     <string name="todo_error_date_in_past">Pick today or a later day</string>
     <string name="todo_error_time_in_past">Pick a later time today</string>
+    <string name="todo_error_reminder_in_past">Pick a time that is still ahead</string>
+    <string name="todo_error_reminder_after_deadline">Pick a time before the deadline</string>
 
     <!-- S04 Todos -->
     <string name="todos_empty_title">Nothing on your list</string>
@@ -405,4 +407,86 @@
         <item quantity="other">%1$s, today: %2$d of %3$d habits done</item>
     </plurals>
     <string name="week_frame_nothing_due">%1$s: no habits due</string>
+
+    <!-- N01 Reminder notification -->
+    <string name="reminder_channel">Reminders</string>
+    <string name="reminder_channel_description">Reminders you set on habits and todos</string>
+    <string name="reminder_habit_text">Time for today’s check-in</string>
+    <string name="reminder_todo_text">Still on your list</string>
+    <!-- %1$s is todo_due_today_at or a date: "Due: Today, 14:00" -->
+    <string name="reminder_due">Due: %1$s</string>
+    <string name="reminder_snooze">Snooze 10 min</string>
+
+    <!-- Reminder on S07, S08, S10 and S11 -->
+    <string name="reminder">Reminder</string>
+    <string name="reminder_date">Remind on</string>
+    <string name="reminder_time">Remind at</string>
+    <string name="reminder_none">No reminder</string>
+    <string name="habit_reminder_at">Reminder at %1$s</string>
+    <string name="reminder_all_off">All reminders are turned off, so this one won’t show.</string>
+    <string name="reminder_turn_on">Turn on</string>
+    <string name="reminder_notifications_off">Notifications are off, so this reminder can’t show.</string>
+    <string name="reminder_may_be_late">This reminder may come a few minutes late.</string>
+
+    <!-- P02, P03: why, before Android asks -->
+    <string name="permission_notifications_title">Allow notifications?</string>
+    <string name="permission_notifications_body">Reminders are shown as notifications. Without them, your habits and todos can’t remind you.</string>
+    <string name="permission_exact_title">Remind you on time?</string>
+    <string name="permission_exact_body">Android may hold reminders back for a few minutes to save battery. Turn on “Alarms &amp; reminders” for this app on the next screen to get them on the minute.</string>
+    <string name="permission_continue">Continue</string>
+    <string name="permission_open_settings">Open settings</string>
+    <string name="permission_settings">Settings</string>
+    <string name="permission_allow">Allow</string>
+    <string name="permission_allow_notifications">Allow notifications</string>
+    <string name="permission_allow_exact">Allow exact alarms</string>
+    <string name="permission_allowed">Allowed</string>
+    <string name="permission_not_allowed">Not allowed</string>
+    <string name="dialog_not_now">Not now</string>
+
+    <!-- S13 Reminders and permissions -->
+    <string name="permissions_title">Reminders</string>
+    <string name="permissions_all_reminders">All reminders</string>
+    <string name="permissions_all_on">Each habit and todo has its own switch too.</string>
+    <string name="permissions_all_off">Nothing will remind you until you turn this on.</string>
+    <string name="permissions_notifications">Notifications</string>
+    <string name="permissions_notifications_body">Shows a reminder when its time comes.</string>
+    <string name="permissions_exact">Exact alarms</string>
+    <string name="permissions_exact_body">Shows it on the minute. Without this, Android may delay it a little.</string>
+    <string name="setting_on">On</string>
+    <string name="setting_off">Off</string>
+
+    <!-- S05 Report -->
+    <string name="report_this_week">This week</string>
+    <string name="report_last_week">Last week</string>
+    <string name="report_range">%1$s – %2$s</string>
+    <string name="report_habits_done">Habits done</string>
+    <plurals name="report_done_of_due">
+        <item quantity="one">%1$d of %2$d check-in done</item>
+        <item quantity="other">%1$d of %2$d check-ins done</item>
+    </plurals>
+    <string name="report_nothing_due">No habits were due</string>
+    <string name="report_open_month">See the whole month</string>
+    <string name="report_todos_done">Todos done</string>
+    <string name="report_best_habit">Best habit</string>
+    <plurals name="report_best_days">
+        <item quantity="one">Done %1$d of %2$d day</item>
+        <item quantity="other">Done %1$d of %2$d days</item>
+    </plurals>
+    <string name="report_streaks">Streaks</string>
+    <string name="report_streaks_hint">Habit days in a row, up to today</string>
+    <string name="report_streak_values">Current %1$d · Best %2$d</string>
+    <string name="report_empty_title">Nothing to report yet</string>
+    <string name="report_empty_body">Check in a habit or finish a todo, and your progress shows up here.</string>
+
+    <!-- S12 Monthly heatmap -->
+    <string name="month_title">Month</string>
+    <string name="month_legend_all">All done</string>
+    <string name="month_legend_part">The bar is the share done</string>
+    <string name="month_pick_day">Tap a day to see its habits.</string>
+    <string name="month_not_done_yet">Not done yet</string>
+    <string name="month_empty_body">Add a habit, and each day fills up as you check in.</string>
+    <plurals name="month_day_done">
+        <item quantity="one">%1$d of %2$d habit done</item>
+        <item quantity="other">%1$d of %2$d habits done</item>
+    </plurals>
 </resources>

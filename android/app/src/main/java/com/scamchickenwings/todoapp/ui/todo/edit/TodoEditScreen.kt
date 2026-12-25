@@ -35,9 +35,11 @@ import com.scamchickenwings.todoapp.ui.components.TodoDatePickerDialog
 import com.scamchickenwings.todoapp.ui.components.TodoTextField
 import com.scamchickenwings.todoapp.ui.components.TodoTimePickerDialog
 import com.scamchickenwings.todoapp.ui.habit.formatTime
+import com.scamchickenwings.todoapp.ui.reminder.ReminderFields
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.todo.formatDueDate
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 /** Where the time picker opens when the todo has a date but no time yet. */
@@ -58,6 +60,8 @@ fun TodoEditRoute(onClose: () -> Unit, viewModel: TodoEditViewModel = hiltViewMo
             description = viewModel::setDescription,
             date = viewModel::setDate,
             time = viewModel::setTime,
+            reminderOn = viewModel::setReminderOn,
+            reminderAt = viewModel::setReminderAt,
             save = viewModel::save,
         ),
     )
@@ -68,18 +72,22 @@ class TodoEditActions(
     val description: (String) -> Unit,
     val date: (LocalDate?) -> Unit,
     val time: (LocalTime?) -> Unit,
+    val reminderOn: (Boolean) -> Unit,
+    val reminderAt: (LocalDateTime) -> Unit,
     val save: () -> Unit,
 )
 
 /**
- * S11. The design also shows Priority (B08), Repeat on (B13) and Reminder (D02); they come with those
- * functions in later steps.
+ * S11. The design also shows Priority (B08) and Repeat on (B13); they come with those functions in
+ * later steps.
  */
 @Composable
 fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditActions) {
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    var showReminderDate by rememberSaveable { mutableStateOf(false) }
+    var showReminderTime by rememberSaveable { mutableStateOf(false) }
     val close = { if (state.dirty) askDiscard = true else onClose() }
     BackHandler(enabled = state.dirty) { askDiscard = true }
 
@@ -109,6 +117,8 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
                 actions = actions,
                 onOpenDatePicker = { showDatePicker = true },
                 onOpenTimePicker = { showTimePicker = true },
+                onOpenReminderDate = { showReminderDate = true },
+                onOpenReminderTime = { showReminderTime = true },
                 modifier = Modifier.padding(padding),
             )
         }
@@ -134,6 +144,22 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
             onClear = state.form.dueTime?.let { { actions.time(null); showTimePicker = false } },
         )
     }
+    val reminderAt = state.form.reminder?.at
+    if (showReminderDate && reminderAt != null) {
+        TodoDatePickerDialog(
+            selected = maxOf(reminderAt.toLocalDate(), state.today),
+            earliest = state.today,
+            onPick = { actions.reminderAt(it.atTime(reminderAt.toLocalTime())); showReminderDate = false },
+            onDismiss = { showReminderDate = false },
+        )
+    }
+    if (showReminderTime && reminderAt != null) {
+        TodoTimePickerDialog(
+            selected = reminderAt.toLocalTime(),
+            onPick = { actions.reminderAt(reminderAt.toLocalDate().atTime(it)); showReminderTime = false },
+            onDismiss = { showReminderTime = false },
+        )
+    }
     if (askDiscard) {
         DiscardDialog(onDiscard = { askDiscard = false; onClose() }, onKeep = { askDiscard = false })
     }
@@ -145,6 +171,8 @@ private fun FormBody(
     actions: TodoEditActions,
     onOpenDatePicker: () -> Unit,
     onOpenTimePicker: () -> Unit,
+    onOpenReminderDate: () -> Unit,
+    onOpenReminderTime: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val form = state.form
@@ -189,6 +217,22 @@ private fun FormBody(
             enabled = form.dueDate != null,
             error = errors[TodoFormField.Time]?.let { stringResource(it.message) },
         )
+        ReminderFields(on = form.reminder?.enabled == true, onChange = actions.reminderOn) {
+            val at = form.reminder?.at ?: return@ReminderFields
+            PickerField(
+                icon = R.drawable.ic_calendar,
+                label = stringResource(R.string.reminder_date),
+                value = formatDueDate(at.toLocalDate(), state.today),
+                onClick = onOpenReminderDate,
+            )
+            PickerField(
+                icon = R.drawable.ic_clock,
+                label = stringResource(R.string.reminder_time),
+                value = formatTime(at.toLocalTime()),
+                onClick = onOpenReminderTime,
+                error = errors[TodoFormField.Reminder]?.let { stringResource(it.message) },
+            )
+        }
         Spacer(Modifier.height(Spacing.x8))
     }
 }
@@ -200,5 +244,7 @@ private val TodoError.message: Int
         TodoError.DATE_IN_PAST -> R.string.todo_error_date_in_past
         TodoError.TIME_IN_PAST -> R.string.todo_error_time_in_past
         TodoError.TIME_WITHOUT_DATE -> R.string.todo_error_time_without_date
+        TodoError.REMINDER_IN_PAST -> R.string.todo_error_reminder_in_past
+        TodoError.REMINDER_AFTER_DEADLINE -> R.string.todo_error_reminder_after_deadline
         TodoError.NOT_FOUND -> R.string.error_generic
     }

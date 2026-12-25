@@ -23,7 +23,8 @@ import org.junit.Test
 class SettingsRepositoryTest {
     // In memory: on Windows a file DataStore fails to replace its file between quick writes.
     private val dataStore = InMemoryDataStore()
-    private val repository = SettingsRepository(SettingsDataStore(dataStore))
+    private var refreshes = 0
+    private val repository = SettingsRepository(SettingsDataStore(dataStore)) { refreshes++ }
 
     @Test
     fun `nothing saved gives the defaults`() = runBlocking {
@@ -44,6 +45,15 @@ class SettingsRepositoryTest {
         assertEquals(LocalTime.of(7, 30), settings.defaultRemindTime)
         assertEquals(false, settings.notificationsEnabled)
         assertEquals(DayOfWeek.SUNDAY, repository.weekStartDay.first())
+    }
+
+    @Test
+    fun `the master switch refreshes every alarm`() = runBlocking {
+        repository.setNotificationsEnabled(false)
+        assertEquals(1, refreshes)
+        // Once before turning on, for what passed meanwhile, and once after.
+        repository.setNotificationsEnabled(true)
+        assertEquals(3, refreshes)
     }
 
     @Test
@@ -68,7 +78,7 @@ class SettingsRepositoryTest {
 }
 
 /** A DataStore kept in memory, with the same one-writer-at-a-time updates as the real one. */
-private class InMemoryDataStore : DataStore<Preferences> {
+internal class InMemoryDataStore : DataStore<Preferences> {
     private val state = MutableStateFlow(emptyPreferences())
     private val lock = Mutex()
 

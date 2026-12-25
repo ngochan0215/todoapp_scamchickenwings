@@ -5,7 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayProvider
+import com.scamchickenwings.todoapp.data.repository.ReminderRepository
+import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
+import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
 import com.scamchickenwings.todoapp.ui.navigation.TodoEditRoute
@@ -33,6 +36,8 @@ data class TodoEditState(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val notFound: Boolean = false,
+    /** D02: the time of day a new reminder starts with. */
+    val defaultRemindTime: LocalTime = Settings.FALLBACK_REMIND_TIME,
 ) {
     /** Where the date picker opens when there is no date yet, and how dates are written. */
     val today: LocalDate get() = now.toLocalDate()
@@ -40,18 +45,25 @@ data class TodoEditState(
     val dirty: Boolean get() = form != initial
 
     val errors: Set<TodoError>
-        get() = form.toDraft().validate(now, savedDate = initial.dueDate, savedTime = initial.dueTime)
+        get() = form.toDraft().validate(
+            now,
+            savedDate = initial.dueDate,
+            savedTime = initial.dueTime,
+            savedReminder = initial.reminder,
+        )
 
     val fieldErrors: Map<TodoFormField, TodoError> get() = if (showErrors) errors.byField() else emptyMap()
 }
 
-/** S11 for B01 (new todo) and B04 (edit), with the B07 deadline and F06 field errors. */
+/** S11 for B01 (new todo) and B04 (edit), with the B07 deadline, the D02 reminder and F06 field errors. */
 @HiltViewModel
 class TodoEditViewModel
 @Inject
 constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: TodoRepository,
+    private val reminders: ReminderRepository,
+    settings: SettingsRepository,
     private val todayProvider: TodayProvider,
 ) : ViewModel() {
     private val todoId: Long? = savedStateHandle.toRoute<TodoEditRoute>().todoId
@@ -63,6 +75,10 @@ constructor(
 
     init {
         if (todoId != null) load(todoId)
+        viewModelScope.launch {
+            val time = settings.settings.first().remindTimeOrDefault
+            _state.update { it.copy(defaultRemindTime = time) }
+        }
     }
 
     private fun load(id: Long) {
@@ -72,7 +88,7 @@ constructor(
                 _state.update { it.copy(loading = false, notFound = true) }
                 return@launch
             }
-            val form = TodoForm.from(todo)
+            val form = TodoForm.from(todo, reminders.observeForTodo(id).first())
             _state.update { it.copy(loading = false, form = form, initial = form) }
         }
     }
@@ -81,6 +97,16 @@ constructor(
     fun setDescription(value: String) = edit { copy(description = value) }
     fun setDate(value: LocalDate?) = edit { withDate(value) }
     fun setTime(value: LocalTime?) = edit { copy(dueTime = value) }
+
+    fun setReminderOn(value: Boolean) {
+        _state.update {
+            // The form may have been open for a while.
+            val now = todayProvider.now()
+            it.copy(now = now, form = it.form.withReminderOn(value, now, it.defaultRemindTime, it.initial.reminder))
+        }
+    }
+
+    fun setReminderAt(value: LocalDateTime) = edit { withReminderAt(value) }
 
     private fun edit(change: TodoForm.() -> TodoForm) {
         _state.update { it.copy(form = it.form.change()) }

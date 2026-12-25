@@ -13,6 +13,8 @@ data class HabitDraft(
         val startDate: LocalDate,
         /** A16: check-ins a day needs to count as done. */
         val targetCount: Int = 1,
+        /** D01: null for no reminder. */
+        val reminder: HabitReminder? = null,
 ) {
     /**
      * All broken rules at once, so the form can show an error at each field. [currentStartDate] is

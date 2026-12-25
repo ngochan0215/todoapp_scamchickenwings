@@ -3,7 +3,9 @@ package com.scamchickenwings.todoapp.ui.todo.edit
 import com.scamchickenwings.todoapp.domain.model.Todo
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
+import com.scamchickenwings.todoapp.domain.model.TodoReminder
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -58,5 +60,47 @@ class TodoFormTest {
         // This minute still counts, and so does an earlier time on a later day.
         assertEquals(emptySet<TodoError>(), draft.copy(dueTime = LocalTime.of(9, 0)).validate(now))
         assertEquals(emptySet<TodoError>(), draft.copy(dueDate = day.plusDays(1)).validate(now))
+    }
+
+    // D02, D05
+
+    @Test fun `a new reminder is an hour before the deadline while that is ahead`() {
+        val eight = LocalTime.of(8, 0)
+        val form = TodoForm(title = "Report", dueDate = day, dueTime = five)
+        fun suggest(form: TodoForm, now: LocalDateTime) = form.withReminderOn(true, now, eight, null).reminder?.at
+        assertEquals(day.atTime(16, 0), suggest(form, day.atTime(9, 0)))
+        assertEquals(day.atTime(17, 0), suggest(form, day.atTime(16, 30)))
+        assertEquals(day.atTime(8, 0), suggest(form.copy(dueTime = null), day.minusDays(1).atTime(9, 0)))
+        assertEquals(day.atTime(10, 0), suggest(form.copy(dueTime = null), day.atTime(9, 10)))
+        assertEquals(day.atTime(23, 59), suggest(form.copy(dueTime = null), day.atTime(23, 10)))
+        assertEquals(day.plusDays(1).atTime(8, 0), suggest(TodoForm(title = "Report"), day.atTime(9, 0)))
+    }
+
+    @Test fun `switching the reminder off and on keeps its time, unless it has passed`() {
+        val saved = TodoReminder(day.atTime(12, 0))
+        val form = TodoForm(title = "Report", dueDate = day, dueTime = five, reminder = saved)
+        val off = form.withReminderOn(false, day.atTime(9, 0), five, saved)
+        assertEquals(saved.copy(enabled = false), off.reminder)
+        assertEquals(saved, off.withReminderOn(true, day.atTime(9, 0), five, saved).reminder)
+        assertEquals(day.atTime(16, 0), off.withReminderOn(true, day.atTime(12, 0), five, saved).reminder?.at)
+    }
+
+    @Test fun `a new todo with the reminder switched off again has none`() {
+        val form = TodoForm(title = "Report")
+        val now = day.atTime(9, 0)
+        assertEquals(form, form.withReminderOn(true, now, five, null).withReminderOn(false, now, five, null))
+    }
+
+    @Test fun `a reminder must be ahead and not after the deadline`() {
+        val now = day.atTime(9, 0)
+        val form = TodoForm(title = "Report", dueDate = day, dueTime = five)
+        fun errors(at: LocalDateTime, saved: TodoReminder? = null) =
+            form.copy(reminder = TodoReminder(at)).toDraft().validate(now, savedReminder = saved)
+        assertEquals(setOf(TodoError.REMINDER_IN_PAST), errors(now))
+        assertEquals(emptySet<TodoError>(), errors(now, saved = TodoReminder(now)))
+        assertEquals(emptySet<TodoError>(), errors(day.atTime(17, 0)))
+        assertEquals(setOf(TodoError.REMINDER_AFTER_DEADLINE), errors(day.atTime(17, 1)))
+        val off = form.copy(reminder = TodoReminder(day.minusDays(3).atTime(9, 0), enabled = false))
+        assertEquals("one that is off is not checked", emptySet<TodoError>(), off.toDraft().validate(now))
     }
 }
