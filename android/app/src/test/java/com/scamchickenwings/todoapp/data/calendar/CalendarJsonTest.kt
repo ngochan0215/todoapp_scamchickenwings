@@ -22,11 +22,19 @@ class CalendarJsonTest {
         )
     }
 
-    @Test fun `a time makes a 30 minute event, also across midnight`() {
+    @Test fun `a time without an end gets no made-up length`() {
         assertEquals(
             """{"summary":"Call","start":{"dateTime":"2026-12-31T23:45:00","timeZone":"Asia/Ho_Chi_Minh"},""" +
-                """"end":{"dateTime":"2027-01-01T00:15:00","timeZone":"Asia/Ho_Chi_Minh"},$quiet""",
+                """"end":{"dateTime":"2026-12-31T23:45:00","timeZone":"Asia/Ho_Chi_Minh"},$quiet""",
             CalendarEvent("Call", newYearsEve, LocalTime.of(23, 45)).toJson(zone),
+        )
+    }
+
+    @Test fun `an end time ends the event`() {
+        assertEquals(
+            """{"summary":"Call","start":{"dateTime":"2026-12-31T14:00:00","timeZone":"Asia/Ho_Chi_Minh"},""" +
+                """"end":{"dateTime":"2026-12-31T15:30:00","timeZone":"Asia/Ho_Chi_Minh"},$quiet""",
+            CalendarEvent("Call", newYearsEve, LocalTime.of(14, 0), LocalTime.of(15, 30)).toJson(zone),
         )
     }
 

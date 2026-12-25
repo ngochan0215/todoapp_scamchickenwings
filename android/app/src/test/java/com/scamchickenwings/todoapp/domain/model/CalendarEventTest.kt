@@ -21,6 +21,11 @@ class CalendarEventTest {
         assertEquals(CalendarEvent("Buy milk", today, LocalTime.NOON), todo(today, LocalTime.NOON).toCalendarEvent())
     }
 
+    @Test fun `an end time goes into the event`() {
+        val lesson = todo(today, LocalTime.NOON).copy(endTime = LocalTime.of(13, 30))
+        assertEquals(CalendarEvent("Buy milk", today, LocalTime.NOON, LocalTime.of(13, 30)), lesson.toCalendarEvent())
+    }
+
     @Test fun `no deadline gives no event`() = assertNull(todo(due = null).toCalendarEvent())
 
     @Test fun `done puts a tick before the title`() =

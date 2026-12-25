@@ -180,7 +180,7 @@ private fun DetailBody(state: TodoDetailState.Loaded) {
                 tone = BannerTone.Info,
             )
             state.overdue && todo.dueDate != null -> Banner(
-                text = stringResource(R.string.todo_overdue_banner, formatDeadline(todo.dueDate, todo.dueTime, state.today)),
+                text = stringResource(R.string.todo_overdue_banner, formatDeadline(todo.dueDate, todo.deadlineTime, state.today)),
                 tone = BannerTone.Overdue,
             )
         }
@@ -189,7 +189,7 @@ private fun DetailBody(state: TodoDetailState.Loaded) {
             DetailRow(
                 icon = R.drawable.ic_calendar,
                 label = stringResource(R.string.todo_deadline),
-                value = todo.dueDate?.let { formatDeadline(it, todo.dueTime, state.today) }
+                value = todo.dueDate?.let { formatDeadline(it, todo.dueTime, state.today, todo.endTime) }
                     ?: stringResource(R.string.todo_section_no_deadline),
             )
             todo.description?.let {

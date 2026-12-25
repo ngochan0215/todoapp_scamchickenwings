@@ -129,7 +129,6 @@ class HttpGoogleCalendarApi @Inject constructor() : GoogleCalendarApi {
     }
 }
 
-private const val EVENT_MINUTES = 30L
 private val LocalDateTimeFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
 
 /**
@@ -144,13 +143,12 @@ internal fun CalendarEvent.toJson(zone: ZoneId): String = buildJsonObject {
         putJsonObject("start") { put("date", date.toString()) }
         putJsonObject("end") { put("date", date.plusDays(1).toString()) }
     } else {
-        val start = date.atTime(time)
         putJsonObject("start") {
-            put("dateTime", start.format(LocalDateTimeFormat))
+            put("dateTime", date.atTime(time).format(LocalDateTimeFormat))
             put("timeZone", zone.id)
         }
         putJsonObject("end") {
-            put("dateTime", start.plusMinutes(EVENT_MINUTES).format(LocalDateTimeFormat))
+            put("dateTime", date.atTime(endTime ?: time).format(LocalDateTimeFormat))
             put("timeZone", zone.id)
         }
     }

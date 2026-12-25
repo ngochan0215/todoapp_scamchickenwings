@@ -59,4 +59,42 @@ class TodoFormTest {
         assertEquals(emptySet<TodoError>(), draft.copy(dueTime = LocalTime.of(9, 0)).validate(now))
         assertEquals(emptySet<TodoError>(), draft.copy(dueDate = day.plusDays(1)).validate(now))
     }
+
+    @Test fun `removing the date or the time removes the end`() {
+        val form = TodoForm(title = "Lesson", dueDate = day, dueTime = five, endTime = five.plusHours(1))
+        assertNull(form.withDate(null).endTime)
+        assertNull(form.withTime(null).endTime)
+        assertEquals(five.plusHours(1), form.withDate(day.plusDays(1)).endTime)
+    }
+
+    @Test fun `moving the start keeps the length, unless it would pass midnight`() {
+        val form = TodoForm(title = "Lesson", dueDate = day, dueTime = five, endTime = LocalTime.of(18, 30))
+        assertEquals(LocalTime.of(10, 30), form.withTime(LocalTime.of(9, 0)).endTime)
+        assertEquals(LocalTime.of(18, 30), form.withTime(LocalTime.of(23, 0)).endTime)
+        assertNull(form.copy(endTime = null).withTime(LocalTime.of(9, 0)).endTime)
+    }
+
+    @Test fun `the end picker opens an hour after the start, on the same day`() {
+        val form = TodoForm(dueDate = day, dueTime = five)
+        assertEquals(LocalTime.of(18, 0), form.suggestedEnd())
+        assertEquals(LocalTime.of(23, 59), form.copy(dueTime = LocalTime.of(23, 0)).suggestedEnd())
+        assertEquals(LocalTime.of(17, 20), form.copy(endTime = LocalTime.of(17, 20)).suggestedEnd())
+    }
+
+    @Test fun `the end must come after the start`() {
+        val now = day.atTime(9, 0)
+        val draft = TodoForm(title = "Lesson", dueDate = day, dueTime = five, endTime = five).toDraft()
+        assertEquals(setOf(TodoError.END_NOT_AFTER_START), draft.validate(now))
+        assertEquals(emptySet<TodoError>(), draft.copy(endTime = five.plusMinutes(1)).validate(now))
+        assertEquals(setOf(TodoError.END_WITHOUT_TIME), draft.copy(dueTime = null).validate(now))
+        assertEquals(mapOf(TodoFormField.EndTime to TodoError.END_NOT_AFTER_START), draft.validate(now).byField())
+    }
+
+    @Test fun `something under way can be added, something that ended cannot`() {
+        val draft = TodoForm(title = "Lesson", dueDate = day, dueTime = five, endTime = LocalTime.of(18, 0)).toDraft()
+        assertEquals(emptySet<TodoError>(), draft.validate(day.atTime(17, 30)))
+        val evening = day.atTime(18, 1)
+        assertEquals(setOf(TodoError.TIME_IN_PAST), draft.validate(evening))
+        assertEquals(emptySet<TodoError>(), draft.validate(evening, savedDate = day, savedTime = five, savedEnd = LocalTime.of(18, 0)))
+    }
 }

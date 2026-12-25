@@ -7,6 +7,8 @@ enum class TodoError {
     DATE_IN_PAST,
     TIME_IN_PAST,
     TIME_WITHOUT_DATE,
+    END_WITHOUT_TIME,
+    END_NOT_AFTER_START,
 
     NOT_FOUND,
 }

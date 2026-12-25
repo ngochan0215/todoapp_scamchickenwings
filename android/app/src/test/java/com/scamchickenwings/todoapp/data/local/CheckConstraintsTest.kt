@@ -135,6 +135,14 @@ class CheckConstraintsTest {
         assertRejected { dao.insert(todo(priority = 3)) }
     }
 
+    @Test fun `todos reject an end time without a start or not after it`() = runBlocking {
+        val dao = db.todoDao()
+        val timed = todo(dueDate = day, dueTime = LocalTime.of(8, 0))
+        dao.insert(timed.copy(endTime = LocalTime.of(9, 30)))
+        assertRejected { dao.insert(timed.copy(endTime = LocalTime.of(8, 0))) }
+        assertRejected { dao.insert(todo(dueDate = day).copy(endTime = LocalTime.of(9, 0))) }
+    }
+
     @Test fun `todos reject a due time or repeat days without a due date`() = runBlocking {
         val dao = db.todoDao()
         assertRejected { dao.insert(todo(dueTime = LocalTime.of(8, 0))) }

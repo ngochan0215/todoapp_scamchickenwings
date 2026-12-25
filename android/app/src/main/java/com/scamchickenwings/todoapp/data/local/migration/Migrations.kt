@@ -19,5 +19,15 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2)
+    /** Adds todos.end_time (B07). The triggers are made again because the CHECK now covers it. */
+    private val FROM_2_TO_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `todos` ADD COLUMN `end_time` TEXT")
+            db.execSQL("DROP TRIGGER IF EXISTS todos_check_insert")
+            db.execSQL("DROP TRIGGER IF EXISTS todos_check_update")
+            CheckConstraints.statementsFor("todos").forEach(db::execSQL)
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3)
 }

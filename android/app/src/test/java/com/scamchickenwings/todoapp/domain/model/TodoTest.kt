@@ -27,6 +27,12 @@ class TodoTest {
         assertFalse(todo(today, noon).isOverdue(today, noon))
     }
 
+    @Test fun `with an end time it is overdue after the end, not the start`() {
+        val lesson = todo(today, LocalTime.of(11, 0)).copy(endTime = LocalTime.of(12, 30))
+        assertFalse(lesson.isOverdue(today, noon))
+        assertTrue(lesson.isOverdue(today, LocalTime.of(12, 31)))
+    }
+
     @Test fun `done or without a deadline is never overdue`() {
         assertFalse(todo(today.minusDays(3), isDone = true).isOverdue(today, noon))
         assertFalse(todo(null).isOverdue(today, noon))

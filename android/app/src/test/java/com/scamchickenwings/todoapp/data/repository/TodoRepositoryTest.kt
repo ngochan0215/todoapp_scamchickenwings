@@ -195,6 +195,17 @@ class TodoRepositoryTest {
         assertEquals(1, repository.observeTodos().first().size)
     }
 
+    @Test fun `an end time is saved, survives a move to the next day and can be removed`() = runBlocking {
+        val lesson = TodoDraft(title = "Lesson", dueDate = monday, dueTime = LocalTime.of(14, 0), endTime = LocalTime.of(15, 30))
+        val id = repository.create(lesson)
+        repository.moveToNextDay(listOf(id), monday)
+        val moved = repository.observeTodo(id).first()!!
+        assertEquals(LocalTime.of(14, 0) to LocalTime.of(15, 30), moved.dueTime to moved.endTime)
+        repository.update(id, lesson.copy(endTime = null))
+        assertEquals(null, repository.observeTodo(id).first()!!.endTime)
+        assertRejected(TodoError.END_NOT_AFTER_START) { repository.create(lesson.copy(endTime = LocalTime.of(13, 0))) }
+    }
+
     @Test fun `an overdue todo keeps its date when edited but cannot move to another past day`() = runBlocking {
         val id = createOverdue("Report", monday.minusDays(3))
 

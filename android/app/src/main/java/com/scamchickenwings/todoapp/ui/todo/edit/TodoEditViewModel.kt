@@ -40,7 +40,12 @@ data class TodoEditState(
     val dirty: Boolean get() = form != initial
 
     val errors: Set<TodoError>
-        get() = form.toDraft().validate(now, savedDate = initial.dueDate, savedTime = initial.dueTime)
+        get() = form.toDraft().validate(
+            now,
+            savedDate = initial.dueDate,
+            savedTime = initial.dueTime,
+            savedEnd = initial.endTime,
+        )
 
     val fieldErrors: Map<TodoFormField, TodoError> get() = if (showErrors) errors.byField() else emptyMap()
 }
@@ -80,7 +85,8 @@ constructor(
     fun setTitle(value: String) = edit { copy(title = value) }
     fun setDescription(value: String) = edit { copy(description = value) }
     fun setDate(value: LocalDate?) = edit { withDate(value) }
-    fun setTime(value: LocalTime?) = edit { copy(dueTime = value) }
+    fun setTime(value: LocalTime?) = edit { withTime(value) }
+    fun setEndTime(value: LocalTime?) = edit { copy(endTime = value) }
 
     private fun edit(change: TodoForm.() -> TodoForm) {
         _state.update { it.copy(form = it.form.change()) }

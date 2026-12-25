@@ -28,6 +28,7 @@ object CheckConstraints : RoomDatabase.Callback() {
             trim(NEW.title) <> ''
             AND NEW.priority BETWEEN 0 AND 2
             AND (NEW.due_time IS NULL OR NEW.due_date IS NOT NULL)
+            AND (NEW.end_time IS NULL OR (NEW.due_time IS NOT NULL AND NEW.end_time > NEW.due_time))
             AND (NEW.repeat_days_mask IS NULL OR (NEW.repeat_days_mask BETWEEN 1 AND 127 AND NEW.due_date IS NOT NULL))
             AND ((NEW.is_done = 0 AND NEW.done_at IS NULL) OR (NEW.is_done = 1 AND NEW.done_at IS NOT NULL))
         """,

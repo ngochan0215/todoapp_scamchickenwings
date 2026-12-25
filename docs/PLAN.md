@@ -17,7 +17,7 @@ Tracks progress only. Two sources define what to build:
 | | 6 | Reminders | Not started |
 | | 7 | Reports, settings, demo data | Not started |
 | Should have (priority 1) | 8 | 19 functions | In progress: 7 done (habits, filters, Today) |
-| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G08 | In progress: 7 done (A12 to A16, G01, G02) |
+| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G08 | In progress: 9 done (A12 to A16, G01, G02, G06, G07) |
 | Phase 2 (needs the server) | 10 | AI planner, H01 to H06 | Not started |
 
 ## How to use this file
@@ -109,7 +109,7 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 
 - [x] Add a `TodoDetailRoute` for S10
 - [x] **B01** Add a todo (S11), from "+ Todo" on the Todos tab
-- [x] **B07** Deadline date and optional time (P06, P07). Time waits for a date; each picker can remove its value
+- [x] **B07** Deadline date and optional time (P06, P07). Time waits for a date; each picker can remove its value. An optional end time (database version 3) waits for the start time and must come after it on the same day; the todo is then overdue after its end
 - [x] **B04** Edit a todo (S11), from S10's ⋮ menu
 - [x] **B02** Todo list (S04), grouped Overdue, Today, each later day, No deadline. Todos done today stay struck through; older done todos wait for the Done filter (B10)
 - [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline and description; the Priority, Reminder and Repeat rows come with B08, D02 and B13
@@ -245,9 +245,9 @@ A category groups todos under one topic, such as "Live healthier" or "Phu Quoc t
 Shows deadlines, and habits if wanted, next to the user's other plans. Do it after step 6, because habits have no time of day until D01, and before the AI planner.
 
 - [ ] Google Cloud project with the Calendar API and an OAuth client for the app. Check whether the `calendar.app.created` permission needs Google's review before a public release. In testing mode only 100 listed users can connect, and they must reconnect every 7 days
-- [ ] **G06** Connect and disconnect (S17, from Settings): ask for permission with `AuthorizationClient`, then create a separate "Todo App" calendar. Off by default, with a notice that titles are sent to Google. Disconnecting asks whether to delete that calendar. **Built, not yet tried with a real Google account:** tick once the OAuth client exists and a connection works
-- [ ] **G07** Show todos: a date and time makes a timed event, a date alone an all-day event, no deadline nothing. Editing or moving a todo updates its event, deleting removes it, and a done todo keeps its event with "✓" before the title. **Built, same as G06.** Todos done before the day of connecting are left out
-- [ ] **G08** Show habits with a reminder time as events repeating on their weekdays. Separate switch, off by default. Changing the schedule ends the old repeating event and starts a new one; archiving or deleting ends it
+- [x] **G06** Connect and disconnect (S17, from Settings): ask for permission with `AuthorizationClient`, then create a separate "Todo App" calendar. Off by default, with a notice that titles are sent to Google. Disconnecting asks whether to delete that calendar.
+- [x] **G07** Show todos: a date and time makes a timed event that lasts until the end time, or has no length without one (the app never makes one up), a date alone an all-day event, no deadline nothing. Editing or moving a todo updates its event, deleting removes it, and a done todo keeps its event with "✓" before the title. Todos done before the day of connecting are left out
+- [ ] **G08** Show habits with a time as events repeating on their weekdays. The user chooses the start and an optional end time on S08, as todos do in B07; no made-up length. Separate switch, off by default. Changing the schedule ends the old repeating event and starts a new one; archiving or deleting ends it
 - [x] Table `calendar_events` (database version 2) linking each todo or habit to its Google event. It stores what was last sent instead of a pending state, and each sync sends the differences, so nothing is missed when the app stops halfway. No cascade from todos or habits: the row must outlive a deleted item until its event is deleted too
 - [x] A WorkManager job sends pending changes when online and retries without creating duplicates
 - [x] States on S17: not connected, syncing, offline, permission needed again, error, calendar deleted in Google

@@ -90,6 +90,7 @@ constructor(
                 priority = draft.priority.toColumn(),
                 dueDate = draft.dueDate,
                 dueTime = draft.dueTime,
+                endTime = draft.endTime,
                 createdAt = now,
                 updatedAt = now,
             ),
@@ -102,7 +103,8 @@ constructor(
      */
     suspend fun update(id: Long, draft: TodoDraft) {
         val todo = getOrThrow(id)
-        requireValid(draft.validate(LocalDateTime.now(clock), savedDate = todo.dueDate, savedTime = todo.dueTime))
+        val now = LocalDateTime.now(clock)
+        requireValid(draft.validate(now, savedDate = todo.dueDate, savedTime = todo.dueTime, savedEnd = todo.endTime))
         val title = draft.title.trim()
         todoDao.update(
             todo.copy(
@@ -112,6 +114,7 @@ constructor(
                 priority = draft.priority.toColumn(),
                 dueDate = draft.dueDate,
                 dueTime = draft.dueTime,
+                endTime = draft.endTime,
                 // A repeating todo needs a due date (B13); the form has no repeat field yet
                 repeatDaysMask = todo.repeatDaysMask.takeIf { draft.dueDate != null },
                 updatedAt = clock.millis(),

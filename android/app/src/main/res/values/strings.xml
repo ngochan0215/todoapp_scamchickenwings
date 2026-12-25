@@ -153,10 +153,15 @@
     <string name="todo_time">Time</string>
     <string name="todo_any_time">Any time</string>
     <string name="todo_remove_time">Any time</string>
+    <string name="todo_end_time">End time</string>
+    <string name="todo_no_end_time">None</string>
+    <string name="todo_remove_end_time">No end time</string>
     <string name="todo_save">Save todo</string>
     <string name="todo_error_title_empty">Write what needs doing</string>
     <string name="todo_error_title_too_long">Keep the title to 100 characters</string>
     <string name="todo_error_time_without_date">Pick a date first</string>
+    <string name="todo_error_end_without_time">Pick a start time first</string>
+    <string name="todo_error_end_not_after_start">Pick a time after the start</string>
     <string name="todo_error_date_in_past">Pick today or a later day</string>
     <string name="todo_error_time_in_past">Pick a later time today</string>
 
@@ -169,6 +174,8 @@
     <string name="todo_due_today">Today</string>
     <string name="todo_due_today_at">Today, %1$s</string>
     <string name="todo_due_on_at">%1$s, %2$s</string>
+    <!-- A todo's start and end time: "14:00 – 15:30" -->
+    <string name="todo_time_range">%1$s – %2$s</string>
     <string name="todo_overdue_since">Overdue, %1$s</string>
     <string name="todo_done_at">Done %1$s</string>
     <string name="todo_marked_done">%1$s done</string>
