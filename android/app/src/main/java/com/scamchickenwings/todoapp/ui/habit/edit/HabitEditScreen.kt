@@ -47,13 +47,17 @@ import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SegmentedChoice
 import com.scamchickenwings.todoapp.ui.components.TodoDatePickerDialog
 import com.scamchickenwings.todoapp.ui.components.TodoTextField
+import com.scamchickenwings.todoapp.ui.components.TodoTimePickerDialog
 import com.scamchickenwings.todoapp.ui.components.WeekdayToggle
 import com.scamchickenwings.todoapp.ui.components.label
 import com.scamchickenwings.todoapp.ui.habit.weekdaysFrom
 import com.scamchickenwings.todoapp.ui.habit.formatDate
+import com.scamchickenwings.todoapp.ui.habit.formatTime
+import com.scamchickenwings.todoapp.ui.reminder.ReminderFields
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 
 @Composable
 fun HabitEditRoute(onClose: () -> Unit, viewModel: HabitEditViewModel = hiltViewModel()) {
@@ -74,6 +78,8 @@ fun HabitEditRoute(onClose: () -> Unit, viewModel: HabitEditViewModel = hiltView
             toggleDay = viewModel::toggleDay,
             targetCount = viewModel::setTargetCount,
             startDate = viewModel::setStartDate,
+            reminderOn = viewModel::setReminderOn,
+            reminderTime = viewModel::setReminderTime,
             save = viewModel::save,
         ),
     )
@@ -88,6 +94,8 @@ class HabitEditActions(
     val toggleDay: (DayOfWeek) -> Unit,
     val targetCount: (Int) -> Unit,
     val startDate: (LocalDate) -> Unit,
+    val reminderOn: (Boolean) -> Unit,
+    val reminderTime: (LocalTime) -> Unit,
     val save: () -> Unit,
 )
 
@@ -96,6 +104,7 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     var showSheet by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
     val close = { if (state.dirty) askDiscard = true else onClose() }
     BackHandler(enabled = state.dirty) { askDiscard = true }
 
@@ -117,6 +126,7 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
                 actions = actions,
                 onOpenSheet = { showSheet = true },
                 onOpenDatePicker = { showDatePicker = true },
+                onOpenTimePicker = { showTimePicker = true },
                 modifier = Modifier.padding(padding),
             )
         }
@@ -139,6 +149,13 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
             onDismiss = { showDatePicker = false },
         )
     }
+    if (showTimePicker) {
+        TodoTimePickerDialog(
+            selected = state.form.reminder?.time ?: state.defaultRemindTime,
+            onPick = { actions.reminderTime(it); showTimePicker = false },
+            onDismiss = { showTimePicker = false },
+        )
+    }
     if (askDiscard) {
         DiscardDialog(onDiscard = { askDiscard = false; onClose() }, onKeep = { askDiscard = false })
     }
@@ -150,6 +167,7 @@ private fun FormBody(
     actions: HabitEditActions,
     onOpenSheet: () -> Unit,
     onOpenDatePicker: () -> Unit,
+    onOpenTimePicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val form = state.form
@@ -213,6 +231,14 @@ private fun FormBody(
             onClick = onOpenDatePicker,
             error = errors[FormField.StartDate]?.let { stringResource(it.message) },
         )
+        ReminderFields(on = form.reminder?.enabled == true, onChange = actions.reminderOn) {
+            PickerField(
+                icon = R.drawable.ic_clock,
+                label = stringResource(R.string.reminder_time),
+                value = form.reminder?.let { formatTime(it.time) }.orEmpty(),
+                onClick = onOpenTimePicker,
+            )
+        }
         Spacer(Modifier.height(Spacing.x8))
     }
 }

@@ -37,6 +37,8 @@ fun SwitchRow(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
     support: String? = null,
+    /** On a form: lined up with, and coloured like, the [PickerField]s around it. */
+    onForm: Boolean = false,
 ) {
     Column(modifier) {
         Row(
@@ -44,16 +46,16 @@ fun SwitchRow(
                 .fillMaxWidth()
                 .heightIn(min = 72.dp)
                 .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-                .padding(horizontal = Spacing.x16, vertical = Spacing.x12),
+                .padding(horizontal = if (onForm) Spacing.x4 else Spacing.x16, vertical = Spacing.x12),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.x16),
+            horizontalArrangement = Arrangement.spacedBy(if (onForm) Spacing.x12 else Spacing.x16),
         ) {
             if (icon != null) {
                 Icon(
                     painterResource(icon),
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (onForm) TodoTheme.colors.scheduleFg else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Column(Modifier.weight(1f)) {

@@ -3,12 +3,14 @@ package com.scamchickenwings.todoapp.ui.habit.edit
 import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitError
+import com.scamchickenwings.todoapp.domain.model.HabitReminder
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.THURSDAY
 import java.time.DayOfWeek.WEDNESDAY
 import java.time.LocalDate
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -75,5 +77,19 @@ class HabitEditStateTest {
         val withoutToday = HabitForm(name = "Read", everyDay = false, startDate = today).toggleDay(MONDAY)
         assertTrue(checkedIn.copy(form = withoutToday).warnTodayUnscheduled)
         assertFalse(checkedIn.copy(form = withoutToday.toggleDay(THURSDAY)).warnTodayUnscheduled)
+    }
+
+    @Test
+    fun `the reminder switch keeps the time of a saved reminder and leaves nothing on a new habit`() {
+        val eight = LocalTime.of(8, 0)
+        val form = HabitForm(name = "Read", startDate = today)
+        val on = form.withReminderOn(true, eight, saved = null)
+        assertEquals(HabitReminder(eight), on.toDraft().reminder)
+        assertFalse(state(form).copy(form = on.withReminderOn(false, eight, saved = null)).dirty)
+
+        val saved = HabitReminder(LocalTime.of(21, 15))
+        val off = form.copy(reminder = saved).withReminderOn(false, eight, saved)
+        assertEquals(saved.copy(enabled = false), off.reminder)
+        assertEquals(saved, off.withReminderOn(true, eight, saved).reminder)
     }
 }

@@ -416,4 +416,30 @@
     <!-- %1$s is todo_due_today_at or a date: "Due: Today, 14:00" -->
     <string name="reminder_due">Due: %1$s</string>
     <string name="reminder_snooze">Snooze 10 min</string>
+
+    <!-- Reminder on S07, S08, S10 and S11 -->
+    <string name="reminder">Reminder</string>
+    <string name="reminder_date">Remind on</string>
+    <string name="reminder_time">Remind at</string>
+    <string name="reminder_none">No reminder</string>
+    <string name="habit_reminder_at">Reminder at %1$s</string>
+    <string name="reminder_all_off">All reminders are turned off, so this one won’t show.</string>
+    <string name="reminder_turn_on">Turn on</string>
+    <string name="reminder_notifications_off">Notifications are off, so this reminder can’t show.</string>
+    <string name="reminder_may_be_late">This reminder may come a few minutes late.</string>
+
+    <!-- P02, P03: why, before Android asks -->
+    <string name="permission_notifications_title">Allow notifications?</string>
+    <string name="permission_notifications_body">Reminders are shown as notifications. Without them, your habits and todos can’t remind you.</string>
+    <string name="permission_exact_title">Remind you on time?</string>
+    <string name="permission_exact_body">Android may hold reminders back for a few minutes to save battery. Turn on “Alarms &amp; reminders” for this app on the next screen to get them on the minute.</string>
+    <string name="permission_continue">Continue</string>
+    <string name="permission_open_settings">Open settings</string>
+    <string name="permission_settings">Settings</string>
+    <string name="permission_allow">Allow</string>
+    <string name="permission_allow_notifications">Allow notifications</string>
+    <string name="permission_allow_exact">Allow exact alarms</string>
+    <string name="permission_allowed">Allowed</string>
+    <string name="permission_not_allowed">Not allowed</string>
+    <string name="dialog_not_now">Not now</string>
 </resources>

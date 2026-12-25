@@ -16,7 +16,15 @@ data class Settings(
     val lastExportFormat: ExportFormat? = null,
     /** G01: the last day the user tore off in the evening, so it is offered once a day. */
     val lastTornDate: LocalDate? = null,
-)
+) {
+    /** What a new reminder starts with. */
+    val remindTimeOrDefault: LocalTime get() = defaultRemindTime ?: FALLBACK_REMIND_TIME
+
+    companion object {
+        /** Used while the user has not chosen a default time. */
+        val FALLBACK_REMIND_TIME: LocalTime = LocalTime.of(8, 0)
+    }
+}
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 

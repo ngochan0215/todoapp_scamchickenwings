@@ -91,8 +91,8 @@ class TodoDetailActions(
 )
 
 /**
- * S10 Todo detail. The design's Priority (B08), Reminder (D02) and Repeat (B13) rows come with those
- * steps; the card holds the deadline and the description for now.
+ * S10 Todo detail. The design's Priority (B08) and Repeat (B13) rows come with those steps; the card
+ * holds the deadline, the reminder and the description for now.
  */
 @Composable
 fun TodoDetailScreen(state: TodoDetailState, snackbar: SnackbarHostState, actions: TodoDetailActions) {
@@ -191,6 +191,13 @@ private fun DetailBody(state: TodoDetailState.Loaded) {
                 label = stringResource(R.string.todo_deadline),
                 value = todo.dueDate?.let { formatDeadline(it, todo.dueTime, state.today) }
                     ?: stringResource(R.string.todo_section_no_deadline),
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DetailRow(
+                icon = R.drawable.ic_bell,
+                label = stringResource(R.string.reminder),
+                value = state.remindAt?.let { formatDeadline(it.toLocalDate(), it.toLocalTime(), state.today) }
+                    ?: stringResource(R.string.reminder_none),
             )
             todo.description?.let {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

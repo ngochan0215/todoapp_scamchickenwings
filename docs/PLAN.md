@@ -112,7 +112,7 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 - [x] **B07** Deadline date and optional time (P06, P07). Time waits for a date; each picker can remove its value
 - [x] **B04** Edit a todo (S11), from S10's ⋮ menu
 - [x] **B02** Todo list (S04), grouped Overdue, Today, each later day, No deadline. Todos done today stay struck through; older done todos wait for the Done filter (B10)
-- [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline and description; the Priority, Reminder and Repeat rows come with B08, D02 and B13
+- [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline, reminder and description; the Priority and Repeat rows come with B08 and B13
 - [x] **B05** Delete a todo after confirmation (P01)
 - [x] **B06** Mark done or not done (S04, S10). S04 offers Undo (P11); on S10 the button switches
 - [x] **C03** Dashboard: todos due today and overdue, overdue first. Todos done today stay, struck through, whatever their deadline
@@ -126,14 +126,14 @@ Rules are in section 6.
 - [x] Model: `HabitReminder`, `TodoReminder`; mapping between entity and model
 - [x] Next trigger calculation in pure Kotlin, with unit tests
 - [x] **D11** Notification channel, created at app start (L05)
-- [ ] **D01** Reminder time for a habit (S08, P06)
-- [ ] **D02** Reminder time for a todo (S11): after now and not after the deadline
+- [x] **D01** Reminder time for a habit (S08, P06)
+- [x] **D02** Reminder time for a todo (S11): after now and not after the deadline
 - [x] **D03** Local notifications through AlarmManager (N01)
 - [x] **D12** Set the next reminder after an alarm fires (L03)
 - [ ] **D05** Turn reminders on or off: per item (S08, S11) and the master switch (S13)
 - [x] **D07** Cancel the alarm when a todo is done, or a habit or todo is deleted (L01); set it again when a todo is marked not done
-- [ ] **D06** Handle a denied notification permission (P02)
-- [ ] **D10** Exact alarm permission (P03), falling back to `setAndAllowWhileIdle`
+- [x] **D06** Handle a denied notification permission (P02): the form warns under the switch and offers to allow it, or opens system settings once Android stops asking
+- [x] **D10** Exact alarm permission (P03), falling back to `setAndAllowWhileIdle`
 - [ ] **F04** Permission status screen (S13), rechecked on resume
 - [x] **D08** Restore alarms after a reboot or app update (L02)
 - [x] **D14** Recalculate reminders when the time zone or system time changes (L06)
@@ -181,7 +181,7 @@ Todos
 
 Reminders
 
-- [ ] **D04** Tapping a notification opens S07 or S10; Back returns to the Dashboard
+- [x] **D04** Tapping a notification opens S07 or S10; Back returns to the Dashboard. Over an open form it goes on top, so nothing typed is lost
 - [x] **D15** Set exact alarms again when the permission is granted (L08)
 - [x] **D16** No habit reminder if today is already checked in or skipped (L03)
 
@@ -319,7 +319,7 @@ Made after the sheet and design doc were written; where they differ, these apply
 ## Technical notes
 
 - **Charts (E03, E08):** the sheet allows MPAndroidChart or Canvas. Proposed: Compose Canvas, since MPAndroidChart is View-based and adds a dependency.
-- **Opening from a notification (D04):** the docs mention `NavDeepLinkBuilder`, which is built around XML navigation graphs. With Navigation Compose, use a deep link with `TaskStackBuilder`.
+- **Opening from a notification (D04):** `MainActivity` is singleTop and hands the tapped habit or todo to `AppNavHost`, which puts it on top of Today. No `NavDeepLinkBuilder` (XML navigation graphs) or `TaskStackBuilder`, which would restart the app's only activity and lose an open form.
 - **Snooze (D13):** kept in `next_trigger_at` like any trigger, and told apart by not falling on a whole minute, so the schema is unchanged.
 - **UI toolkit:** the sheet leaves Compose or XML open. The project uses Compose, so Material pickers mean the Compose Material 3 versions.
 

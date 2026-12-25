@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -25,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.reminder.ReminderLink
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
 import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScreenRoute
@@ -38,8 +40,13 @@ import com.scamchickenwings.todoapp.ui.todo.list.TodoListRoute as TodoListScreen
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
+/** [link] is what a tapped notification opens (D04); [onLinkOpened] is called once it is on screen. */
 @Composable
-fun AppNavHost(navController: NavHostController = rememberNavController()) {
+fun AppNavHost(
+    link: ReminderLink? = null,
+    onLinkOpened: () -> Unit = {},
+    navController: NavHostController = rememberNavController(),
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val currentTab = TopLevelDestination.entries.firstOrNull { destination.isOn(it) }
@@ -129,10 +136,30 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             composable<SettingsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Settings) } }
         }
     }
+
+    LaunchedEffect(link) {
+        if (link != null) {
+            navController.open(link)
+            onLinkOpened()
+        }
+    }
 }
 
 private fun NavDestination?.isOn(tab: TopLevelDestination): Boolean =
     this?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
+
+/**
+ * D04: S07 or S10 on top of Today, so Back goes there. Over an open form it goes on top of the form
+ * instead: what was typed is not lost, and Back returns to it.
+ */
+private fun NavHostController.open(link: ReminderLink) {
+    val onForm = currentDestination?.let { it.hasRoute<HabitEditRoute>() || it.hasRoute<TodoEditRoute>() } == true
+    if (!onForm) popBackStack(DashboardRoute, inclusive = false)
+    when (link) {
+        is ReminderLink.Habit -> navigate(HabitDetailRoute(link.id))
+        is ReminderLink.Todo -> navigate(TodoDetailRoute(link.id))
+    }
+}
 
 /** Standard tab switching: one copy of each tab, its scroll and back stack kept when you leave it. */
 private fun NavHostController.navigateToTab(tab: TopLevelDestination) {

@@ -233,15 +233,11 @@ private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActio
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painterResource(R.drawable.ic_repeat),
-                contentDescription = null,
-                tint = TodoTheme.colors.scheduleFg,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.width(Spacing.x8))
-            Text(scheduleText(habit, state.today, short = false), style = TodoTheme.type.labelDefault, color = TodoTheme.colors.scheduleFg)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
+            ScheduleLine(R.drawable.ic_repeat, scheduleText(habit, state.today, short = false))
+            state.remindTime?.let {
+                ScheduleLine(R.drawable.ic_bell, stringResource(R.string.habit_reminder_at, formatTime(it)))
+            }
         }
 
         TodayBanner(state)
@@ -249,6 +245,16 @@ private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActio
         StatsCard(state)
 
         MonthCard(state, color.color, actions)
+    }
+}
+
+/** When the habit is on, and when it reminds (D01), in the schedule blue. */
+@Composable
+private fun ScheduleLine(icon: Int, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(icon), contentDescription = null, tint = TodoTheme.colors.scheduleFg, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(Spacing.x8))
+        Text(text, style = TodoTheme.type.labelDefault, color = TodoTheme.colors.scheduleFg)
     }
 }
 

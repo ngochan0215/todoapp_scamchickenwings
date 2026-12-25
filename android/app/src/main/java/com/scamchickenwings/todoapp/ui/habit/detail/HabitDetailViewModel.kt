@@ -7,6 +7,7 @@ import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.data.repository.ReminderRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitError
@@ -26,6 +27,7 @@ import com.scamchickenwings.todoapp.ui.habit.stampState
 import com.scamchickenwings.todoapp.ui.navigation.HabitDetailRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -67,6 +69,8 @@ sealed interface HabitDetailState {
         val bestStreak: Int,
         /** Percent of this month's due days completed so far; null when none were due ("–"). */
         val monthPercent: Int?,
+        /** D01: null when there is none or it is off. */
+        val remindTime: LocalTime?,
     ) : HabitDetailState
 }
 
@@ -87,6 +91,7 @@ class HabitDetailViewModel
 constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: HabitRepository,
+    reminders: ReminderRepository,
     settings: SettingsRepository,
     todayProvider: TodayProvider,
     ticker: TodayTicker,
@@ -109,7 +114,8 @@ constructor(
                     repository.observeHabit(habitId),
                     repository.observeLogsOf(habitId),
                     repository.observeSchedules(),
-                ) { habit, logs, allSchedules ->
+                    reminders.observeForHabit(habitId),
+                ) { habit, logs, allSchedules, reminder ->
                     if (habit == null) return@combine HabitDetailState.Gone
                     val todayLog = logs.firstOrNull { it.date == day }
                     val schedules = allSchedules.filter { it.habitId == habitId }
@@ -135,6 +141,7 @@ constructor(
                             List(thisMonth.lengthOfMonth()) { thisMonth.atDay(it + 1) },
                             day,
                         ).percent,
+                        remindTime = reminder?.takeIf { it.enabled }?.time,
                     )
                 }
             }
