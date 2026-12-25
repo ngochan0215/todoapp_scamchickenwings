@@ -14,7 +14,7 @@ Tracks progress only. Two sources define what to build:
 | | 3 | Repositories | Done |
 | | 4 | App shell, habit screens, Dashboard habits | Done |
 | | 5 | Todo screens, Dashboard todos | Done |
-| | 6 | Reminders | Not started |
+| | 6 | Reminders | In progress: built, still to be tried on a device with a reboot |
 | | 7 | Reports, settings, demo data | Not started |
 | Should have (priority 1) | 8 | 19 functions | In progress: 7 done (habits, filters, Today) |
 | Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G08 | In progress: 7 done (A12 to A16, G01, G02) |
@@ -77,7 +77,7 @@ Pure Kotlin; today's date is always a parameter. Best streak, skipped days and t
 - [x] Model: `Todo`; mapping between entities and models
 - [x] `HabitRepository`: create, edit, delete. Writes `habits` and `habit_schedules` in one transaction
 - [x] `HabitRepository`: check in and undo, today only (see Decisions). Demo data (F09) and import (F13) write past logs directly, not through check-in
-- [x] `TodoRepository`: create, edit, delete, mark done and not done. Alarm cancel and reset are TODOs until step 6
+- [x] `TodoRepository`: create, edit, delete, mark done and not done. Alarms follow through `ReminderRepository` (step 6)
 - [x] `SettingsRepository`. Week rows, the month calendar and the habit form follow the week start setting
 - [x] **[test]** Check-in on a future date, before `start_date` or on an unscheduled day is rejected
 - [x] Extra test: check-in on a past day is rejected
@@ -98,7 +98,7 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 - [x] **A02** Habit list (S03). Tapping a card opens S07
 - [x] **A03** Habit detail (S07), with the stats card (streaks, this month). Archive (A12), Skip (A13) and +1 (A16) are not in it yet
 - [x] Habit screens judge past days by the schedule history (Habits week row, Today week strip, detail calendar)
-- [x] **A05** Delete a habit after confirmation (P01). Alarm cancel is still a TODO until D01
+- [x] **A05** Delete a habit after confirmation (P01)
 - [x] **A07** Check in today's habit (S03, S07)
 - [x] **A08** Undo a check-in: Snackbar (P11), or tap the button again
 - [x] **C02** Dashboard: habits due today (S02). Tapping a tile checks in with Undo, the habit half of C06
@@ -113,7 +113,7 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 - [x] **B04** Edit a todo (S11), from S10's ⋮ menu
 - [x] **B02** Todo list (S04), grouped Overdue, Today, each later day, No deadline. Todos done today stay struck through; older done todos wait for the Done filter (B10)
 - [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline and description; the Priority, Reminder and Repeat rows come with B08, D02 and B13
-- [x] **B05** Delete a todo after confirmation (P01). Alarm cancel is still a TODO until D07
+- [x] **B05** Delete a todo after confirmation (P01)
 - [x] **B06** Mark done or not done (S04, S10). S04 offers Undo (P11); on S10 the button switches
 - [x] **C03** Dashboard: todos due today and overdue, overdue first. Todos done today stay, struck through, whatever their deadline
 - [x] **C05** Dashboard: number of habits and todos completed (header status line, Todos header, "All done for today")
@@ -122,22 +122,22 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 
 Rules are in section 6.
 
-- [ ] `ReminderScheduler`, the only place that sets or cancels alarms, and `ReminderRepository`
-- [ ] Model: `Reminder`; mapping between entity and model
-- [ ] Next trigger calculation in pure Kotlin, with unit tests
-- [ ] **D11** Notification channel, created at app start (L05)
+- [x] `ReminderScheduler`, the only place that sets or cancels alarms, and `ReminderRepository`
+- [x] Model: `HabitReminder`, `TodoReminder`; mapping between entity and model
+- [x] Next trigger calculation in pure Kotlin, with unit tests
+- [x] **D11** Notification channel, created at app start (L05)
 - [ ] **D01** Reminder time for a habit (S08, P06)
 - [ ] **D02** Reminder time for a todo (S11): after now and not after the deadline
-- [ ] **D03** Local notifications through AlarmManager (N01)
-- [ ] **D12** Set the next reminder after an alarm fires (L03)
+- [x] **D03** Local notifications through AlarmManager (N01)
+- [x] **D12** Set the next reminder after an alarm fires (L03)
 - [ ] **D05** Turn reminders on or off: per item (S08, S11) and the master switch (S13)
-- [ ] **D07** Cancel the alarm when a todo is done, or a habit or todo is deleted (L01); set it again when a todo is marked not done
+- [x] **D07** Cancel the alarm when a todo is done, or a habit or todo is deleted (L01); set it again when a todo is marked not done
 - [ ] **D06** Handle a denied notification permission (P02)
 - [ ] **D10** Exact alarm permission (P03), falling back to `setAndAllowWhileIdle`
 - [ ] **F04** Permission status screen (S13), rechecked on resume
-- [ ] **D08** Restore alarms after a reboot or app update (L02)
-- [ ] **D14** Recalculate reminders when the time zone or system time changes (L06)
-- [ ] **[test]** After a time zone change, a 07:00 reminder still fires at 07:00 local time
+- [x] **D08** Restore alarms after a reboot or app update (L02)
+- [x] **D14** Recalculate reminders when the time zone or system time changes (L06)
+- [x] **[test]** After a time zone change, a 07:00 reminder still fires at 07:00 local time (`ReminderSchedulerTest`)
 - [ ] Try all of this on API 34 or later, including a reboot
 
 ## 7. Reports, settings and demo data
@@ -182,8 +182,8 @@ Todos
 Reminders
 
 - [ ] **D04** Tapping a notification opens S07 or S10; Back returns to the Dashboard
-- [ ] **D15** Set exact alarms again when the permission is granted (L08)
-- [ ] **D16** No habit reminder if today is already checked in or skipped (L03)
+- [x] **D15** Set exact alarms again when the permission is granted (L08)
+- [x] **D16** No habit reminder if today is already checked in or skipped (L03)
 
 Reports
 
@@ -207,7 +207,7 @@ Settings and quality
 
 Pick in any order.
 
-- [x] **A12** Archive and restore habits (S09): ⋮ Archive on S07, the archive icon on S03 opens S09 with Restore and Delete. Alarm cancel and re-set are still a TODO until D01
+- [x] **A12** Archive and restore habits (S09): ⋮ Archive on S07, the archive icon on S03 opens S09 with Restore and Delete
 - [x] **A13** Skip a day (S07, P04): "Skip today" on S07 and a long press on a Today tile open P04; Undo skip on S07 and in the snackbar
 - [x] **A14** Note when checking in (P04), shown under today's banner on S07
 - [x] **A15** Reorder habits by dragging (S03), after a long press; TalkBack gets Move up and Move down
@@ -215,9 +215,9 @@ Pick in any order.
 - [ ] **B11** Sort by deadline or priority (P08)
 - [ ] **B13** Repeating todos: completing one creates the next, with its reminder
 - [ ] **C07** Highlighted streak on the Dashboard
-- [ ] **D09** Background check with WorkManager (L04)
-- [ ] **D13** Notification buttons: complete, and snooze 10 minutes. "Complete" on yesterday's notification must not check in any day
-- [ ] **[test]** Snoozing does not lose the next scheduled reminder
+- [x] **D09** Background check with WorkManager (L04), every 12 hours
+- [x] **D13** Notification buttons: complete (+1 on a counted habit), and snooze 10 minutes. "Complete" on yesterday's notification must not check in any day
+- [x] **[test]** Snoozing does not lose the next scheduled reminder (`ReminderSchedulerTest`)
 - [ ] **E07** Best performing habit (S05)
 - [ ] **E08** Monthly heatmap (S12)
 - [ ] **F08** Export to JSON or CSV (S14). JSON comes earlier with F13, so CSV is what remains
@@ -225,7 +225,7 @@ Pick in any order.
 
 ### Extra features (G, added by the team)
 
-- [x] **G01** Evening tear-off (P12): from 18:00 the Today date sticker's corner peels; tapping it opens "Wrap up today" with today's open and overdue todos, each with a switch, to move to tomorrow keeping their time. Once a day, with Undo; habits are not touched. Reminders must be set again for moved todos once step 6 exists
+- [x] **G01** Evening tear-off (P12): from 18:00 the Today date sticker's corner peels; tapping it opens "Wrap up today" with today's open and overdue todos, each with a switch, to move to tomorrow keeping their time. Once a day, with Undo; habits are not touched. A reminder moves with its todo
 - [x] **G02** Lunar date on the date sticker: "Lunar 17/11" under the weekday, with a filled moon on day 15 and an outlined one on day 1. Computed offline at UTC+7 (`core/time/LunarCalendar`, Meeus's precise new moons and solar terms)
 - [ ] **G03** Tết break mode
 - [ ] **G04** Pomodoro that adds one to a counted habit
@@ -320,6 +320,7 @@ Made after the sheet and design doc were written; where they differ, these apply
 
 - **Charts (E03, E08):** the sheet allows MPAndroidChart or Canvas. Proposed: Compose Canvas, since MPAndroidChart is View-based and adds a dependency.
 - **Opening from a notification (D04):** the docs mention `NavDeepLinkBuilder`, which is built around XML navigation graphs. With Navigation Compose, use a deep link with `TaskStackBuilder`.
+- **Snooze (D13):** kept in `next_trigger_at` like any trigger, and told apart by not falling on a whole minute, so the schema is unchanged.
 - **UI toolkit:** the sheet leaves Compose or XML open. The project uses Compose, so Material pickers mean the Compose Material 3 versions.
 
 ## Phase 2 (later)

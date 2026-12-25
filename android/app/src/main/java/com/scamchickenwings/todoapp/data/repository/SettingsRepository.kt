@@ -4,6 +4,7 @@ import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
 import com.scamchickenwings.todoapp.domain.model.ExportFormat
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
+import com.scamchickenwings.todoapp.reminder.ReminderSync
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.map
 @Singleton
 class SettingsRepository @Inject constructor(
     private val store: SettingsDataStore,
+    private val reminders: ReminderSync,
 ) {
     val settings: Flow<Settings> = store.settings
 
@@ -32,11 +34,11 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setDefaultRemindTime(time: LocalTime?) = store.setDefaultRemindTime(time)
 
-    /**
-     * The master switch (D05). Turning it off must also cancel every alarm, and turning it on set them
-     * again: that comes with ReminderScheduler in step 6.
-     */
-    suspend fun setNotificationsEnabled(enabled: Boolean) = store.setNotificationsEnabled(enabled)
+    /** The master switch (D05): off cancels every alarm, on sets again those still ahead. */
+    suspend fun setNotificationsEnabled(enabled: Boolean) {
+        store.setNotificationsEnabled(enabled)
+        reminders.refreshAll()
+    }
 
     suspend fun setDemoDataLoaded(loaded: Boolean) = store.setDemoDataLoaded(loaded)
 

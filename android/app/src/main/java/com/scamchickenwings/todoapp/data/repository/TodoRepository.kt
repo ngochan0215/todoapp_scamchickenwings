@@ -13,6 +13,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,7 @@ class TodoRepository
 constructor(
     private val db: AppDatabase,
     private val clock: Clock,
+    private val reminders: ReminderRepository,
 ) {
     private val todoDao = db.todoDao()
 
@@ -79,92 +81,117 @@ constructor(
         requireValid(draft.validate(LocalDateTime.now(clock)))
         val now = clock.millis()
         val title = draft.title.trim()
-        return todoDao.insert(
-            TodoEntity(
-                title = title,
-                titleSearch = TextNormalizer.normalize(title),
-                description = draft.description.trimToNull(),
-                priority = draft.priority.toColumn(),
-                dueDate = draft.dueDate,
-                dueTime = draft.dueTime,
-                createdAt = now,
-                updatedAt = now,
-            ),
-        )
+        val id = db.withTransaction {
+            todoDao.insert(
+                TodoEntity(
+                    title = title,
+                    titleSearch = TextNormalizer.normalize(title),
+                    description = draft.description.trimToNull(),
+                    priority = draft.priority.toColumn(),
+                    dueDate = draft.dueDate,
+                    dueTime = draft.dueTime,
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+            ).also { reminders.saveForTodo(it, draft.reminder) }
+        }
+        reminders.refreshTodo(id)
+        return id
     }
 
-    /**
-     * B04. Done state and repeat days stay as they are. Step 6 must recalculate the reminder here
-     * when the deadline changes.
-     */
+    /** B04. Done state and repeat days stay as they are. */
     suspend fun update(id: Long, draft: TodoDraft) {
-        val todo = getOrThrow(id)
-        requireValid(draft.validate(LocalDateTime.now(clock), savedDate = todo.dueDate, savedTime = todo.dueTime))
         val title = draft.title.trim()
-        todoDao.update(
-            todo.copy(
-                title = title,
-                titleSearch = TextNormalizer.normalize(title),
-                description = draft.description.trimToNull(),
-                priority = draft.priority.toColumn(),
-                dueDate = draft.dueDate,
-                dueTime = draft.dueTime,
-                // A repeating todo needs a due date (B13); the form has no repeat field yet
-                repeatDaysMask = todo.repeatDaysMask.takeIf { draft.dueDate != null },
-                updatedAt = clock.millis(),
-            ),
-        )
+        val removedReminder = db.withTransaction {
+            val todo = getOrThrow(id)
+            requireValid(
+                draft.validate(
+                    LocalDateTime.now(clock),
+                    savedDate = todo.dueDate,
+                    savedTime = todo.dueTime,
+                    savedReminder = reminders.getForTodo(id),
+                ),
+            )
+            todoDao.update(
+                todo.copy(
+                    title = title,
+                    titleSearch = TextNormalizer.normalize(title),
+                    description = draft.description.trimToNull(),
+                    priority = draft.priority.toColumn(),
+                    dueDate = draft.dueDate,
+                    dueTime = draft.dueTime,
+                    // A repeating todo needs a due date (B13); the form has no repeat field yet
+                    repeatDaysMask = todo.repeatDaysMask.takeIf { draft.dueDate != null },
+                    updatedAt = clock.millis(),
+                ),
+            )
+            reminders.saveForTodo(id, draft.reminder)
+        }
+        removedReminder?.let { reminders.cancel(it) }
+        reminders.refreshTodo(id)
     }
 
-    /** B05. The reminder row goes with it (CASCADE). Step 6 must cancel the alarm here first. */
-    suspend fun delete(id: Long) = todoDao.deleteById(id)
+    /** B05. The reminder row goes with it (CASCADE), so the alarm is cancelled first (D07). */
+    suspend fun delete(id: Long) {
+        reminders.cancelForTodo(id)
+        todoDao.deleteById(id)
+    }
 
     /**
-     * B06. Marking it done again keeps the first done_at, so weekly counts do not move. Step 6 must
-     * cancel the alarm when done and set it again when not done; B13 adds the next repeat here.
+     * B06. Marking it done again keeps the first done_at, so weekly counts do not move. The
+     * alarm is cancelled when done, and set again when not done if its time is still ahead (D07).
+     * B13 adds the next repeat here.
      */
     suspend fun setDone(id: Long, done: Boolean) {
         val todo = getOrThrow(id)
         if (todo.isDone == done) return
         val now = clock.millis()
         todoDao.update(todo.copy(isDone = done, doneAt = if (done) now else null, updatedAt = now))
+        reminders.refreshTodo(id)
     }
 
     /**
      * G01 "Tear off and move": the open todos in [ids] that are due on [today] or earlier go to the
      * next day, keeping their time, in one transaction. Todos done or moved in the meantime are left
-     * alone. Returns each moved todo's previous due date, for Undo. Step 6 must set the reminder
-     * again here.
+     * alone. A reminder moves by as many days as its todo. Returns each moved todo's previous due
+     * date, for Undo.
      */
-    suspend fun moveToNextDay(ids: Collection<Long>, today: LocalDate): Map<Long, LocalDate> =
-        db.withTransaction {
-            val tomorrow = today.plusDays(1)
-            val now = clock.millis()
+    suspend fun moveToNextDay(ids: Collection<Long>, today: LocalDate): Map<Long, LocalDate> {
+        val tomorrow = today.plusDays(1)
+        val now = clock.millis()
+        val moved = db.withTransaction {
             buildMap {
                 for (id in ids) {
                     val todo = todoDao.getById(id) ?: continue
                     val due = todo.dueDate ?: continue
                     if (todo.isDone || due > today) continue
                     todoDao.update(todo.copy(dueDate = tomorrow, updatedAt = now))
+                    reminders.shiftForTodo(id, ChronoUnit.DAYS.between(due, tomorrow))
                     put(id, due)
                 }
             }
         }
+        moved.keys.forEach { reminders.refreshTodo(it) }
+        return moved
+    }
 
     /**
      * Undo of [moveToNextDay]: puts back the due dates it returned. Skips the past-date rule on
      * purpose, because these are the dates the todos had. A todo deleted or given another date since
      * is left alone.
      */
-    suspend fun restoreDueDates(previous: Map<Long, LocalDate>, movedTo: LocalDate) =
+    suspend fun restoreDueDates(previous: Map<Long, LocalDate>, movedTo: LocalDate) {
         db.withTransaction {
             val now = clock.millis()
             for ((id, due) in previous) {
                 val todo = todoDao.getById(id) ?: continue
                 if (todo.dueDate != movedTo) continue
                 todoDao.update(todo.copy(dueDate = due, updatedAt = now))
+                reminders.shiftForTodo(id, ChronoUnit.DAYS.between(movedTo, due))
             }
         }
+        previous.keys.forEach { reminders.refreshTodo(it) }
+    }
 
     private fun startOf(date: LocalDate): Long = date.atStartOfDay(clock.zone).toInstant().toEpochMilli()
 

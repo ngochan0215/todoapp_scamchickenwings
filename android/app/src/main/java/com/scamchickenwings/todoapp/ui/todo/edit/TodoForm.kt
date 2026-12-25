@@ -40,13 +40,14 @@ data class TodoForm(
 }
 
 /** Which field shows each error. */
-enum class TodoFormField { Title, Date, Time }
+enum class TodoFormField { Title, Date, Time, Reminder }
 
 val TodoError.field: TodoFormField?
     get() = when (this) {
         TodoError.TITLE_EMPTY, TodoError.TITLE_TOO_LONG -> TodoFormField.Title
         TodoError.DATE_IN_PAST -> TodoFormField.Date
         TodoError.TIME_IN_PAST, TodoError.TIME_WITHOUT_DATE -> TodoFormField.Time
+        TodoError.REMINDER_IN_PAST, TodoError.REMINDER_AFTER_DEADLINE -> TodoFormField.Reminder
         TodoError.NOT_FOUND -> null
     }
 

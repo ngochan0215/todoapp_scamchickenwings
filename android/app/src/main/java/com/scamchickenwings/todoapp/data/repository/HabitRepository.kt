@@ -31,6 +31,7 @@ constructor(
         private val db: AppDatabase,
         private val todayProvider: TodayProvider,
         private val clock: Clock,
+        private val reminders: ReminderRepository,
 ) {
     private val habitDao = db.habitDao()
     private val scheduleDao = db.habitScheduleDao()
@@ -67,7 +68,7 @@ constructor(
     suspend fun create(draft: HabitDraft): Long {
         requireValid(draft.validate(todayProvider.today()))
         val now = clock.millis()
-        return db.withTransaction {
+        val newId = db.withTransaction {
             val id =
                     habitDao.insert(
                             HabitEntity(
@@ -92,15 +93,18 @@ constructor(
                             createdAt = now,
                     ),
             )
+            reminders.saveForHabit(id, draft.reminder)
             id
         }
+        reminders.refreshHabit(newId)
+        return newId
     }
 
     /** A schedule change applies from today on, so statistics of earlier days stay the same. */
     suspend fun update(id: Long, draft: HabitDraft) {
         val today = todayProvider.today()
         val now = clock.millis()
-        db.withTransaction {
+        val removedReminder = db.withTransaction {
             val habit = getOrThrow(id)
             requireValid(draft.validate(today, currentStartDate = habit.startDate))
             moveStartDate(habit, draft.startDate)
@@ -127,14 +131,20 @@ constructor(
                             updatedAt = now,
                     ),
             )
+            reminders.saveForHabit(id, draft.reminder)
         }
+        removedReminder?.let { reminders.cancel(it) }
+        reminders.refreshHabit(id)
     }
 
     /**
-     * logs, schedules and the reminder row go with it (CASCADE). Step 6 must cancel the alarm here
-     * first.
+     * logs, schedules and the reminder row go with it (CASCADE), so the alarm is cancelled first
+     * (D07).
      */
-    suspend fun delete(id: Long) = habitDao.deleteById(id)
+    suspend fun delete(id: Long) {
+        reminders.cancelForHabit(id)
+        habitDao.deleteById(id)
+    }
 
     /**
      * A07, A16: one more check-in on [date], up to the habit's target; at the target it changes
@@ -167,6 +177,7 @@ constructor(
                 cleanNote != null -> logDao.update(log.copy(note = cleanNote))
             }
         }
+        reminders.refreshHabit(habitId) // D16: done for today, so the next reminder is a later day
     }
 
     /**
@@ -189,6 +200,7 @@ constructor(
             val log = logDao.get(habitId, date)
             if (log == null) logDao.insert(skipped) else logDao.update(skipped.copy(id = log.id, note = cleanNote ?: log.note))
         }
+        reminders.refreshHabit(habitId)
     }
 
     /**
@@ -205,11 +217,12 @@ constructor(
                 logDao.delete(habitId, date)
             }
         }
+        reminders.refreshHabit(habitId) // today's reminder comes back if its time is still ahead
     }
 
     /**
-     * A12: an archived habit leaves Today, Habits and the weekly rate but keeps its history. Step 6
-     * must cancel its alarm here, and set it again in [restore].
+     * A12: an archived habit leaves Today, Habits and the weekly rate but keeps its history. Its
+     * alarm is cancelled, and set again by [restore]; the reminder itself is kept.
      */
     suspend fun archive(id: Long) = setArchived(id, true)
 
@@ -219,6 +232,7 @@ constructor(
     private suspend fun setArchived(id: Long, archived: Boolean) {
         getOrThrow(id)
         habitDao.setArchived(id, archived, clock.millis())
+        reminders.refreshHabit(id)
     }
 
     /** A15: [ids] in their new display order; habits left out keep their place after them. */

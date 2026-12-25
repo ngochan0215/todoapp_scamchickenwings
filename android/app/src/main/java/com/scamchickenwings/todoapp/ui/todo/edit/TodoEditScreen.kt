@@ -200,5 +200,7 @@ private val TodoError.message: Int
         TodoError.DATE_IN_PAST -> R.string.todo_error_date_in_past
         TodoError.TIME_IN_PAST -> R.string.todo_error_time_in_past
         TodoError.TIME_WITHOUT_DATE -> R.string.todo_error_time_without_date
+        TodoError.REMINDER_IN_PAST -> R.string.todo_error_reminder_in_past
+        TodoError.REMINDER_AFTER_DEADLINE -> R.string.todo_error_reminder_after_deadline
         TodoError.NOT_FOUND -> R.string.error_generic
     }
