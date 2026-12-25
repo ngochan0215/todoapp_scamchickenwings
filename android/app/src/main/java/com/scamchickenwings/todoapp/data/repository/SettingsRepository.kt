@@ -26,6 +26,9 @@ class SettingsRepository @Inject constructor(
     /** The first day of every week the app shows (E01, E04, E06); Monday unless the user changes it. */
     val weekStartDay: Flow<DayOfWeek> = settings.map { it.weekStartDay }.distinctUntilChanged()
 
+    /** F10: what TodoTheme follows; SYSTEM until the user picks Light or Dark. */
+    val themeMode: Flow<ThemeMode> = settings.map { it.themeMode }.distinctUntilChanged()
+
     suspend fun setThemeMode(mode: ThemeMode) = store.setThemeMode(mode)
 
     suspend fun setWeekStartDay(day: DayOfWeek) = store.setWeekStartDay(day)
