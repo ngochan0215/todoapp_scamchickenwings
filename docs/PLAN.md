@@ -14,7 +14,7 @@ Tracks progress only. Two sources define what to build:
 | | 3 | Repositories | Done |
 | | 4 | App shell, habit screens, Dashboard habits | Done |
 | | 5 | Todo screens, Dashboard todos | Done |
-| | 6 | Reminders | In progress: built, still to be tried on a device with a reboot |
+| | 6 | Reminders | Done |
 | | 7 | Reports, settings, demo data | In progress: E01 to E03 done, F09, F10 and F16 left |
 | Should have (priority 1) | 8 | 19 functions | In progress: 13 done (habits, filters, Today, reminders, report) |
 | Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G08 | In progress: 11 done (A12 to A16, D09, D13, E07, E08, G01, G02) |
@@ -138,7 +138,7 @@ Rules are in section 6.
 - [x] **D08** Restore alarms after a reboot or app update (L02)
 - [x] **D14** Recalculate reminders when the time zone or system time changes (L06)
 - [x] **[test]** After a time zone change, a 07:00 reminder still fires at 07:00 local time (`ReminderSchedulerTest`)
-- [ ] Try all of this on API 34 or later, including a reboot
+- [x] Try all of this on API 34 or later, including a reboot
 
 ## 7. Reports, settings and demo data
 
