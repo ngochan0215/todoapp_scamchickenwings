@@ -1,6 +1,7 @@
 package com.scamchickenwings.todoapp.data.repository
 
 import androidx.room.Room
+import com.scamchickenwings.todoapp.data.calendar.FakeCalendarSyncScheduler
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.CheckConstraints
 import com.scamchickenwings.todoapp.domain.model.TodoDraft
@@ -48,7 +49,7 @@ class TodoRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
             .addCallback(CheckConstraints)
             .build()
-        repository = TodoRepository(db, clock)
+        repository = TodoRepository(db, clock, FakeCalendarSyncScheduler())
     }
 
     @After fun tearDown() = db.close()

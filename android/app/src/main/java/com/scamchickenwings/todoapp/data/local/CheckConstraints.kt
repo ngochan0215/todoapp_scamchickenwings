@@ -34,6 +34,9 @@ object CheckConstraints : RoomDatabase.Callback() {
         "reminders" to """
             (NEW.habit_id IS NULL) <> (NEW.todo_id IS NULL)
         """,
+        "calendar_events" to """
+            (NEW.habit_id IS NULL) <> (NEW.todo_id IS NULL)
+        """,
     )
 
     fun statementsFor(table: String): List<String> {

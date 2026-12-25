@@ -68,7 +68,7 @@ class SettingsRepositoryTest {
 }
 
 /** A DataStore kept in memory, with the same one-writer-at-a-time updates as the real one. */
-private class InMemoryDataStore : DataStore<Preferences> {
+internal class InMemoryDataStore : DataStore<Preferences> {
     private val state = MutableStateFlow(emptyPreferences())
     private val lock = Mutex()
 

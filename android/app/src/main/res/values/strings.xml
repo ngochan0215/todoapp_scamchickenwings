@@ -405,4 +405,38 @@
         <item quantity="other">%1$s, today: %2$d of %3$d habits done</item>
     </plurals>
     <string name="week_frame_nothing_due">%1$s: no habits due</string>
+
+    <!-- S06 Settings: only the rows whose screens exist -->
+    <string name="settings_your_data">Your data</string>
+    <string name="settings_calendar_off">Not connected</string>
+    <string name="settings_calendar_on">Connected</string>
+    <string name="settings_calendar_problem">Needs your attention</string>
+
+    <!-- S17 Google Calendar -->
+    <string name="calendar_title">Google Calendar</string>
+    <string name="calendar_name">Todo App</string>
+    <string name="calendar_off_title">See your todos in Google Calendar</string>
+    <string name="calendar_off_body">Todos with a deadline appear in a separate “%1$s” calendar, next to your other plans.</string>
+    <string name="calendar_off_privacy">Todo titles and deadlines are sent to Google. Descriptions and habits stay on this phone. Nothing is sent until you connect.</string>
+    <string name="calendar_connect">Connect Google Calendar</string>
+    <string name="calendar_connecting">Connecting…</string>
+    <string name="calendar_connected_title">“%1$s” calendar</string>
+    <string name="calendar_up_to_date">Up to date</string>
+    <string name="calendar_syncing">Sending…</string>
+    <string name="calendar_offline">Offline</string>
+    <string name="calendar_paused">Paused</string>
+    <string name="calendar_last_synced">Last updated %1$s</string>
+    <string name="calendar_never_synced">Your todos haven’t been sent yet.</string>
+    <string name="calendar_offline_body">Changes are sent when you’re back online.</string>
+    <string name="calendar_one_way">Changes go one way, from this app to Google Calendar. Edits you make there don’t come back here and may be replaced.</string>
+    <string name="calendar_problem_permission">Google needs you to allow access again.</string>
+    <string name="calendar_problem_deleted">The calendar was deleted in Google Calendar. Reconnect to make a new one.</string>
+    <string name="calendar_problem_failed">Google Calendar couldn’t be updated. Your todos are safe on this phone.</string>
+    <string name="calendar_reconnect">Reconnect</string>
+    <string name="calendar_disconnect">Disconnect</string>
+    <string name="calendar_disconnect_title">Disconnect Google Calendar?</string>
+    <string name="calendar_disconnect_body">New changes will no longer be sent. Your todos stay on this phone.</string>
+    <string name="calendar_disconnect_delete">Also delete the “%1$s” calendar from Google</string>
+    <string name="calendar_connect_failed">Couldn’t connect to Google. Check your connection and try again.</string>
+    <string name="calendar_disconnect_failed">Couldn’t delete the calendar, so you’re still connected. Try again online, or keep the calendar.</string>
 </resources>

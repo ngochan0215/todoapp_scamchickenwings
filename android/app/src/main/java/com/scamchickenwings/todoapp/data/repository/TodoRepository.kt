@@ -2,6 +2,7 @@ package com.scamchickenwings.todoapp.data.repository
 
 import androidx.room.withTransaction
 import com.scamchickenwings.todoapp.core.util.TextNormalizer
+import com.scamchickenwings.todoapp.data.calendar.CalendarSyncScheduler
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.entity.TodoEntity
 import com.scamchickenwings.todoapp.domain.model.Todo
@@ -20,7 +21,8 @@ import kotlinx.coroutines.flow.map
 
 /**
  * The only writer of todos. Keeps title_search in step with the title and done_at with is_done.
- * Writes throw [TodoRuleException] when a rule is broken.
+ * Writes throw [TodoRuleException] when a rule is broken. Every write ends with a calendar sync
+ * request (G07), which does nothing unless the user connected Google Calendar.
  */
 @Singleton
 class TodoRepository
@@ -28,6 +30,7 @@ class TodoRepository
 constructor(
     private val db: AppDatabase,
     private val clock: Clock,
+    private val calendarSync: CalendarSyncScheduler,
 ) {
     private val todoDao = db.todoDao()
 
@@ -90,7 +93,7 @@ constructor(
                 createdAt = now,
                 updatedAt = now,
             ),
-        )
+        ).also { calendarSync.requestSync() }
     }
 
     /**
@@ -114,10 +117,14 @@ constructor(
                 updatedAt = clock.millis(),
             ),
         )
+        calendarSync.requestSync()
     }
 
     /** B05. The reminder row goes with it (CASCADE). Step 6 must cancel the alarm here first. */
-    suspend fun delete(id: Long) = todoDao.deleteById(id)
+    suspend fun delete(id: Long) {
+        todoDao.deleteById(id)
+        calendarSync.requestSync()
+    }
 
     /**
      * B06. Marking it done again keeps the first done_at, so weekly counts do not move. Step 6 must
@@ -128,6 +135,7 @@ constructor(
         if (todo.isDone == done) return
         val now = clock.millis()
         todoDao.update(todo.copy(isDone = done, doneAt = if (done) now else null, updatedAt = now))
+        calendarSync.requestSync()
     }
 
     /**
@@ -149,14 +157,14 @@ constructor(
                     put(id, due)
                 }
             }
-        }
+        }.also { calendarSync.requestSync() }
 
     /**
      * Undo of [moveToNextDay]: puts back the due dates it returned. Skips the past-date rule on
      * purpose, because these are the dates the todos had. A todo deleted or given another date since
      * is left alone.
      */
-    suspend fun restoreDueDates(previous: Map<Long, LocalDate>, movedTo: LocalDate) =
+    suspend fun restoreDueDates(previous: Map<Long, LocalDate>, movedTo: LocalDate) {
         db.withTransaction {
             val now = clock.millis()
             for ((id, due) in previous) {
@@ -165,6 +173,8 @@ constructor(
                 todoDao.update(todo.copy(dueDate = due, updatedAt = now))
             }
         }
+        calendarSync.requestSync()
+    }
 
     private fun startOf(date: LocalDate): Long = date.atStartOfDay(clock.zone).toInstant().toEpochMilli()
 

@@ -10,11 +10,14 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.scamchickenwings.todoapp.core.time.DateTimeText
+import com.scamchickenwings.todoapp.domain.model.CalendarLink
+import com.scamchickenwings.todoapp.domain.model.CalendarProblem
 import com.scamchickenwings.todoapp.domain.model.ExportFormat
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import java.time.DayOfWeek
@@ -31,6 +34,26 @@ class SettingsDataStore @Inject constructor(
     val settings: Flow<Settings> = dataStore.data
         .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
         .map { it.toSettings() }
+
+    /** G06: kept apart from [settings] because it is a connection, not a preference, and is never exported. */
+    val calendarLink: Flow<CalendarLink> = dataStore.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map {
+            CalendarLink(
+                enabled = it[CALENDAR_ENABLED] ?: false,
+                calendarId = it[CALENDAR_ID],
+                problem = it[CALENDAR_PROBLEM].toEnumOrNull<CalendarProblem>(),
+                lastSyncedAt = it[CALENDAR_SYNCED_AT],
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun setCalendarLink(link: CalendarLink) = set {
+        it[CALENDAR_ENABLED] = link.enabled
+        it.putOrRemove(CALENDAR_ID, link.calendarId)
+        it.putOrRemove(CALENDAR_PROBLEM, link.problem?.name)
+        it.putOrRemove(CALENDAR_SYNCED_AT, link.lastSyncedAt)
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) = set { it[THEME_MODE] = mode.name }
 
@@ -58,6 +81,10 @@ class SettingsDataStore @Inject constructor(
 
     /** Delete all data (P10): clears every key, including demo_data_loaded. */
     suspend fun clear() = set { it.clear() }
+
+    private fun <T> MutablePreferences.putOrRemove(key: Preferences.Key<T>, value: T?) {
+        if (value == null) remove(key) else this[key] = value
+    }
 
     private suspend fun set(block: (MutablePreferences) -> Unit) {
         dataStore.edit(block)
@@ -91,5 +118,9 @@ class SettingsDataStore @Inject constructor(
         val LAST_EXPORT_AT = longPreferencesKey("last_export_at")
         val LAST_EXPORT_FORMAT = stringPreferencesKey("last_export_format")
         val LAST_TORN_DATE = stringPreferencesKey("last_torn_date")
+        val CALENDAR_ENABLED = booleanPreferencesKey("calendar_enabled")
+        val CALENDAR_ID = stringPreferencesKey("calendar_id")
+        val CALENDAR_PROBLEM = stringPreferencesKey("calendar_problem")
+        val CALENDAR_SYNCED_AT = longPreferencesKey("calendar_synced_at")
     }
 }

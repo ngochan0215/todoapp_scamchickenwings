@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.CheckConstraints
+import com.scamchickenwings.todoapp.data.local.migration.Migrations
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,6 +20,7 @@ object DatabaseModule {
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
             .addCallback(CheckConstraints)
+            .addMigrations(*Migrations.ALL)
             .build()
 
     @Provides fun provideHabitDao(db: AppDatabase) = db.habitDao()
@@ -26,4 +28,5 @@ object DatabaseModule {
     @Provides fun provideHabitScheduleDao(db: AppDatabase) = db.habitScheduleDao()
     @Provides fun provideTodoDao(db: AppDatabase) = db.todoDao()
     @Provides fun provideReminderDao(db: AppDatabase) = db.reminderDao()
+    @Provides fun provideCalendarEventDao(db: AppDatabase) = db.calendarEventDao()
 }

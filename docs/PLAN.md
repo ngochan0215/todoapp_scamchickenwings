@@ -146,7 +146,7 @@ Rules are in section 6.
 - [ ] **E01** Weekly report (S05)
 - [ ] **E02** Weekly habit completion rate
 - [ ] **E03** 7-day habit chart
-- [ ] **F10** Settings (S06): theme choice, week start day (Monday by default), links to S13, demo data, delete all data (P10), app version
+- [ ] **F10** Settings (S06): theme choice, week start day (Monday by default), links to S13, demo data, delete all data (P10), app version. The Google Calendar row (S17) is already there
 - [ ] **F16** Unit tests for streaks, weekly rate and reminder scheduling: confirm those from steps 2 and 6 are complete
 
 Priority 0 is complete here: the app can be demonstrated and handed over.
@@ -245,15 +245,15 @@ A category groups todos under one topic, such as "Live healthier" or "Phu Quoc t
 Shows deadlines, and habits if wanted, next to the user's other plans. Do it after step 6, because habits have no time of day until D01, and before the AI planner.
 
 - [ ] Google Cloud project with the Calendar API and an OAuth client for the app. Check whether the `calendar.app.created` permission needs Google's review before a public release. In testing mode only 100 listed users can connect, and they must reconnect every 7 days
-- [ ] **G06** Connect and disconnect (S17, from Settings): ask for permission with `AuthorizationClient`, then create a separate "Todo App" calendar. Off by default, with a notice that titles are sent to Google. Disconnecting asks whether to delete that calendar
-- [ ] **G07** Show todos: a date and time makes a timed event, a date alone an all-day event, no deadline nothing. Editing or moving a todo updates its event, deleting removes it, and a done todo keeps its event with "✓" before the title
+- [ ] **G06** Connect and disconnect (S17, from Settings): ask for permission with `AuthorizationClient`, then create a separate "Todo App" calendar. Off by default, with a notice that titles are sent to Google. Disconnecting asks whether to delete that calendar. **Built, not yet tried with a real Google account:** tick once the OAuth client exists and a connection works
+- [ ] **G07** Show todos: a date and time makes a timed event, a date alone an all-day event, no deadline nothing. Editing or moving a todo updates its event, deleting removes it, and a done todo keeps its event with "✓" before the title. **Built, same as G06.** Todos done before the day of connecting are left out
 - [ ] **G08** Show habits with a reminder time as events repeating on their weekdays. Separate switch, off by default. Changing the schedule ends the old repeating event and starts a new one; archiving or deleting ends it
-- [ ] Table `calendar_events` linking each todo or habit to its Google event, with a pending state. No cascade from todos or habits: the row must outlive a deleted item until its event is deleted too
-- [ ] A WorkManager job sends pending changes when online and retries without creating duplicates
-- [ ] States on S17: not connected, syncing, offline, permission needed again, error
+- [x] Table `calendar_events` (database version 2) linking each todo or habit to its Google event. It stores what was last sent instead of a pending state, and each sync sends the differences, so nothing is missed when the app stops halfway. No cascade from todos or habits: the row must outlive a deleted item until its event is deleted too
+- [x] A WorkManager job sends pending changes when online and retries without creating duplicates
+- [x] States on S17: not connected, syncing, offline, permission needed again, error, calendar deleted in Google
 - [ ] "Delete all data" (P10) also disconnects, and asks about the Google calendar
-- [ ] **[test]** Extra: mapping of todos and `days_mask` to events, in pure Kotlin
-- [ ] **[test]** Extra: a todo created and deleted offline sends nothing; one deleted offline after syncing removes its event later
+- [ ] **[test]** Extra: mapping of todos and `days_mask` to events, in pure Kotlin. Todos done, `days_mask` comes with G08
+- [x] **[test]** Extra: a todo created and deleted offline sends nothing; one deleted offline after syncing removes its event later
 
 Rules: one way only, from the app to Google, so edits made in Google Calendar do not come back and may be overwritten. Events have no Google alerts, because the app already reminds, and do not mark the user as busy.
 
@@ -314,7 +314,7 @@ Made after the sheet and design doc were written; where they differ, these apply
 1. **Default reminder time (before step 7):** it only pre-fills the time picker. It is a stored setting, but S06 lists no control for it. Proposed: add it to S06.
 2. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
 3. **AI budget (before step 10):** whose API account pays, and how many plans a day per user.
-4. **UI for S15, S16, S17 and P14:** not in Figma yet. Draw them before building.
+4. **UI for S15, S16, S17 and P14:** not in Figma yet. Draw them before building. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
 
 ## Technical notes
 

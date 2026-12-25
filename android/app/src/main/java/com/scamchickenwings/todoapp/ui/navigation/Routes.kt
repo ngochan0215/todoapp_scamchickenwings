@@ -13,3 +13,4 @@ import kotlinx.serialization.Serializable
 @Serializable data class TodoEditRoute(val todoId: Long? = null)
 @Serializable object StatsRoute
 @Serializable object SettingsRoute
+@Serializable object GoogleCalendarRoute
