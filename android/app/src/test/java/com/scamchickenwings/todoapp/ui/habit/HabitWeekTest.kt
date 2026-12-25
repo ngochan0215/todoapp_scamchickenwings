@@ -4,6 +4,8 @@ import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitLog
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
+import com.scamchickenwings.todoapp.domain.model.HabitSchedule
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import java.time.DayOfWeek
 import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.MONDAY
@@ -31,6 +33,13 @@ class HabitWeekTest {
     }
 
     @Test
+    fun `weekday chips start on the week start day`() {
+        assertEquals(listOf(SUNDAY, MONDAY), weekdaysFrom(SUNDAY).take(2))
+        assertEquals(DayOfWeek.SATURDAY, weekdaysFrom(SUNDAY).last())
+        assertEquals(DayOfWeek.entries, weekdaysFrom(MONDAY))
+    }
+
+    @Test
     fun `marks show done, missed, today and later days`() {
         val week = weekOf(today, MONDAY)
         val logs = listOf(log(week[0]), log(week[2], HabitLogStatus.SKIPPED), log(week[1], habitId = 2))
@@ -54,6 +63,21 @@ class HabitWeekTest {
         assertEquals(WeekMarkState.Missed, states[2])
         assertEquals(WeekMarkState.Off, states[3]) // today, Thursday not chosen
         assertEquals(WeekMarkState.Scheduled, states[4])
+    }
+
+    @Test
+    fun `days before a schedule change keep the days they had`() {
+        // Mon/Wed/Fri until Tuesday, every day from Wednesday: Tuesday stays off, Thursday is due.
+        val week = weekOf(today, MONDAY)
+        val mask = DaysMask.of(listOf(MONDAY, WEDNESDAY, FRIDAY))
+        val history = ScheduleResolver(
+            listOf(HabitSchedule(1, LocalDate.of(2026, 1, 1), mask, 1), HabitSchedule(1, week[2], DaysMask.EVERY_DAY, 1)),
+        )
+        val states = weekMarks(habit(), emptyList(), week, today, history).map { it.state }
+        assertEquals(WeekMarkState.Missed, states[0])
+        assertEquals(WeekMarkState.Off, states[1])
+        assertEquals(WeekMarkState.Missed, states[2])
+        assertEquals(WeekMarkState.Today, states[3])
     }
 
     @Test

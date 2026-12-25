@@ -5,15 +5,15 @@ Tracks progress only. Two sources define what to build:
 - [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to F16) and screens (S, P, N, W, L), with priorities.
 - [Design doc](https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit): schema, business rules and architecture. "Section" below refers to this doc.
 
-**Current step: 3 and 5** (step 4 is done; step 2 is postponed, and nothing in steps 3 to 5 is blocked by it except showing streaks)
+**Current step: 5** (steps 1 to 4 are done)
 
 | Milestone | Step | Work | Status |
 |---|---|---|---|
 | Must have (priority 0) | 1 | Room and DataStore | Done |
-| | 2 | Statistics logic | Postponed |
-| | 3 | Repositories | In progress: habits done |
+| | 2 | Statistics logic | Done |
+| | 3 | Repositories | Done |
 | | 4 | App shell, habit screens, Dashboard habits | Done |
-| | 5 | Todo screens, Dashboard todos | Not started |
+| | 5 | Todo screens, Dashboard todos | In progress: todo form (S11), list (S04) and detail (S10) |
 | | 6 | Reminders | Not started |
 | | 7 | Reports, settings, demo data | Not started |
 | Should have (priority 1) | 8 | 19 functions | Not started |
@@ -50,34 +50,34 @@ A step is done when:
 Pure Kotlin; today's date is always a parameter. Best streak, skipped days and target counts belong to lower-priority functions (A10, A13, A16), but their logic is built here: the schema already has them and section 7 tests most of it. Only their UI waits.
 
 - [x] Models: `Habit`, `HabitLog`
-- [ ] Model: `HabitSchedule`
-- [ ] `ScheduleResolver`: the schedule in effect on a date (section 2a)
-- [ ] **A09** `StreakCalculator`: current streak, and the best streak logic
-- [ ] `WeeklyStats`: week range, weekly rate, and completion per day for the 7-day chart
-- [ ] **[test]** Today is scheduled but not checked in, yesterday was completed: the streak runs up to yesterday, not 0
-- [ ] **[test]** A skipped day between two completed days neither breaks nor adds to the streak
-- [ ] **[test]** Mon/Wed/Fri habit: no log on Tuesday does not break the streak
-- [ ] **[test]** Target 8, done 5: the day is not completed
-- [ ] **[test]** Habit starts midweek: the denominator counts from `start_date`
-- [ ] **[test]** Current week: days after today are not in the denominator
-- [ ] **[test]** Every scheduled day skipped: the denominator is 0 and the rate shows "–"
-- [ ] **[test]** `week_start_day` = 7: the week starts on Sunday
-- [ ] **[test]** Schedule changes from Mon/Wed/Fri to daily: earlier weeks keep their rate and streak
-- [ ] **[test]** `target_count` changes from 3 to 8: old days with 3 stay completed
-- [ ] **[test]** A streak across a schedule change judges each day by its own schedule
-- [ ] Extra test: best streak
+- [x] Model: `HabitSchedule`
+- [x] `ScheduleResolver`: the schedule in effect on a date (section 2a)
+- [x] **A09** `StreakCalculator`: current streak, and the best streak logic
+- [x] `WeeklyStats`: week range, weekly rate, and completion per day for the 7-day chart
+- [x] **[test]** Today is scheduled but not checked in, yesterday was completed: the streak runs up to yesterday, not 0
+- [x] **[test]** A skipped day between two completed days neither breaks nor adds to the streak
+- [x] **[test]** Mon/Wed/Fri habit: no log on Tuesday does not break the streak
+- [x] **[test]** Target 8, done 5: the day is not completed
+- [x] **[test]** Habit starts midweek: the denominator counts from `start_date`
+- [x] **[test]** Current week: days after today are not in the denominator
+- [x] **[test]** Every scheduled day skipped: the denominator is 0 and the rate shows "–"
+- [x] **[test]** `week_start_day` = 7: the week starts on Sunday
+- [x] **[test]** Schedule changes from Mon/Wed/Fri to daily: earlier weeks keep their rate and streak
+- [x] **[test]** `target_count` changes from 3 to 8: old days with 3 stay completed
+- [x] **[test]** A streak across a schedule change judges each day by its own schedule
+- [x] Extra test: best streak
 
 ## 3. Repositories (`data/repository`)
 
 - [x] Way to test Room code: Robolectric, on SDK 34 because SDK 36 needs Java 21 (example: `HabitRepositoryTest`)
-- [ ] Tests for the `CheckConstraints` triggers
+- [x] Tests for the `CheckConstraints` triggers
 - [x] `Clock`, `TodayProvider` and `TimeModule`. Refreshing at midnight comes with F11 in step 8
-- [ ] `TextNormalizer`: needed now because `title_search` is NOT NULL
-- [ ] Models: `Todo`, `Reminder`; mapping between entities and models
+- [x] `TextNormalizer`: needed now because `title_search` is NOT NULL
+- [x] Model: `Todo`; mapping between entities and models
 - [x] `HabitRepository`: create, edit, delete. Writes `habits` and `habit_schedules` in one transaction
 - [x] `HabitRepository`: check in and undo, today only (see Decisions). Demo data (F09) and import (F13) write past logs directly, not through check-in
-- [ ] `TodoRepository`: create, edit, delete, mark done and not done
-- [ ] `SettingsRepository`
+- [x] `TodoRepository`: create, edit, delete, mark done and not done. Alarm cancel and reset are TODOs until step 6
+- [x] `SettingsRepository`. Week rows, the month calendar and the habit form follow the week start setting
 - [x] **[test]** Check-in on a future date, before `start_date` or on an unscheduled day is rejected
 - [x] Extra test: check-in on a past day is rejected
 - [x] **[test]** Two schedule edits on one day leave one `habit_schedules` row for that day
@@ -95,7 +95,8 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 - [x] **A06** Repeat daily or on chosen weekdays; at least one day is required
 - [x] **A04** Edit a habit (S08). Warn when today is checked in but no longer scheduled; block moving `start_date` later when there are earlier logs
 - [x] **A02** Habit list (S03). Tapping a card opens S07
-- [x] **A03** Habit detail (S07). Stats card waits for A09/A10; Archive (A12), Skip (A13) and +1 (A16) are not in it yet
+- [x] **A03** Habit detail (S07), with the stats card (streaks, this month). Archive (A12), Skip (A13) and +1 (A16) are not in it yet
+- [x] Habit screens judge past days by the schedule history (Habits week row, Today week strip, detail calendar)
 - [x] **A05** Delete a habit after confirmation (P01). Alarm cancel is still a TODO until D01
 - [x] **A07** Check in today's habit (S03, S07)
 - [x] **A08** Undo a check-in: Snackbar (P11), or tap the button again
@@ -105,14 +106,14 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 
 ## 5. Todo screens and Dashboard todos
 
-- [ ] Add a `TodoDetailRoute`: S10 has no route in `Routes.kt` yet
-- [ ] **B01** Add a todo (S11)
-- [ ] **B07** Deadline date and optional time (P06, P07)
-- [ ] **B04** Edit a todo (S11)
-- [ ] **B02** Todo list (S04)
-- [ ] **B03** Todo detail (S10)
-- [ ] **B05** Delete a todo after confirmation (P01)
-- [ ] **B06** Mark done or not done (S04, S10)
+- [x] Add a `TodoDetailRoute` for S10
+- [x] **B01** Add a todo (S11), from "+ Todo" on the Todos tab
+- [x] **B07** Deadline date and optional time (P06, P07). Time waits for a date; each picker can remove its value
+- [x] **B04** Edit a todo (S11), from S10's ⋮ menu
+- [x] **B02** Todo list (S04), grouped Overdue, Today, each later day, No deadline. Todos done today stay struck through; older done todos wait for the Done filter (B10)
+- [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline and description; the Priority, Reminder and Repeat rows come with B08, D02 and B13
+- [x] **B05** Delete a todo after confirmation (P01). Alarm cancel is still a TODO until D07
+- [x] **B06** Mark done or not done (S04, S10). S04 offers Undo (P11); on S10 the button switches
 - [ ] **C03** Dashboard: todos due today and overdue, overdue first
 - [ ] **C05** Dashboard: number of habits and todos completed
 
@@ -121,6 +122,7 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 Rules are in section 6.
 
 - [ ] `ReminderScheduler`, the only place that sets or cancels alarms, and `ReminderRepository`
+- [ ] Model: `Reminder`; mapping between entity and model
 - [ ] Next trigger calculation in pure Kotlin, with unit tests
 - [ ] **D11** Notification channel, created at app start (L05)
 - [ ] **D01** Reminder time for a habit (S08, P06)
@@ -156,7 +158,7 @@ Priority 0 is complete here: the app can be demonstrated and handed over.
 
 Habits and Dashboard
 
-- [ ] **A10** Best streak on S07
+- [x] **A10** Best streak on S07
 - [x] **A11** Completion history by day: month calendar with completed, skipped and missed days (S07). Uses the current schedule, not its history
 - [ ] **C01** Today's date and a greeting
 - [ ] **C06** Check in or complete directly on the Dashboard, with undo (P11)
@@ -166,9 +168,15 @@ Todos
 
 - [ ] **B08** Priority: high, medium, low
 - [ ] **B09** Search by title, ignoring diacritics
-- [ ] **B10** Filters: all, today, overdue, done. `TodoDao` has no query for "due today only", and search cannot be combined with "today" or "overdue" yet
-- [ ] **B12** Overdue warning (S02, S04, S10)
-- [ ] **[test]** Searching "hoc" finds "Học tiếng Anh"
+- [x] **B10** Filters: all, today, overdue, done. Today and Overdue filter the default list in memory; combining them with search waits for B09
+- [x] Long lists on S04, drafted in Figma as proposals ("S04 Todos · Proposal: long lists and history", [frames](https://www.figma.com/design/usbuKYOIalGInGnye3AzYh?node-id=59-4668)); agree on the frames before building:
+  - [x] Groups beyond this week: Today, Tomorrow, each day up to 7 days ahead, then the rest of this month, then one group per month, then No deadline (`TodoSections`)
+  - [x] Overdue shows its 3 oldest todos and "Show all N overdue"
+  - [x] `TodoDao` loads open todos plus those done today for the default list, instead of every todo (with B10)
+  - [x] Done filter as history: newest first, one group per day the todos were done ("Today", "Yesterday", then dates). Loads one date range at a time, not the whole table (with B10)
+  - [x] "Jump to a day" (calendar icon in place of Sort on Done): a month calendar sheet like S07's, marking days a todo was done. Picking a day shows the todos done that day and those due that day, with a "Back to latest" banner
+- [ ] **B12** Overdue warning (S02, S04, S10). S04 and S10 have it (Overdue group and tag, "Overdue since …" banner), moving at the due minute; S02 still to do
+- [x] **[test]** Searching "hoc" finds "Học tiếng Anh" (`TodoRepositoryTest`; the search UI is still B09)
 
 Reminders
 
@@ -181,7 +189,7 @@ Reports
 - [ ] **E04** Todos completed in the week
 - [ ] **E05** Current and best streak on S05
 - [ ] **E06** Switch between the previous and current week
-- [ ] **[test]** A todo completed at 23:59:30 on the last day of the week counts in that week
+- [x] **[test]** A todo completed at 23:59:30 on the last day of the week counts in that week (`TodoRepositoryTest`)
 
 Settings and quality
 

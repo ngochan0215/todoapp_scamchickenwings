@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -50,14 +51,15 @@ import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
 /**
  * Text field (Figma "Text field"): the label always shows above the box. Under it, the error in red
- * with an icon when there is one, otherwise the character counter.
+ * with an icon when there is one, otherwise the character counter. A null [maxLength] means no limit
+ * and no counter.
  */
 @Composable
 fun TodoTextField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    maxLength: Int,
+    maxLength: Int?,
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     error: String? = null,
@@ -69,7 +71,7 @@ fun TodoTextField(
         OutlinedTextField(
             value = value,
             // Stops at the limit: the counter shows why nothing more goes in.
-            onValueChange = { onValueChange(it.take(maxLength)) },
+            onValueChange = { onValueChange(if (maxLength == null) it else it.take(maxLength)) },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
@@ -93,10 +95,11 @@ fun TodoTextField(
                 focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
-        Spacer(Modifier.height(Spacing.x4))
         if (error != null) {
+            Spacer(Modifier.height(Spacing.x4))
             FieldError(error)
-        } else {
+        } else if (maxLength != null) {
+            Spacer(Modifier.height(Spacing.x4))
             Text(
                 stringResource(R.string.counter, value.length, maxLength),
                 style = TodoTheme.type.labelSmall,
@@ -126,7 +129,8 @@ fun FieldError(message: String, modifier: Modifier = Modifier) {
 
 /**
  * Picker field (Figma "Picker field"): a row that opens a sheet or the system date picker. The value
- * is in the schedule blue, then a chevron. A divider closes the row.
+ * is in the schedule blue, then a chevron. A divider closes the row. Disabled, it is greyed out and
+ * does nothing, e.g. Time while there is no date.
  */
 @Composable
 fun PickerField(
@@ -137,15 +141,20 @@ fun PickerField(
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
     error: String? = null,
+    enabled: Boolean = true,
 ) {
+    val disabled = TodoTheme.colors.textDisabled
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .clip(TodoTheme.shapes.control)
-                .clickable(role = Role.Button, onClick = onClick)
-                .clearAndSetSemantics { contentDescription = "$label, $value" + (error?.let { ", $it" } ?: "") }
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .clearAndSetSemantics {
+                    contentDescription = "$label, $value" + (error?.let { ", $it" } ?: "")
+                    if (!enabled) disabled()
+                }
                 .padding(horizontal = Spacing.x4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -155,7 +164,7 @@ fun PickerField(
                 Icon(
                     painterResource(icon),
                     contentDescription = null,
-                    tint = TodoTheme.colors.scheduleFg,
+                    tint = if (enabled) TodoTheme.colors.scheduleFg else disabled,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -164,18 +173,22 @@ fun PickerField(
                 label,
                 modifier = Modifier.weight(1f),
                 style = TodoTheme.type.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = if (enabled) MaterialTheme.colorScheme.onBackground else disabled,
             )
             Text(
                 value,
                 style = TodoTheme.type.labelDefault,
-                color = if (error != null) MaterialTheme.colorScheme.error else TodoTheme.colors.scheduleFg,
+                color = when {
+                    !enabled -> disabled
+                    error != null -> MaterialTheme.colorScheme.error
+                    else -> TodoTheme.colors.scheduleFg
+                },
             )
             Spacer(Modifier.width(Spacing.x8))
             Icon(
                 painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else disabled,
                 modifier = Modifier.size(20.dp),
             )
         }

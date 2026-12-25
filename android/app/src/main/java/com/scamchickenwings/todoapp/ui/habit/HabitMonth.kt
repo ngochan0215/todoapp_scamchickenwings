@@ -2,6 +2,7 @@ package com.scamchickenwings.todoapp.ui.habit
 
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitLog
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -16,10 +17,17 @@ fun monthGrid(
     month: YearMonth,
     today: LocalDate,
     weekStart: DayOfWeek,
+    schedule: ScheduleResolver = currentSchedule(habit),
 ): List<List<WeekDay?>> {
-    val days = weekMarks(habit, logs, List(month.lengthOfMonth()) { month.atDay(it + 1) }, today)
+    val days = weekMarks(habit, logs, List(month.lengthOfMonth()) { month.atDay(it + 1) }, today, schedule)
+        .associateBy { it.date }
+    return monthWeeks(month, weekStart).map { week -> week.map { date -> date?.let(days::getValue) } }
+}
+
+/** [month] as rows of 7 days starting on [weekStart]; null for the slots before and after the month. */
+fun monthWeeks(month: YearMonth, weekStart: DayOfWeek): List<List<LocalDate?>> {
     val lead = (month.atDay(1).dayOfWeek.value - weekStart.value + 7) % 7
-    val slots: List<WeekDay?> = List(lead) { null } + days
+    val slots: List<LocalDate?> = List(lead) { null } + List(month.lengthOfMonth()) { month.atDay(it + 1) }
     return slots.chunked(7).map { week -> week + List(7 - week.size) { null } }
 }
 

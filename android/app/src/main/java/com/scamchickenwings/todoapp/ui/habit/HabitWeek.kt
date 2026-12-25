@@ -4,9 +4,11 @@ import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitLog
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
+import com.scamchickenwings.todoapp.domain.model.HabitSchedule
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
+import com.scamchickenwings.todoapp.domain.stats.WeeklyStats
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 
 /** One slot of the week row on a habit card (Figma "Week mark"). */
 enum class WeekMarkState { Done, Skipped, Missed, Today, Scheduled, Off }
@@ -17,25 +19,29 @@ enum class StampState { Due, Done, Skipped, NotToday }
 data class WeekDay(val date: LocalDate, val state: WeekMarkState)
 
 /** The seven days of the week that holds [today], starting on [weekStart]. */
-fun weekOf(today: LocalDate, weekStart: DayOfWeek): List<LocalDate> {
-    val first = today.with(TemporalAdjusters.previousOrSame(weekStart))
-    return List(7) { first.plusDays(it.toLong()) }
-}
+fun weekOf(today: LocalDate, weekStart: DayOfWeek): List<LocalDate> = WeeklyStats.weekOf(today, weekStart).days
+
+/** The seven weekdays in order, from [weekStart]. */
+fun weekdaysFrom(weekStart: DayOfWeek): List<DayOfWeek> = List(7) { weekStart.plus(it.toLong()) }
 
 /**
- * Week marks for [habit]. [logs] are this habit's logs; others are ignored.
- *
- * Uses the habit's current days, not the schedule history, so a schedule changed mid-week also
- * redraws the days before the change. ScheduleResolver (step 2) will fix that.
+ * Week marks for [habit]. [logs] are this habit's logs; others are ignored. Each day is judged by
+ * [schedule], the habit's schedule history, so changing its days does not redraw earlier days.
  */
-fun weekMarks(habit: Habit, logs: List<HabitLog>, week: List<LocalDate>, today: LocalDate): List<WeekDay> {
+fun weekMarks(
+    habit: Habit,
+    logs: List<HabitLog>,
+    week: List<LocalDate>,
+    today: LocalDate,
+    schedule: ScheduleResolver = currentSchedule(habit),
+): List<WeekDay> {
     val byDate = logs.filter { it.habitId == habit.id }.associateBy { it.date }
     return week.map { date ->
         val log = byDate[date]
         val state = when {
             log?.status == HabitLogStatus.DONE -> WeekMarkState.Done
             log?.status == HabitLogStatus.SKIPPED -> WeekMarkState.Skipped
-            !isScheduled(habit, date) -> WeekMarkState.Off
+            !isScheduledOn(habit, schedule, date) -> WeekMarkState.Off
             date == today -> WeekMarkState.Today
             date < today -> WeekMarkState.Missed
             else -> WeekMarkState.Scheduled
@@ -52,6 +58,21 @@ fun stampState(habit: Habit, todayLog: HabitLog?, today: LocalDate): StampState 
     else -> StampState.NotToday
 }
 
-/** [habit] is due on [date] by its current days (see [weekMarks] on schedule history). */
+/**
+ * [habit] is due on [date] by its current days. Right for today, whose schedule is always the current
+ * one; past days use [isScheduledOn].
+ */
 fun isScheduled(habit: Habit, date: LocalDate): Boolean =
     date >= habit.startDate && DaysMask.contains(habit.daysMask, date.dayOfWeek)
+
+/** [habit] was due on [date] by the schedule it had that day. */
+fun isScheduledOn(habit: Habit, schedule: ScheduleResolver, date: LocalDate): Boolean =
+    date >= habit.startDate && schedule.isScheduled(date)
+
+/** [habit]'s history from [schedules], or only its current schedule when it has no rows there. */
+fun scheduleOf(habit: Habit, schedules: Map<Long, ScheduleResolver>): ScheduleResolver =
+    schedules[habit.id] ?: currentSchedule(habit)
+
+/** The habit's current days as a one-row history: every past day judged by today's schedule. */
+fun currentSchedule(habit: Habit) =
+    ScheduleResolver(listOf(HabitSchedule(habit.id, habit.startDate, habit.daysMask, habit.targetCount)))

@@ -11,6 +11,7 @@ import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLog
+import com.scamchickenwings.todoapp.domain.model.HabitSchedule
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import java.time.Clock
 import java.time.LocalDate
@@ -41,6 +42,14 @@ constructor(
 
     /** A03: emits null once the habit is deleted. */
     fun observeHabit(id: Long): Flow<Habit?> = habitDao.observeById(id).map { it?.toModel() }
+
+    /** Every log of one habit, for its streaks and calendar (S07). */
+    fun observeLogsOf(habitId: Long): Flow<List<HabitLog>> =
+            logDao.observeForHabit(habitId).map { list -> list.map { it.toModel() } }
+
+    /** Schedule history of every habit (section 2a): past days are judged by the schedule they had. */
+    fun observeSchedules(): Flow<List<HabitSchedule>> =
+            scheduleDao.observeAll().map { list -> list.map { it.toModel() } }
 
     /** Logs of every habit on [date], to show which ones are checked in. */
     fun observeLogsOn(date: LocalDate): Flow<List<HabitLog>> =

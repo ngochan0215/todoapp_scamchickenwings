@@ -113,6 +113,80 @@
     <string name="habit_error_start_in_past">Pick today or a later day</string>
     <string name="habit_error_start_after_check_in">There are check-ins before this day. Pick an earlier day.</string>
 
+    <!-- S11 New/Edit todo -->
+    <string name="todo_add">Todo</string>
+    <string name="todo_add_description">Add todo</string>
+    <string name="todo_new">New todo</string>
+    <string name="todo_edit">Edit todo</string>
+    <string name="todo_title">Title</string>
+    <string name="todo_title_hint">What needs doing?</string>
+    <string name="todo_description">Description (optional)</string>
+    <string name="todo_description_hint">Notes, links, details</string>
+    <string name="todo_date">Date</string>
+    <string name="todo_no_date">No date</string>
+    <string name="todo_remove_date">No date</string>
+    <string name="todo_time">Time</string>
+    <string name="todo_any_time">Any time</string>
+    <string name="todo_remove_time">Any time</string>
+    <string name="todo_save">Save todo</string>
+    <string name="todo_error_title_empty">Write what needs doing</string>
+    <string name="todo_error_title_too_long">Keep the title to 100 characters</string>
+    <string name="todo_error_time_without_date">Pick a date first</string>
+
+    <!-- S04 Todos -->
+    <string name="todos_empty_title">Nothing on your list</string>
+    <string name="todos_empty_body">Add the next thing you need to do. A deadline is optional.</string>
+    <string name="todo_section_overdue">Overdue</string>
+    <string name="todo_section_today">Today · %1$s</string>
+    <string name="todo_section_no_deadline">No deadline</string>
+    <string name="todo_due_today">Today</string>
+    <string name="todo_due_today_at">Today, %1$s</string>
+    <string name="todo_due_on_at">%1$s, %2$s</string>
+    <string name="todo_overdue_since">Overdue, %1$s</string>
+    <string name="todo_done_at">Done %1$s</string>
+    <string name="todo_marked_done">%1$s done</string>
+    <string name="todo_marked_not_done">Marked not done</string>
+    <!-- S04 filters, long lists and the Done history (Figma "S04 Todos · Proposal: long lists and history") -->
+    <string name="todo_filter_all">All</string>
+    <string name="todo_filter_today">Today</string>
+    <string name="todo_filter_overdue">Overdue</string>
+    <string name="todo_filter_done">Done</string>
+    <string name="todo_section_tomorrow">Tomorrow · %1$s</string>
+    <string name="todo_section_yesterday">Yesterday · %1$s</string>
+    <string name="todo_section_later_in">Later in %1$s</string>
+    <string name="todo_section_done_on">Done on %1$s</string>
+    <string name="todo_section_due_on">Due on %1$s</string>
+    <plurals name="todo_show_all_overdue">
+        <item quantity="one">Show all %1$d overdue</item>
+        <item quantity="other">Show all %1$d overdue</item>
+    </plurals>
+    <string name="todo_jump_to_day">Jump to a day</string>
+    <string name="todo_showing_day">Showing %1$s</string>
+    <string name="todo_back_to_latest">Back to latest</string>
+    <string name="todo_legend_done_day">A todo was done that day</string>
+    <string name="todo_day_has_done">%1$s, a todo was done</string>
+    <string name="todo_day_plain">%1$s</string>
+    <string name="todos_today_empty_title">Nothing due today</string>
+    <string name="todos_today_empty_body">Todos with today’s deadline show up here.</string>
+    <string name="todos_overdue_empty_title">Nothing overdue</string>
+    <string name="todos_overdue_empty_body">Every todo with a deadline is still on time.</string>
+    <string name="todos_done_empty_title">Nothing done yet</string>
+    <string name="todos_done_empty_body">Todos you finish show up here, newest first.</string>
+    <string name="todos_day_empty_title">Nothing on %1$s</string>
+    <string name="todos_day_empty_body">No todo was done or due that day.</string>
+
+    <!-- S10 Todo detail, P01 -->
+    <string name="todo_deadline">Deadline</string>
+    <string name="todo_details_description">Description</string>
+    <string name="todo_overdue_banner">Overdue since %1$s</string>
+    <string name="todo_done_today_banner">Done today at %1$s</string>
+    <string name="todo_done_on_banner">Done %1$s at %2$s</string>
+    <string name="todo_mark_done">Mark as done</string>
+    <string name="todo_mark_not_done">Mark as not done</string>
+    <string name="todo_delete_title">Delete this todo?</string>
+    <string name="todo_delete_body">“%1$s” and its reminder will be removed. You can’t undo this.</string>
+    <string name="todo_delete_confirm">Delete todo</string>
+
     <!-- Icon and colour sheet (P05) -->
     <string name="colour">Colour</string>
     <string name="icon">Icon</string>
@@ -141,6 +215,12 @@
     <string name="habit_check_in_today">Check in today</string>
     <string name="habit_undo_today">Undo today’s check-in</string>
     <string name="habit_checked_in_at">Checked in today at %1$s</string>
+    <string name="habit_stat_current_streak">Current streak</string>
+    <string name="habit_stat_best_streak">Best streak</string>
+    <string name="habit_stat_this_month">This month</string>
+    <string name="habit_stat_percent">%1$d%%</string>
+    <!-- Nothing was due this month, so there is no rate. -->
+    <string name="habit_stat_none">–</string>
     <string name="month_previous">Previous month</string>
     <string name="month_next">Next month</string>
     <string name="legend_done">Done</string>

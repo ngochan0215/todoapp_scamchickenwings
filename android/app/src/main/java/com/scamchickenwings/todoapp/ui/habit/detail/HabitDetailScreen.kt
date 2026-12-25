@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,8 +49,12 @@ import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.DangerDialog
 import com.scamchickenwings.todoapp.ui.components.DayCell
+import com.scamchickenwings.todoapp.ui.components.LegendItem
+import com.scamchickenwings.todoapp.ui.components.MonthCalendar
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
+import com.scamchickenwings.todoapp.ui.components.MoreMenu
+import com.scamchickenwings.todoapp.ui.components.detailCard
 import com.scamchickenwings.todoapp.ui.components.IconTile
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SecondaryButton
@@ -171,45 +173,6 @@ fun HabitDetailScreen(state: HabitDetailState, snackbar: SnackbarHostState, acti
 }
 
 @Composable
-private fun MoreMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(
-                painterResource(R.drawable.ic_ellipsis_vertical),
-                contentDescription = stringResource(R.string.action_more),
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-        }
-        DropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            shape = TodoTheme.shapes.page,
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) {
-            MenuItem(R.drawable.ic_pencil, stringResource(R.string.action_edit), MaterialTheme.colorScheme.onSurface) {
-                open = false
-                onEdit()
-            }
-            MenuItem(R.drawable.ic_trash_2, stringResource(R.string.action_delete), MaterialTheme.colorScheme.error) {
-                open = false
-                onDelete()
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuItem(icon: Int, text: String, color: Color, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(text, style = TodoTheme.type.bodyLarge, color = color) },
-        leadingIcon = { Icon(painterResource(icon), contentDescription = null, tint = color) },
-        onClick = onClick,
-        modifier = Modifier.width(220.dp),
-    )
-}
-
-@Composable
 private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActions) {
     val habit = state.habit
     val color = StickerColor.fromHex(habit.color)
@@ -252,95 +215,64 @@ private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActio
             Banner(stringResource(R.string.habit_checked_in_at, formatTime(at)), BannerTone.Info)
         }
 
+        StatsCard(state)
+
         MonthCard(state, color.color, actions)
     }
 }
 
+/** Current streak, best streak and this month's rate (Figma S07 "Stats"). */
 @Composable
-private fun MonthCard(state: HabitDetailState.Loaded, color: Color, actions: HabitDetailActions) {
-    val shape = TodoTheme.shapes.page
-    val locale = currentLocale()
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .padding(Spacing.x16),
-        verticalArrangement = Arrangement.spacedBy(Spacing.x12),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                monthTitle(state.month, locale),
-                modifier = Modifier.weight(1f).semantics { heading() },
-                style = TodoTheme.type.headingSection,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            MonthArrow(R.drawable.ic_chevron_left, R.string.month_previous, state.canGoBack, actions.previousMonth)
-            MonthArrow(R.drawable.ic_chevron_right, R.string.month_next, state.canGoForward, actions.nextMonth)
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.x4)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.x4)) {
-                state.weeks.first().forEachIndexed { i, _ ->
-                    val day = weekdayAt(state.weeks, i)
-                    Text(
-                        day.getDisplayName(TextStyle.NARROW, locale),
-                        modifier = Modifier.weight(1f),
-                        style = TodoTheme.type.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-            state.weeks.forEach { week ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.x4)) {
-                    week.forEach { slot ->
-                        if (slot == null) {
-                            Spacer(Modifier.weight(1f))
-                        } else {
-                            DayCell(
-                                day = slot.date.dayOfMonth,
-                                state = slot.state,
-                                color = color,
-                                label = dayLabel(slot),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Legend()
-    }
-}
-
-@Composable
-private fun MonthArrow(icon: Int, description: Int, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(
-            painterResource(icon),
-            contentDescription = stringResource(description),
-            tint = if (enabled) MaterialTheme.colorScheme.onSurface else TodoTheme.colors.textDisabled,
+private fun StatsCard(state: HabitDetailState.Loaded) {
+    Row(Modifier.detailCard().padding(1.dp)) {
+        Stat(state.currentStreak.toString(), stringResource(R.string.habit_stat_current_streak), Modifier.weight(1f))
+        Stat(state.bestStreak.toString(), stringResource(R.string.habit_stat_best_streak), Modifier.weight(1f))
+        Stat(
+            state.monthPercent?.let { stringResource(R.string.habit_stat_percent, it) }
+                ?: stringResource(R.string.habit_stat_none),
+            stringResource(R.string.habit_stat_this_month),
+            Modifier.weight(1f),
         )
     }
 }
 
 @Composable
-private fun Legend() {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.x16)) {
-        LegendItem(R.drawable.ic_check, R.string.legend_done, TodoTheme.colors.doneFg)
-        LegendItem(R.drawable.ic_skip_forward, R.string.legend_skipped, MaterialTheme.colorScheme.onSurfaceVariant)
-        LegendItem(R.drawable.ic_x, R.string.legend_missed, MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Stat(value: String, label: String, modifier: Modifier) {
+    Column(
+        modifier
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = Spacing.x12),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.x4),
+    ) {
+        Text(value, style = TodoTheme.type.displayStat, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, style = TodoTheme.type.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun LegendItem(icon: Int, label: Int, tint: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(Spacing.x4))
-        Text(stringResource(label), style = TodoTheme.type.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun MonthCard(state: HabitDetailState.Loaded, color: Color, actions: HabitDetailActions) {
+    MonthCalendar(
+        month = state.month,
+        weeks = state.weeks,
+        dateOf = WeekDay::date,
+        canGoBack = state.canGoBack,
+        canGoForward = state.canGoForward,
+        onPrevious = actions.previousMonth,
+        onNext = actions.nextMonth,
+        legend = {
+            LegendItem(R.drawable.ic_check, stringResource(R.string.legend_done), TodoTheme.colors.doneFg)
+            LegendItem(R.drawable.ic_skip_forward, stringResource(R.string.legend_skipped), MaterialTheme.colorScheme.onSurfaceVariant)
+            LegendItem(R.drawable.ic_x, stringResource(R.string.legend_missed), MaterialTheme.colorScheme.onSurfaceVariant)
+        },
+    ) { slot, modifier ->
+        DayCell(
+            day = slot.date.dayOfMonth,
+            state = slot.state,
+            color = color,
+            label = dayLabel(slot),
+            modifier = modifier,
+        )
     }
 }
 
@@ -358,9 +290,3 @@ private fun dayLabel(day: WeekDay): String {
     return stringResource(res, date)
 }
 
-/** The weekday of column [i]: read from any date in that column. */
-private fun weekdayAt(weeks: List<List<WeekDay?>>, i: Int): DayOfWeek =
-    weeks.firstNotNullOf { it[i] }.date.dayOfWeek
-
-private fun monthTitle(month: YearMonth, locale: Locale): String =
-    month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }

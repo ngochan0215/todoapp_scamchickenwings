@@ -24,12 +24,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
 import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
+import com.scamchickenwings.todoapp.ui.todo.detail.TodoDetailRoute as TodoDetailScreenRoute
+import com.scamchickenwings.todoapp.ui.todo.edit.TodoEditRoute as TodoEditScreenRoute
+import com.scamchickenwings.todoapp.ui.todo.list.TodoListRoute as TodoListScreenRoute
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
@@ -90,8 +94,26 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             composable<HabitEditRoute> {
                 Box(belowStatusBar) { HabitEditScreenRoute(onClose = { navController.popBackStack() }) }
             }
-            // Placeholders until each screen is built (B02, E01, F10 in docs/PLAN.md).
-            composable<TodoListRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Todos) } }
+            composable<TodoEditRoute> {
+                Box(belowStatusBar) { TodoEditScreenRoute(onClose = { navController.popBackStack() }) }
+            }
+            composable<TodoListRoute> {
+                Box(belowStatusBar) {
+                    TodoListScreenRoute(
+                        onAddTodo = { navController.navigate(TodoEditRoute()) },
+                        onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
+                    )
+                }
+            }
+            composable<TodoDetailRoute> {
+                Box(belowStatusBar) {
+                    TodoDetailScreenRoute(
+                        onBack = { navController.popBackStack() },
+                        onEdit = { id -> navController.navigate(TodoEditRoute(todoId = id)) },
+                    )
+                }
+            }
+            // Placeholders until each screen is built (E01, F10 in docs/PLAN.md).
             composable<StatsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Report) } }
             composable<SettingsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Settings) } }
         }

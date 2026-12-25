@@ -13,6 +13,7 @@ import com.scamchickenwings.todoapp.domain.model.HabitError
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -50,10 +51,13 @@ val HabitError?.checkInMessage: Int
 
 /** "07:40", or "7:40 AM" when the phone uses 12-hour time. [epochMs] is a log's `logged_at`. */
 @Composable
-fun formatTime(epochMs: Long): String {
-    val context = LocalContext.current
-    val time = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalTime()
-    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
+fun formatTime(epochMs: Long): String =
+    formatTime(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalTime())
+
+/** "17:00", or "5:00 PM" when the phone uses 12-hour time. */
+@Composable
+fun formatTime(time: LocalTime): String {
+    val pattern = if (DateFormat.is24HourFormat(LocalContext.current)) "HH:mm" else "h:mm a"
     return time.format(DateTimeFormatter.ofPattern(pattern, currentLocale()))
 }
 

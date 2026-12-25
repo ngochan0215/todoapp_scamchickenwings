@@ -1,0 +1,88 @@
+package com.scamchickenwings.todoapp.ui.todo.detail
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.scamchickenwings.todoapp.core.time.TodayTicker
+import com.scamchickenwings.todoapp.data.repository.TodoRepository
+import com.scamchickenwings.todoapp.domain.model.Todo
+import com.scamchickenwings.todoapp.domain.model.TodoRuleException
+import com.scamchickenwings.todoapp.ui.navigation.TodoDetailRoute
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+sealed interface TodoDetailState {
+    data object Loading : TodoDetailState
+    data object Failed : TodoDetailState
+
+    /** The todo no longer exists: it was just deleted, or the link was stale. The screen closes. */
+    data object Gone : TodoDetailState
+
+    /** [doneAt] is the local time it was done; [overdue] follows the minute ticker (B12). */
+    data class Loaded(
+        val todo: Todo,
+        val today: LocalDate,
+        val overdue: Boolean,
+        val doneAt: LocalDateTime?,
+    ) : TodoDetailState
+}
+
+/** S10 (B03): one todo, marking it done or not done (B06) and deleting it (B05). */
+@HiltViewModel
+class TodoDetailViewModel
+@Inject
+constructor(
+    savedStateHandle: SavedStateHandle,
+    private val repository: TodoRepository,
+    private val clock: Clock,
+    ticker: TodayTicker,
+) : ViewModel() {
+    private val todoId = savedStateHandle.toRoute<TodoDetailRoute>().todoId
+
+    val state: StateFlow<TodoDetailState> =
+        combine(ticker.observeNow(), repository.observeTodo(todoId)) { now, todo ->
+            if (todo == null) return@combine TodoDetailState.Gone
+            TodoDetailState.Loaded(
+                todo = todo,
+                today = now.toLocalDate(),
+                overdue = todo.isOverdue(now.toLocalDate(), now.toLocalTime()),
+                doneAt = todo.doneAt?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDateTime() },
+            )
+        }
+            .catch { emit(TodoDetailState.Failed) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodoDetailState.Loading)
+
+    private val _errors = Channel<Unit>(Channel.BUFFERED)
+
+    /** A failed write, for the snackbar. */
+    val errors: Flow<Unit> = _errors.receiveAsFlow()
+
+    fun setDone(done: Boolean) = run { repository.setDone(todoId, done) }
+
+    /** The todo Flow then emits null and the screen closes ([TodoDetailState.Gone]). */
+    fun delete() = run { repository.delete(todoId) }
+
+    private fun run(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: TodoRuleException) {
+                _errors.send(Unit)
+            }
+        }
+    }
+}
