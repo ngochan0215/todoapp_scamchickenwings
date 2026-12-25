@@ -54,8 +54,8 @@ import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 // Stickers are the only things that tilt or cast a shadow (DESIGN.md). A done sticker sits at −6°
 // with a white die-cut edge and an ink tick; a due day is an empty dashed slot.
 
-private const val STICKER_TILT = -6f
-private const val SMALL_TILT = -4f
+internal const val STICKER_TILT = -6f
+internal const val SMALL_TILT = -4f
 
 /** A dashed rounded outline: the empty slot a sticker will go in. */
 fun Modifier.dashedOutline(color: Color, cornerRadius: Dp, width: Dp = 1.5.dp, dash: Dp = 4.dp): Modifier =

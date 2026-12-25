@@ -13,7 +13,10 @@ import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import com.scamchickenwings.todoapp.domain.model.HabitSchedule
+import com.scamchickenwings.todoapp.domain.stats.Comeback
 import com.scamchickenwings.todoapp.domain.stats.HabitHistory
+import com.scamchickenwings.todoapp.domain.stats.Milestone
+import com.scamchickenwings.todoapp.domain.stats.Milestones
 import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import com.scamchickenwings.todoapp.domain.stats.StreakCalculator
 import com.scamchickenwings.todoapp.domain.stats.WeeklyStats
@@ -65,6 +68,10 @@ sealed interface HabitDetailState {
         /** A09 and A10, judged by each day's own schedule. */
         val currentStreak: Int,
         val bestStreak: Int,
+        /** G10. */
+        val milestones: List<Milestone>,
+        /** G11: set only after a streak was broken. */
+        val comeback: Comeback?,
         /** Percent of this month's due days completed so far; null when none were due ("–"). */
         val monthPercent: Int?,
     ) : HabitDetailState
@@ -78,7 +85,7 @@ sealed interface HabitDetailEvent {
 }
 
 /** S07: one habit, today's check-in (A07, A08) or skip (A13) with a note (A14), its count (A16), its
- * streaks (A09, A10), month calendar (A11), archive (A12) and delete (A05).
+ * streaks (A09, A10), milestones (G10) and comeback line (G11), month calendar (A11), archive (A12) and delete (A05).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -117,10 +124,13 @@ constructor(
                     val history = HabitHistory(habit.startDate, schedules.ifEmpty { listOf(currentRow(habit)) }, logs)
                     val thisMonth = YearMonth.from(day)
                     val range = monthRange(habit, day)
+                    val stamp = stampState(habit, todayLog, day)
+                    val current = StreakCalculator.current(history, day)
+                    val best = StreakCalculator.best(history, day)
                     HabitDetailState.Loaded(
                         habit = habit,
                         today = day,
-                        stamp = stampState(habit, todayLog, day),
+                        stamp = stamp,
                         checkedInAt = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.loggedAt,
                         todayCount = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.count ?: 0,
                         todayNote = todayLog?.note,
@@ -128,8 +138,16 @@ constructor(
                         weeks = monthGrid(habit, logs, m, day, weekStart, schedule),
                         canGoBack = m > range.start,
                         canGoForward = m < range.endInclusive,
-                        currentStreak = StreakCalculator.current(history, day),
-                        bestStreak = StreakCalculator.best(history, day),
+                        currentStreak = current,
+                        bestStreak = best,
+                        milestones = Milestones.of(current, best),
+                        comeback = Comeback.of(
+                            habit = habit,
+                            currentStreak = current,
+                            bestStreak = best,
+                            today = day,
+                            openToday = stamp == StampState.Due || stamp == StampState.Partial,
+                        ),
                         monthPercent = WeeklyStats.rate(
                             listOf(history),
                             List(thisMonth.lengthOfMonth()) { thisMonth.atDay(it + 1) },

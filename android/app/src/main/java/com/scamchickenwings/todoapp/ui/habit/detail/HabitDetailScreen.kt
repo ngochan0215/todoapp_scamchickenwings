@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +38,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.domain.stats.Comeback
+import com.scamchickenwings.todoapp.domain.stats.Milestone
 import com.scamchickenwings.todoapp.ui.components.ActionBar
 import com.scamchickenwings.todoapp.ui.components.BackTopBar
 import com.scamchickenwings.todoapp.ui.components.Banner
@@ -52,6 +58,7 @@ import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.DangerDialog
 import com.scamchickenwings.todoapp.ui.components.DayCell
 import com.scamchickenwings.todoapp.ui.components.LegendItem
+import com.scamchickenwings.todoapp.ui.components.MilestoneSticker
 import com.scamchickenwings.todoapp.ui.components.MonthCalendar
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
@@ -75,6 +82,7 @@ import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -248,6 +256,8 @@ private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActio
 
         StatsCard(state)
 
+        MilestonesCard(state.milestones, color.color)
+
         MonthCard(state, color.color, actions)
     }
 }
@@ -308,18 +318,95 @@ private fun TodayBanner(state: HabitDetailState.Loaded) {
     }
 }
 
-/** Current streak, best streak and this month's rate (Figma S07 "Stats"). */
+/** Current streak, best streak and this month's rate (Figma S07 "Stats"), then the comeback line (G11). */
 @Composable
 private fun StatsCard(state: HabitDetailState.Loaded) {
-    Row(Modifier.detailCard().padding(1.dp)) {
-        Stat(state.currentStreak.toString(), stringResource(R.string.habit_stat_current_streak), Modifier.weight(1f))
-        Stat(state.bestStreak.toString(), stringResource(R.string.habit_stat_best_streak), Modifier.weight(1f))
-        Stat(
-            state.monthPercent?.let { stringResource(R.string.habit_stat_percent, it) }
-                ?: stringResource(R.string.habit_stat_none),
-            stringResource(R.string.habit_stat_this_month),
-            Modifier.weight(1f),
+    Column(Modifier.detailCard().padding(1.dp)) {
+        Row {
+            Stat(state.currentStreak.toString(), stringResource(R.string.habit_stat_current_streak), Modifier.weight(1f))
+            Stat(state.bestStreak.toString(), stringResource(R.string.habit_stat_best_streak), Modifier.weight(1f))
+            Stat(
+                state.monthPercent?.let { stringResource(R.string.habit_stat_percent, it) }
+                    ?: stringResource(R.string.habit_stat_none),
+                stringResource(R.string.habit_stat_this_month),
+                Modifier.weight(1f),
+            )
+        }
+        state.comeback?.let { ComebackLine(it, state.today) }
+    }
+}
+
+/** "Best: 23 days. Start again today." after a broken streak, so the 0 above is not the last word. */
+@Composable
+private fun ComebackLine(comeback: Comeback, today: LocalDate) {
+    val best = pluralStringResource(R.plurals.comeback_best, comeback.bestStreak, comeback.bestStreak)
+    val start = when (comeback.startAgainOn) {
+        today -> stringResource(R.string.comeback_today)
+        today.plusDays(1) -> stringResource(R.string.comeback_tomorrow)
+        else -> stringResource(
+            R.string.comeback_on,
+            stringArrayResource(R.array.weekday_names)[comeback.startAgainOn.dayOfWeek.value - 1],
         )
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.x16, vertical = Spacing.x12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_flame),
+            contentDescription = null,
+            tint = TodoTheme.colors.attentionFg,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(Spacing.x8))
+        Text(
+            stringResource(R.string.comeback_line, best, start),
+            style = TodoTheme.type.labelDefault,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/** G10: a sticker for 7, 30 and 100 completed days in a row; the ones ahead are empty slots. */
+@Composable
+private fun MilestonesCard(milestones: List<Milestone>, color: Color) {
+    Column(
+        Modifier.detailCard().padding(Spacing.x16),
+        verticalArrangement = Arrangement.spacedBy(Spacing.x12),
+    ) {
+        Text(
+            stringResource(R.string.milestones_title),
+            modifier = Modifier.semantics { heading() },
+            style = TodoTheme.type.headingSection,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Row {
+            milestones.forEach { milestone ->
+                val spoken = if (milestone.earned) {
+                    stringResource(R.string.milestone_spoken_earned, milestone.days)
+                } else {
+                    pluralStringResource(R.plurals.milestone_spoken_left, milestone.daysLeft, milestone.days, milestone.daysLeft)
+                }
+                Column(
+                    Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.x8),
+                ) {
+                    MilestoneSticker(milestone.days, milestone.earned, color)
+                    Text(
+                        if (milestone.earned) {
+                            stringResource(R.string.milestone_earned)
+                        } else {
+                            pluralStringResource(R.plurals.milestone_left, milestone.daysLeft, milestone.daysLeft)
+                        },
+                        style = TodoTheme.type.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -451,4 +451,52 @@
     <string name="calendar_disconnect_delete">Also delete the “%1$s” calendar from Google</string>
     <string name="calendar_connect_failed">Couldn’t connect to Google. Check your connection and try again.</string>
     <string name="calendar_disconnect_failed">Couldn’t delete the calendar, so you’re still connected. Try again online, or keep the calendar.</string>
+
+    <!-- G10 Milestone stickers and G11 comeback line, on S07 -->
+    <string name="milestones_title">Days in a row</string>
+    <string name="milestone_earned">Earned</string>
+    <plurals name="milestone_left">
+        <item quantity="one">%d day to go</item>
+        <item quantity="other">%d days to go</item>
+    </plurals>
+    <string name="milestone_spoken_earned" tools:ignore="PluralsCandidate">%1$d days in a row, earned</string>
+    <plurals name="milestone_spoken_left">
+        <item quantity="one">%1$d days in a row, %2$d day to go</item>
+        <item quantity="other">%1$d days in a row, %2$d days to go</item>
+    </plurals>
+    <plurals name="comeback_best">
+        <item quantity="one">Best: %d day.</item>
+        <item quantity="other">Best: %d days.</item>
+    </plurals>
+    <string name="comeback_today">Start again today.</string>
+    <string name="comeback_tomorrow">Start again tomorrow.</string>
+    <string name="comeback_on">Start again on %1$s.</string>
+    <!-- %1$s is comeback_best, %2$s one of the three lines above -->
+    <string name="comeback_line">%1$s %2$s</string>
+
+    <!-- S12 Sticker page (G09, E08) -->
+    <string name="stickers_title">Sticker page</string>
+    <string name="stickers_support">Your habit stickers, month by month</string>
+    <string name="stickers_all_habits">All habits</string>
+    <!-- After the number, which is set larger: "23 stickers on this page" -->
+    <plurals name="stickers_this_page">
+        <item quantity="one">sticker on this page</item>
+        <item quantity="other">stickers on this page</item>
+    </plurals>
+    <string name="sticker_day_more">+%1$d</string>
+    <string name="stickers_legend_missed">Nothing done that day</string>
+    <string name="stickers_pick_hint">Tap a day to see its stickers.</string>
+    <plurals name="stickers_day_done">
+        <item quantity="one">%1$d of %2$d habit done</item>
+        <item quantity="other">%1$d of %2$d habits done</item>
+    </plurals>
+    <plurals name="stickers_day_so_far">
+        <item quantity="one">%1$d of %2$d habit done so far</item>
+        <item quantity="other">%1$d of %2$d habits done so far</item>
+    </plurals>
+    <string name="stickers_day_nothing_due">No habits that day</string>
+    <string name="stickers_day_skipped">%1$s, skipped</string>
+    <string name="stickers_day_spoken">%1$s, %2$s</string>
+    <string name="stickers_empty_title">No stickers yet</string>
+    <string name="stickers_empty_body">Add a habit and check it in: each day you do it puts a sticker on this page.</string>
 </resources>

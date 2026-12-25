@@ -17,7 +17,7 @@ Tracks progress only. Two sources define what to build:
 | | 6 | Reminders | Not started |
 | | 7 | Reports, settings, demo data | Not started |
 | Should have (priority 1) | 8 | 19 functions | In progress: 7 done (habits, filters, Today) |
-| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G08 | In progress: 9 done (A12 to A16, G01, G02, G06, G07) |
+| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G11 | In progress: 13 done (A12 to A16, E08, G01, G02, G06, G07, G09 to G11) |
 | Phase 2 (needs the server) | 10 | AI planner, H01 to H06 | Not started |
 
 ## How to use this file
@@ -219,7 +219,7 @@ Pick in any order.
 - [ ] **D13** Notification buttons: complete, and snooze 10 minutes. "Complete" on yesterday's notification must not check in any day
 - [ ] **[test]** Snoozing does not lose the next scheduled reminder
 - [ ] **E07** Best performing habit (S05)
-- [ ] **E08** Monthly heatmap (S12)
+- [x] **E08** Monthly heatmap (S12), built as the sticker page (G09)
 - [ ] **F08** Export to JSON or CSV (S14). JSON comes earlier with F13, so CSV is what remains
 - [ ] **F14** Home screen widget with quick check-in (W01). Needs the Jetpack Glance library
 
@@ -230,6 +230,15 @@ Pick in any order.
 - [ ] **G03** Tết break mode
 - [ ] **G04** Pomodoro that adds one to a counted habit
 - [ ] **G05** Natural-language quick add
+
+### Stickers and streaks (G09 to G11)
+
+Light rewards for habits, built on the stickers and streaks the app already has. All three are worked out from the saved check-ins, with no database change.
+
+- [x] **G09** Monthly sticker page (S12, from S05): each day shows the stickers earned that day, so the month fills up; a day with nothing done is a grey ×. Chips show one habit alone, and tapping a day lists its habits. Archived habits keep their stickers but are never counted as missed. S05 holds only the way in until E01
+- [x] **G10** Milestone stickers at 7, 30 and 100 completed days in a row, shown on S07. They come from the best streak, so a broken streak does not take them away
+- [x] **G11** Kind comeback after a broken streak: S07 shows "Best: 23 days. Start again today" instead of only 0. On a day the habit is not scheduled, it names the next scheduled day
+- [x] **[test]** Extra: milestones at 6, 7, 30 and 100 days and after a broken streak; the comeback line on scheduled and unscheduled days, and for a habit never completed
 
 ### Todo categories (local, no server needed)
 
@@ -308,13 +317,14 @@ Made after the sheet and design doc were written; where they differ, these apply
 - **The AI planner uses Claude Haiku 5.5** (`claude-haiku-5-5`), the cheapest current Claude model, because drafting a list is a simple task. Keep token use low: effort `low`, a short system prompt, a capped number of items and short descriptions. Keep the model name in the server config, so it can change without a code change.
 - **AI plans may suggest habits as well as todos** (H06), from the first version, because goals like "live healthier" are mostly habits.
 - **Google Calendar is one way, from the app to Google** (G06 to G08), in its own calendar and off by default. Two-way sync would bring conflicts and accidental deletions.
+- **Rewards stay light and only for habits** (G09 to G11). No points, levels, coins or leaderboards, no rewards for todos, and no punishment for a missed day.
 
 ## Open questions
 
 1. **Default reminder time (before step 7):** it only pre-fills the time picker. It is a stored setting, but S06 lists no control for it. Proposed: add it to S06.
 2. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
 3. **AI budget (before step 10):** whose API account pays, and how many plans a day per user.
-4. **UI for S15, S16, S17 and P14:** not in Figma yet. Draw them before building. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
+4. **UI for S15, S16, S17, P14 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
 
 ## Technical notes
 
