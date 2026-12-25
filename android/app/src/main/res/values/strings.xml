@@ -442,4 +442,16 @@
     <string name="permission_allowed">Allowed</string>
     <string name="permission_not_allowed">Not allowed</string>
     <string name="dialog_not_now">Not now</string>
+
+    <!-- S13 Reminders and permissions -->
+    <string name="permissions_title">Reminders</string>
+    <string name="permissions_all_reminders">All reminders</string>
+    <string name="permissions_all_on">Each habit and todo has its own switch too.</string>
+    <string name="permissions_all_off">Nothing will remind you until you turn this on.</string>
+    <string name="permissions_notifications">Notifications</string>
+    <string name="permissions_notifications_body">Shows a reminder when its time comes.</string>
+    <string name="permissions_exact">Exact alarms</string>
+    <string name="permissions_exact_body">Shows it on the minute. Without this, Android may delay it a little.</string>
+    <string name="setting_on">On</string>
+    <string name="setting_off">Off</string>
 </resources>

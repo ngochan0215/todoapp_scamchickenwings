@@ -130,11 +130,11 @@ Rules are in section 6.
 - [x] **D02** Reminder time for a todo (S11): after now and not after the deadline
 - [x] **D03** Local notifications through AlarmManager (N01)
 - [x] **D12** Set the next reminder after an alarm fires (L03)
-- [ ] **D05** Turn reminders on or off: per item (S08, S11) and the master switch (S13)
+- [x] **D05** Turn reminders on or off: per item (S08, S11) and the master switch (S13)
 - [x] **D07** Cancel the alarm when a todo is done, or a habit or todo is deleted (L01); set it again when a todo is marked not done
 - [x] **D06** Handle a denied notification permission (P02): the form warns under the switch and offers to allow it, or opens system settings once Android stops asking
 - [x] **D10** Exact alarm permission (P03), falling back to `setAndAllowWhileIdle`
-- [ ] **F04** Permission status screen (S13), rechecked on resume
+- [x] **F04** Permission status screen (S13), rechecked on resume
 - [x] **D08** Restore alarms after a reboot or app update (L02)
 - [x] **D14** Recalculate reminders when the time zone or system time changes (L06)
 - [x] **[test]** After a time zone change, a 07:00 reminder still fires at 07:00 local time (`ReminderSchedulerTest`)
@@ -146,7 +146,7 @@ Rules are in section 6.
 - [ ] **E01** Weekly report (S05)
 - [ ] **E02** Weekly habit completion rate
 - [ ] **E03** 7-day habit chart
-- [ ] **F10** Settings (S06): theme choice, week start day (Monday by default), links to S13, demo data, delete all data (P10), app version
+- [ ] **F10** Settings (S06): theme choice, week start day (Monday by default), links to S13, demo data, delete all data (P10), app version. So far the tab only links to S13
 - [ ] **F16** Unit tests for streaks, weekly rate and reminder scheduling: confirm those from steps 2 and 6 are complete
 
 Priority 0 is complete here: the app can be demonstrated and handed over.

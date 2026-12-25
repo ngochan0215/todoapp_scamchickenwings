@@ -34,6 +34,8 @@ import com.scamchickenwings.todoapp.ui.habit.archived.ArchivedHabitsRoute as Arc
 import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
+import com.scamchickenwings.todoapp.ui.settings.PermissionsRoute as PermissionsScreenRoute
+import com.scamchickenwings.todoapp.ui.settings.SettingsRoute as SettingsScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.detail.TodoDetailRoute as TodoDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.edit.TodoEditRoute as TodoEditScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.list.TodoListRoute as TodoListScreenRoute
@@ -131,9 +133,14 @@ fun AppNavHost(
                     )
                 }
             }
-            // Placeholders until each screen is built (E01, F10 in docs/PLAN.md).
+            // Placeholder until the screen is built (E01 in docs/PLAN.md).
             composable<StatsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Report) } }
-            composable<SettingsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Settings) } }
+            composable<SettingsRoute> {
+                Box(belowStatusBar) { SettingsScreenRoute(onOpenPermissions = { navController.navigate(PermissionsRoute) }) }
+            }
+            composable<PermissionsRoute> {
+                Box(belowStatusBar) { PermissionsScreenRoute(onBack = { navController.popBackStack() }) }
+            }
         }
     }
 
