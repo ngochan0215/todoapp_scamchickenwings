@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,6 +25,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -37,6 +40,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.core.time.LunarCalendar
+import com.scamchickenwings.todoapp.core.time.LunarDate
 import com.scamchickenwings.todoapp.ui.dashboard.FrameState
 import com.scamchickenwings.todoapp.ui.dashboard.WeekFrameDay
 import com.scamchickenwings.todoapp.ui.habit.currentLocale
@@ -52,6 +57,9 @@ import java.time.format.TextStyle
 // then the week strip. Electric Field Blue is allowed here and on the active tab only.
 
 private const val DATE_TILT = -4f
+
+/** Figma "Peeled corner" (G01) is 26 × 26. */
+private val PEELED_CORNER = 26.dp
 private const val FRAME_TILT = 8f
 private const val TODAY_FRAME_TILT = -6f
 
@@ -98,15 +106,24 @@ fun TodayHeader(
 }
 
 /**
- * Today as a page torn from a lịch bloc wall calendar (Figma "Date sticker"), tilted −4°. With
- * [onTearOff] the bottom-right corner is peeled (Figma "Peeled corner") and the sticker is a button.
+ * Today as a page torn from a lịch bloc wall calendar (Figma "Date sticker"), tilted −4°, with the
+ * lunar date at the foot (G02). With [onTearOff] the bottom-right corner is peeled (Figma "Peeled
+ * corner") and the sticker is a button.
  */
 @Composable
 fun DateSticker(date: LocalDate, modifier: Modifier = Modifier, onTearOff: (() -> Unit)? = null) {
     val locale = currentLocale()
     val shape = TodoTheme.shapes.dateSticker
     val ink = TodoTheme.colors.stickerInkBlue
-    val spoken = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    val lunar = remember(date) { LunarCalendar.fromSolar(date) }
+    val lunarMonth = if (lunar.isLeapMonth) stringResource(R.string.lunar_month_leap, lunar.month) else lunar.month.toString()
+    val lunarSpoken = when {
+        lunar.isFullMoon -> stringResource(R.string.lunar_spoken_full_moon, lunarMonth)
+        lunar.isNewMoon -> stringResource(R.string.lunar_spoken_new_moon, lunarMonth)
+        else -> stringResource(R.string.lunar_spoken, lunar.day, lunarMonth)
+    }
+    val solarSpoken = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    val spoken = stringResource(R.string.date_sticker_spoken, solarSpoken, lunarSpoken)
     val tearLabel = stringResource(R.string.tear_off_open)
     val action = if (onTearOff != null) {
         Modifier.clickable(onClickLabel = tearLabel, role = Role.Button, onClick = onTearOff)
@@ -134,7 +151,8 @@ fun DateSticker(date: LocalDate, modifier: Modifier = Modifier, onTearOff: (() -
                 .padding(4.dp)
                 .clip(TodoTheme.shapes.sticker)
                 .background(TodoTheme.colors.stickerEdge)
-                .padding(bottom = 10.dp),
+                // Peeled, the page keeps the corner's height free so the fold never covers text (Figma G02).
+                .padding(bottom = if (onTearOff != null) PEELED_CORNER else 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
@@ -157,6 +175,7 @@ fun DateSticker(date: LocalDate, modifier: Modifier = Modifier, onTearOff: (() -
                 color = ink,
                 maxLines = 1,
             )
+            LunarLine(lunar, lunarMonth)
         }
         if (onTearOff != null) PeeledCorner(Modifier.align(Alignment.BottomEnd))
     }
@@ -171,7 +190,7 @@ private fun PeeledCorner(modifier: Modifier = Modifier) {
     val field = TodoTheme.colors.brandField
     val fold = TodoTheme.colors.stickerFold
     val shadow = TodoTheme.colors.stickerShadow
-    Canvas(modifier.size(26.dp)) {
+    Canvas(modifier.size(PEELED_CORNER)) {
         val w = size.width
         val h = size.height
         drawPath(Path().apply { moveTo(w, 0f); lineTo(w, h); lineTo(0f, h); close() }, field)
@@ -179,6 +198,38 @@ private fun PeeledCorner(modifier: Modifier = Modifier) {
         val d = 1.dp.toPx()
         drawPath(Path().apply { moveTo(-d, -d); lineTo(w - d, -d); lineTo(-d, h - d); close() }, shadow, alpha = 0.25f)
         drawPath(Path().apply { moveTo(0f, 0f); lineTo(w, 0f); lineTo(0f, h); close() }, fold)
+    }
+}
+
+/** Figma "Lunar": a short rule, then "Lunar 9/11", with a moon on day 15 (filled) and day 1 (outlined). */
+@Composable
+private fun LunarLine(lunar: LunarDate, month: String) {
+    val ink = TodoTheme.colors.stickerInkBlue
+    Column(Modifier.padding(top = Spacing.x4), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Paper/300, the same light line colour as the binding holes.
+        Box(Modifier.width(72.dp).height(1.dp).background(TodoTheme.colors.perforation))
+        Row(
+            Modifier.padding(top = Spacing.x4),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.x4),
+        ) {
+            if (lunar.isFullMoon || lunar.isNewMoon) {
+                val stroke = with(LocalDensity.current) { 1.5.dp.toPx() }
+                Canvas(Modifier.size(9.dp)) {
+                    if (lunar.isFullMoon) {
+                        drawCircle(ink)
+                    } else {
+                        drawCircle(ink, radius = size.minDimension / 2 - stroke / 2, style = Stroke(stroke))
+                    }
+                }
+            }
+            val text = when {
+                lunar.isFullMoon -> stringResource(R.string.lunar_full_moon, lunar.day, month)
+                lunar.isNewMoon -> stringResource(R.string.lunar_new_moon, lunar.day, month)
+                else -> stringResource(R.string.lunar_date, lunar.day, month)
+            }
+            Text(text, style = TodoTheme.type.stickerLabel, color = ink, maxLines = 1)
+        }
     }
 }
 

@@ -2,7 +2,7 @@
 
 Tracks progress only. Two sources define what to build:
 
-- [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to F16) and screens (S, P, N, W, L), with priorities.
+- [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to H06) and screens (S, P, N, W, L), with priorities.
 - [Design doc](https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit): schema, business rules and architecture. "Section" below refers to this doc.
 
 **Current step: 6** (steps 1 to 5 are done)
@@ -17,7 +17,8 @@ Tracks progress only. Two sources define what to build:
 | | 6 | Reminders | Not started |
 | | 7 | Reports, settings, demo data | Not started |
 | Should have (priority 1) | 8 | 19 functions | In progress: 7 done (habits, filters, Today) |
-| Nice to have (priority 2) | 9 | 14 functions, plus G01 to G05 | In progress: 6 done (A12 to A16, G01) |
+| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G08 | In progress: 7 done (A12 to A16, G01, G02) |
+| Phase 2 (needs the server) | 10 | AI planner, H01 to H06 | Not started |
 
 ## How to use this file
 
@@ -225,10 +226,74 @@ Pick in any order.
 ### Extra features (G, added by the team)
 
 - [x] **G01** Evening tear-off (P12): from 18:00 the Today date sticker's corner peels; tapping it opens "Wrap up today" with today's open and overdue todos, each with a switch, to move to tomorrow keeping their time. Once a day, with Undo; habits are not touched. Reminders must be set again for moved todos once step 6 exists
-- [ ] **G02** Lunar date on the date sticker
+- [x] **G02** Lunar date on the date sticker: "Lunar 17/11" under the weekday, with a filled moon on day 15 and an outlined one on day 1. Computed offline at UTC+7 (`core/time/LunarCalendar`, Meeus's precise new moons and solar terms)
 - [ ] **G03** Tết break mode
 - [ ] **G04** Pomodoro that adds one to a counted habit
 - [ ] **G05** Natural-language quick add
+
+### Todo categories (local, no server needed)
+
+A category groups todos under one topic, such as "Live healthier" or "Phu Quoc trip". Useful without AI, and the AI planner (step 10) needs it.
+
+- [ ] Table `categories` (`id`, `name` of 1 to 50 characters, `icon`, `sort_order`, `created_at`, `updated_at`) and a nullable `todos.category_id` (foreign key, ON DELETE SET NULL, indexed). Bump the DB version, add a Migration and put the CHECK in `CheckConstraints`
+- [ ] **B14** Create, rename and delete categories (S15). Deleting one keeps its todos, without a category
+- [ ] **B15** Put a todo in a category (S11, P14); see a category's todos and progress, such as "3 of 8" (S15). A todo has at most one category
+- [ ] Include categories in the JSON export and import (F08, F13), and in "delete all data" (P10)
+
+### Google Calendar (G06 to G08, no server needed)
+
+Shows deadlines, and habits if wanted, next to the user's other plans. Do it after step 6, because habits have no time of day until D01, and before the AI planner.
+
+- [ ] Google Cloud project with the Calendar API and an OAuth client for the app. Check whether the `calendar.app.created` permission needs Google's review before a public release. In testing mode only 100 listed users can connect, and they must reconnect every 7 days
+- [ ] **G06** Connect and disconnect (S17, from Settings): ask for permission with `AuthorizationClient`, then create a separate "Todo App" calendar. Off by default, with a notice that titles are sent to Google. Disconnecting asks whether to delete that calendar
+- [ ] **G07** Show todos: a date and time makes a timed event, a date alone an all-day event, no deadline nothing. Editing or moving a todo updates its event, deleting removes it, and a done todo keeps its event with "✓" before the title
+- [ ] **G08** Show habits with a reminder time as events repeating on their weekdays. Separate switch, off by default. Changing the schedule ends the old repeating event and starts a new one; archiving or deleting ends it
+- [ ] Table `calendar_events` linking each todo or habit to its Google event, with a pending state. No cascade from todos or habits: the row must outlive a deleted item until its event is deleted too
+- [ ] A WorkManager job sends pending changes when online and retries without creating duplicates
+- [ ] States on S17: not connected, syncing, offline, permission needed again, error
+- [ ] "Delete all data" (P10) also disconnects, and asks about the Google calendar
+- [ ] **[test]** Extra: mapping of todos and `days_mask` to events, in pure Kotlin
+- [ ] **[test]** Extra: a todo created and deleted offline sends nothing; one deleted offline after syncing removes its event later
+
+Rules: one way only, from the app to Google, so edits made in Google Calendar do not come back and may be overwritten. Events have no Google alerts, because the app already reminds, and do not mark the user as busy.
+
+---
+
+# Phase 2: AI planner
+
+## 10. Plan todos with AI (H)
+
+The user types or says a goal ("I'm going to Phu Quoc in 4 days, I'll swim and go around, help me plan"). The AI drafts a category with todos, plus habits for things done regularly; the user keeps, edits or drops each one; only then is anything created.
+
+**Needs first:** reminders and reports (steps 6 and 7), B08 (priority), B14, B15, and accounts from phase 2 (`/auth`). It does not need sync. The planner is optional: the rest of the app keeps working offline and without an account.
+
+### First, before any server code
+
+- [ ] Try the prompt by hand on about 10 real goals in Vietnamese and English with Haiku 5.5. Check that the plans are useful and not generic, that todos and habits are split sensibly, and the dates, wording and tokens used. If the plans are not good enough, stop here
+
+### First version
+
+- [ ] **H05** Server package `ai`: `POST /ai/plans` (goal, today's date, time zone, language) returns a draft and creates nothing. Sign-in required, daily limit per user (table `ai_usage`: user, day, count)
+- [ ] **H01** Plan screen (S16): type a goal, get a draft with a category name, the assumptions made, and todos with title, description, deadline and priority
+- [ ] **H06** The draft also suggests habits for things done regularly ("sleep early", "drink water"): name, weekdays and daily target. One-off tasks stay todos. Habits start today and have no category; a draft with only habits creates no category
+- [ ] **H03** Review the draft: tick, untick or edit each todo and habit, then add the ticked ones. A use case creates the category, todos and habits through `TodoRepository` and `HabitRepository` in one transaction, with one Undo for all
+- [ ] States on S16: generating, offline, daily limit reached, signed out, AI error, goal too vague
+- [ ] Notice on first use: the text is sent to an AI service
+- [ ] **[test]** Extra, server: a draft with a past date, a title over 100 characters, a habit name over 50, no weekday, or too many items is corrected or rejected
+- [ ] **[test]** Extra, app: rejecting a draft leaves the database unchanged; approving adds only the ticked items; if one fails, none are added
+
+### After that
+
+- [ ] **H04** Ask for changes ("fewer todos, I'm bringing a baby"), with `POST /ai/plans/revise` (goal, current draft, the change wanted). Items the user edited by hand stay as they are
+- [ ] **H02** Speak the goal: Android turns speech into text (Vietnamese or English), and the user can correct it before sending
+
+Design rules:
+
+- **The AI only proposes.** It cannot write, change or delete data. Approved items go through the Repositories into Room, like ones added by hand, so the same checks apply and sync later uploads them. There is no separate "create todos" API.
+- **A form with a draft, not an open chat.** One request gives one draft in a fixed JSON schema. It is easier to review, test and keep cheap than a free conversation.
+- **The AI key stays on the server**, never in the app. The server does not store or log goals.
+- **Audio does not go to our server.** The phone's speech service handles it, and depending on the phone, that service may use the network.
+- **Dates:** the app sends today's date and time zone, so "in 4 days" becomes a real date. The server checks every date again.
 
 ---
 
@@ -240,11 +305,16 @@ Made after the sheet and design doc were written; where they differ, these apply
 - **Users choose a habit's start date** (S08), today or later: missed days cannot be checked in, so a past start date would add days that always count as missed.
 - **The week runs Monday to Sunday by default**, and users can change the start day in Settings (S06).
 - **Reminder duration is postponed.** It is not in the sheet or schema, and its meaning is still to be decided.
+- **The AI planner uses Claude Haiku 5.5** (`claude-haiku-5-5`), the cheapest current Claude model, because drafting a list is a simple task. Keep token use low: effort `low`, a short system prompt, a capped number of items and short descriptions. Keep the model name in the server config, so it can change without a code change.
+- **AI plans may suggest habits as well as todos** (H06), from the first version, because goals like "live healthier" are mostly habits.
+- **Google Calendar is one way, from the app to Google** (G06 to G08), in its own calendar and off by default. Two-way sync would bring conflicts and accidental deletions.
 
 ## Open questions
 
 1. **Default reminder time (before step 7):** it only pre-fills the time picker. It is a stored setting, but S06 lists no control for it. Proposed: add it to S06.
 2. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
+3. **AI budget (before step 10):** whose API account pays, and how many plans a day per user.
+4. **UI for S15, S16, S17 and P14:** not in Figma yet. Draw them before building.
 
 ## Technical notes
 
@@ -254,4 +324,4 @@ Made after the sheet and design doc were written; where they differ, these apply
 
 ## Phase 2 (later)
 
-Accounts and sync with the Spring Boot backend. None of it is in the feature sheet. Plan it when phase 1 is done; the design is in the doc's "Hướng có server" tab.
+Accounts and sync with the Spring Boot backend. Only the AI planner (step 10) is in the feature sheet. Plan the rest when phase 1 is done; the design is in the doc's "Hướng có server" tab.

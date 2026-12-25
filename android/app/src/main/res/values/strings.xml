@@ -348,6 +348,16 @@
     <string name="today_greeting_morning">Good morning</string>
     <string name="today_greeting_afternoon">Good afternoon</string>
     <string name="today_greeting_evening">Good evening</string>
+    <!-- G02 Lunar date on the date sticker. %1$d is the lunar day, %2$s the month (lunar_month_leap in a leap month) -->
+    <string name="lunar_date">Lunar %1$d/%2$s</string>
+    <string name="lunar_full_moon">Full moon %1$d/%2$s</string>
+    <string name="lunar_new_moon">New moon %1$d/%2$s</string>
+    <string name="lunar_month_leap" tools:ignore="PluralsCandidate">%1$d leap</string>
+    <string name="lunar_spoken">Lunar day %1$d, month %2$s</string>
+    <string name="lunar_spoken_full_moon">Full moon, lunar month %1$s</string>
+    <string name="lunar_spoken_new_moon">New moon, lunar month %1$s</string>
+    <!-- TalkBack for the date sticker: the date, then lunar_spoken -->
+    <string name="date_sticker_spoken">%1$s. %2$s</string>
     <!-- G01 Evening tear-off: the sticker's tap action and the "Wrap up today" sheet (P12) -->
     <string name="tear_off_open">Wrap up today</string>
     <string name="tear_off_title">Wrap up today</string>
