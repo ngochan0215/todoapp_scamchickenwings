@@ -13,4 +13,6 @@ data class Habit(
     val startDate: LocalDate,
     val targetCount: Int,
     val isArchived: Boolean,
+    /** Last change, epoch ms. For an archived habit this is when it was archived (S09). */
+    val updatedAt: Long = 0,
 )

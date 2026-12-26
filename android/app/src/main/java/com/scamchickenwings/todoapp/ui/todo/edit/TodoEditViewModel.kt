@@ -1,0 +1,118 @@
+package com.scamchickenwings.todoapp.ui.todo.edit
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.scamchickenwings.todoapp.core.time.TodayProvider
+import com.scamchickenwings.todoapp.data.repository.TodoRepository
+import com.scamchickenwings.todoapp.domain.model.TodoError
+import com.scamchickenwings.todoapp.domain.model.TodoRuleException
+import com.scamchickenwings.todoapp.ui.navigation.TodoEditRoute
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class TodoEditState(
+    val isNew: Boolean,
+    /** When the form opened, refreshed on Save: deadlines before it are refused. */
+    val now: LocalDateTime,
+    val loading: Boolean,
+    val form: TodoForm = TodoForm(),
+    val initial: TodoForm = TodoForm(),
+    /** Errors stay hidden until the first Save, then follow every change. */
+    val showErrors: Boolean = false,
+    val saving: Boolean = false,
+    val saved: Boolean = false,
+    val notFound: Boolean = false,
+) {
+    /** Where the date picker opens when there is no date yet, and how dates are written. */
+    val today: LocalDate get() = now.toLocalDate()
+
+    val dirty: Boolean get() = form != initial
+
+    val errors: Set<TodoError>
+        get() = form.toDraft().validate(
+            now,
+            savedDate = initial.dueDate,
+            savedTime = initial.dueTime,
+            savedEnd = initial.endTime,
+        )
+
+    val fieldErrors: Map<TodoFormField, TodoError> get() = if (showErrors) errors.byField() else emptyMap()
+}
+
+/** S11 for B01 (new todo) and B04 (edit), with the B07 deadline and F06 field errors. */
+@HiltViewModel
+class TodoEditViewModel
+@Inject
+constructor(
+    savedStateHandle: SavedStateHandle,
+    private val repository: TodoRepository,
+    private val todayProvider: TodayProvider,
+) : ViewModel() {
+    private val todoId: Long? = savedStateHandle.toRoute<TodoEditRoute>().todoId
+
+    private val _state = MutableStateFlow(
+        TodoEditState(isNew = todoId == null, now = todayProvider.now(), loading = todoId != null),
+    )
+    val state: StateFlow<TodoEditState> = _state.asStateFlow()
+
+    init {
+        if (todoId != null) load(todoId)
+    }
+
+    private fun load(id: Long) {
+        viewModelScope.launch {
+            val todo = repository.observeTodo(id).first()
+            if (todo == null) {
+                _state.update { it.copy(loading = false, notFound = true) }
+                return@launch
+            }
+            val form = TodoForm.from(todo)
+            _state.update { it.copy(loading = false, form = form, initial = form) }
+        }
+    }
+
+    fun setTitle(value: String) = edit { copy(title = value) }
+    fun setDescription(value: String) = edit { copy(description = value) }
+    fun setDate(value: LocalDate?) = edit { withDate(value) }
+    fun setTime(value: LocalTime?) = edit { withTime(value) }
+    fun setEndTime(value: LocalTime?) = edit { copy(endTime = value) }
+
+    private fun edit(change: TodoForm.() -> TodoForm) {
+        _state.update { it.copy(form = it.form.change()) }
+    }
+
+    fun save() {
+        if (_state.value.let { it.saving || it.loading }) return
+        _state.update { it.copy(now = todayProvider.now()) }
+        val current = _state.value
+        if (current.errors.isNotEmpty()) {
+            _state.update { it.copy(showErrors = true) }
+            return
+        }
+        _state.update { it.copy(saving = true, showErrors = true) }
+        viewModelScope.launch {
+            try {
+                val draft = current.form.toDraft()
+                if (todoId == null) repository.create(draft) else repository.update(todoId, draft)
+                _state.update { it.copy(saving = false, saved = true) }
+            } catch (e: TodoRuleException) {
+                // The form checks the same rules first, so only a todo deleted meanwhile, or a time
+                // that passed in the moment between, gets here.
+                _state.update {
+                    it.copy(saving = false, showErrors = true, notFound = TodoError.NOT_FOUND in e.errors)
+                }
+            }
+        }
+    }
+}

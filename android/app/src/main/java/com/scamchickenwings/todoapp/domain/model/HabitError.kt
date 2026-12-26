@@ -8,12 +8,14 @@ enum class HabitError {
     NO_DAYS_SELECTED,
     START_DATE_IN_PAST,
     START_DATE_AFTER_CHECK_IN,
+    TARGET_OUT_OF_RANGE,
 
     // Check-in
     NOT_TODAY,
     NOT_STARTED,
     NOT_SCHEDULED,
     NOT_FOUND,
+    NOTE_TOO_LONG,
 }
 
 /**

@@ -3,18 +3,14 @@ package com.scamchickenwings.todoapp.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -27,11 +23,17 @@ import androidx.navigation.compose.rememberNavController
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
 import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScreenRoute
+import com.scamchickenwings.todoapp.ui.habit.archived.ArchivedHabitsRoute as ArchivedHabitsScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
-import com.scamchickenwings.todoapp.ui.theme.Spacing
-import com.scamchickenwings.todoapp.ui.theme.TodoTheme
+import com.scamchickenwings.todoapp.ui.report.ReportScreen
+import com.scamchickenwings.todoapp.ui.report.stickers.StickerPageRoute as StickerPageScreenRoute
+import com.scamchickenwings.todoapp.ui.settings.SettingsRoute as SettingsScreenRoute
+import com.scamchickenwings.todoapp.ui.settings.calendar.GoogleCalendarRoute as GoogleCalendarScreenRoute
+import com.scamchickenwings.todoapp.ui.todo.detail.TodoDetailRoute as TodoDetailScreenRoute
+import com.scamchickenwings.todoapp.ui.todo.edit.TodoEditRoute as TodoEditScreenRoute
+import com.scamchickenwings.todoapp.ui.todo.list.TodoListRoute as TodoListScreenRoute
 
 @Composable
 fun AppNavHost(navController: NavHostController = rememberNavController()) {
@@ -70,14 +72,24 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 bottom = innerPadding.calculateBottomPadding(),
             ),
         ) {
-            composable<DashboardRoute> { DashboardScreenRoute(topInset = topInset) }
+            composable<DashboardRoute> {
+                DashboardScreenRoute(
+                    topInset = topInset,
+                    onAddTodo = { navController.navigate(TodoEditRoute()) },
+                    onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
+                )
+            }
             composable<HabitListRoute> {
                 Box(belowStatusBar) {
                     HabitListScreenRoute(
                         onAddHabit = { navController.navigate(HabitEditRoute()) },
                         onOpenHabit = { id -> navController.navigate(HabitDetailRoute(id)) },
+                        onOpenArchived = { navController.navigate(ArchivedHabitsRoute) },
                     )
                 }
+            }
+            composable<ArchivedHabitsRoute> {
+                Box(belowStatusBar) { ArchivedHabitsScreenRoute(onBack = { navController.popBackStack() }) }
             }
             composable<HabitDetailRoute> {
                 Box(belowStatusBar) {
@@ -90,10 +102,39 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             composable<HabitEditRoute> {
                 Box(belowStatusBar) { HabitEditScreenRoute(onClose = { navController.popBackStack() }) }
             }
-            // Placeholders until each screen is built (B02, E01, F10 in docs/PLAN.md).
-            composable<TodoListRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Todos) } }
-            composable<StatsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Report) } }
-            composable<SettingsRoute> { Box(belowStatusBar) { TabPlaceholder(TopLevelDestination.Settings) } }
+            composable<TodoEditRoute> {
+                Box(belowStatusBar) { TodoEditScreenRoute(onClose = { navController.popBackStack() }) }
+            }
+            composable<TodoListRoute> {
+                Box(belowStatusBar) {
+                    TodoListScreenRoute(
+                        onAddTodo = { navController.navigate(TodoEditRoute()) },
+                        onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
+                    )
+                }
+            }
+            composable<TodoDetailRoute> {
+                Box(belowStatusBar) {
+                    TodoDetailScreenRoute(
+                        onBack = { navController.popBackStack() },
+                        onEdit = { id -> navController.navigate(TodoEditRoute(todoId = id)) },
+                    )
+                }
+            }
+            composable<StatsRoute> {
+                Box(belowStatusBar) { ReportScreen(onOpenStickers = { navController.navigate(StickerPageRoute) }) }
+            }
+            composable<StickerPageRoute> {
+                Box(belowStatusBar) { StickerPageScreenRoute(onBack = { navController.popBackStack() }) }
+            }
+            composable<SettingsRoute> {
+                Box(belowStatusBar) {
+                    SettingsScreenRoute(onOpenCalendar = { navController.navigate(GoogleCalendarRoute) })
+                }
+            }
+            composable<GoogleCalendarRoute> {
+                Box(belowStatusBar) { GoogleCalendarScreenRoute(onBack = { navController.popBackStack() }) }
+            }
         }
     }
 }
@@ -107,17 +148,5 @@ private fun NavHostController.navigateToTab(tab: TopLevelDestination) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
-    }
-}
-
-@Composable
-private fun TabPlaceholder(tab: TopLevelDestination) {
-    Box(Modifier.fillMaxSize().padding(horizontal = Spacing.screenMargin, vertical = Spacing.x24)) {
-        Text(
-            text = stringResource(tab.label),
-            modifier = Modifier.semantics { heading() },
-            style = TodoTheme.type.headingScreen,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
     }
 }

@@ -4,6 +4,8 @@ import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitLog
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
+import com.scamchickenwings.todoapp.domain.model.HabitSchedule
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import java.time.DayOfWeek
 import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.MONDAY
@@ -28,6 +30,13 @@ class HabitWeekTest {
         assertEquals(LocalDate.of(2026, 12, 7), weekOf(today, MONDAY).first())
         assertEquals(LocalDate.of(2026, 12, 6), weekOf(today, SUNDAY).first())
         assertEquals(7, weekOf(today, MONDAY).size)
+    }
+
+    @Test
+    fun `weekday chips start on the week start day`() {
+        assertEquals(listOf(SUNDAY, MONDAY), weekdaysFrom(SUNDAY).take(2))
+        assertEquals(DayOfWeek.SATURDAY, weekdaysFrom(SUNDAY).last())
+        assertEquals(DayOfWeek.entries, weekdaysFrom(MONDAY))
     }
 
     @Test
@@ -57,6 +66,21 @@ class HabitWeekTest {
     }
 
     @Test
+    fun `days before a schedule change keep the days they had`() {
+        // Mon/Wed/Fri until Tuesday, every day from Wednesday: Tuesday stays off, Thursday is due.
+        val week = weekOf(today, MONDAY)
+        val mask = DaysMask.of(listOf(MONDAY, WEDNESDAY, FRIDAY))
+        val history = ScheduleResolver(
+            listOf(HabitSchedule(1, LocalDate.of(2026, 1, 1), mask, 1), HabitSchedule(1, week[2], DaysMask.EVERY_DAY, 1)),
+        )
+        val states = weekMarks(habit(), emptyList(), week, today, history).map { it.state }
+        assertEquals(WeekMarkState.Missed, states[0])
+        assertEquals(WeekMarkState.Off, states[1])
+        assertEquals(WeekMarkState.Missed, states[2])
+        assertEquals(WeekMarkState.Today, states[3])
+    }
+
+    @Test
     fun `stamp follows today's log and schedule`() {
         assertEquals(StampState.Due, stampState(habit(), null, today))
         assertEquals(StampState.Done, stampState(habit(), log(today), today))
@@ -64,5 +88,21 @@ class HabitWeekTest {
         val notThursday = DaysMask.EVERY_DAY and DaysMask.bitOf(DayOfWeek.THURSDAY).inv()
         assertEquals(StampState.NotToday, stampState(habit(notThursday), null, today))
         assertEquals(StampState.NotToday, stampState(habit(start = today.plusDays(1)), null, today))
+    }
+
+    @Test
+    fun `below the target today is a partial stamp, and a past day below it is missed`() {
+        val water = Habit(1, "Water", null, "droplets", "#3FA9F5", DaysMask.EVERY_DAY, LocalDate.of(2026, 1, 1), 8, false)
+        val yesterday = today.minusDays(1)
+        assertEquals(StampState.Partial, stampState(water, HabitLog(1, today, HabitLogStatus.DONE, 5, null, 0), today))
+        assertEquals(StampState.Done, stampState(water, HabitLog(1, today, HabitLogStatus.DONE, 8, null, 0), today))
+
+        val marks = weekMarks(
+            water,
+            listOf(HabitLog(1, yesterday, HabitLogStatus.DONE, 5, null, 0), HabitLog(1, today, HabitLogStatus.DONE, 3, null, 0)),
+            listOf(yesterday, today),
+            today,
+        )
+        assertEquals(listOf(WeekMarkState.Missed, WeekMarkState.Today), marks.map { it.state })
     }
 }

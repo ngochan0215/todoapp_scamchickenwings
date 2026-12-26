@@ -216,12 +216,102 @@ class HabitRepositoryTest {
         assertEquals(listOf(monday), db.habitLogDao().getAll().map { it.logDate })
     }
 
+    // Skip and note (A13, A14)
+
+    @Test fun `skip today saves a skipped log with its note, and undo removes it`() = runBlocking {
+        val id = repository.create(draft())
+        repository.skip(id, monday, note = "  ill  ")
+        val log = repository.observeLogsOn(monday).first().single()
+        assertEquals(HabitLogStatus.SKIPPED, log.status)
+        assertEquals(0, log.count)
+        assertEquals("ill", log.note)
+
+        repository.undoCheckIn(id, monday)
+        assertTrue(repository.observeLogsOn(monday).first().isEmpty())
+    }
+
+    @Test fun `skip follows the check-in rules`() = runBlocking {
+        val unscheduled = repository.create(draft(daysMask = DaysMask.bitOf(TUESDAY)))
+        assertRejected(HabitError.NOT_SCHEDULED) { repository.skip(unscheduled, monday) }
+        assertRejected(HabitError.NOT_TODAY) { repository.skip(unscheduled, tuesday) }
+        assertTrue(db.habitLogDao().getAll().isEmpty())
+    }
+
+    @Test fun `a check-in keeps its note, and a blank note does not replace it`() = runBlocking {
+        val id = repository.create(draft())
+        repository.checkIn(id, monday, note = "Chapter 3")
+        repository.checkIn(id, monday, note = " ")
+        assertEquals("Chapter 3", repository.observeLogsOn(monday).first().single().note)
+    }
+
+    @Test fun `a note over the limit is rejected`() = runBlocking {
+        val id = repository.create(draft())
+        assertRejected(HabitError.NOTE_TOO_LONG) { repository.checkIn(id, monday, note = "x".repeat(201)) }
+        assertTrue(db.habitLogDao().getAll().isEmpty())
+    }
+
+    // Several times a day (A16)
+
+    @Test fun `check-ins count up to the target, and undo takes one back`() = runBlocking {
+        val id = repository.create(draft(targetCount = 3))
+        repeat(4) { repository.checkIn(id, monday) }
+        assertEquals(3, repository.observeLogsOn(monday).first().single().count)
+
+        repository.undoCheckIn(id, monday)
+        assertEquals(2, repository.observeLogsOn(monday).first().single().count)
+        repeat(2) { repository.undoCheckIn(id, monday) }
+        assertTrue(repository.observeLogsOn(monday).first().isEmpty())
+    }
+
+    @Test fun `changing the target adds a schedule row from today`() = runBlocking {
+        val id = repository.create(draft(targetCount = 8))
+        today = tuesday
+        repository.update(id, draft(targetCount = 6))
+
+        val rows = db.habitScheduleDao().getForHabit(id).map { it.effectiveFrom to it.targetCount }
+        assertEquals(listOf(monday to 8, tuesday to 6), rows)
+        assertEquals(6, repository.observeHabit(id).first()!!.targetCount)
+    }
+
+    @Test fun `a target outside 1 to 99 is rejected`() = runBlocking {
+        assertRejected(HabitError.TARGET_OUT_OF_RANGE) { repository.create(draft(targetCount = 0)) }
+        assertRejected(HabitError.TARGET_OUT_OF_RANGE) { repository.create(draft(targetCount = 100)) }
+    }
+
+    // Archive (A12) and order (A15)
+
+    @Test fun `an archived habit leaves the list and comes back when restored`() = runBlocking {
+        val id = repository.create(draft(name = "Gym"))
+        repository.checkIn(id, monday)
+        repository.archive(id)
+
+        assertTrue(repository.observeHabits().first().isEmpty())
+        assertEquals(listOf("Gym"), repository.observeArchived().first().map { it.name })
+        assertEquals(1, db.habitLogDao().getAll().size)
+
+        repository.restore(id)
+        assertEquals(listOf("Gym"), repository.observeHabits().first().map { it.name })
+        assertTrue(repository.observeArchived().first().isEmpty())
+    }
+
+    @Test fun `reorder saves the new display order`() = runBlocking {
+        val a = repository.create(draft(name = "A"))
+        val b = repository.create(draft(name = "B"))
+        val c = repository.create(draft(name = "C"))
+        repository.reorder(listOf(c, a, b))
+        assertEquals(listOf("C", "A", "B"), repository.observeHabits().first().map { it.name })
+    }
+
     private fun draft(
         name: String = "Read",
         description: String? = null,
         daysMask: Int = DaysMask.EVERY_DAY,
         startDate: LocalDate = monday,
-    ) = HabitDraft(name, description, icon = "book", color = "#4CAF50", daysMask = daysMask, startDate = startDate)
+        targetCount: Int = 1,
+    ) = HabitDraft(
+        name, description, icon = "book", color = "#4CAF50", daysMask = daysMask, startDate = startDate,
+        targetCount = targetCount,
+    )
 
     private suspend fun schedules(habitId: Long) =
         db.habitScheduleDao().getForHabit(habitId).map { it.effectiveFrom to it.daysMask }

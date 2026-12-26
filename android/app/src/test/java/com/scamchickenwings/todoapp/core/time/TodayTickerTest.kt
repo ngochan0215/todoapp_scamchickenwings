@@ -33,6 +33,30 @@ class TodayTickerTest {
     }
 
     @Test
+    fun `waits until the next minute`() {
+        assertEquals(60_000L, millisUntilNextMinute(at("2026-12-14T14:00")))
+        assertEquals(500L, millisUntilNextMinute(at("2026-12-14T14:00:59.500")))
+    }
+
+    @Test
+    fun `now is emitted to the minute and again after a clock change`() = runBlocking {
+        val clock = MovableClock(at("2026-12-14T13:59:30"))
+        val changes = MutableSharedFlow<Unit>()
+        val ticker = TodayTicker(clock) { changes }
+
+        val times = mutableListOf<LocalDateTime>()
+        val job = launch { ticker.observeNow().collect { times += it } }
+        yieldUntil { times.size == 1 && changes.subscriptionCount.value > 0 }
+
+        clock.now = at("2026-12-14T14:05:10")
+        changes.emit(Unit)
+        yieldUntil { times.size == 2 }
+        job.cancel()
+
+        assertEquals(listOf(LocalDateTime.parse("2026-12-14T13:59"), LocalDateTime.parse("2026-12-14T14:05")), times)
+    }
+
+    @Test
     fun `a day shortened by a daylight-saving jump still ends at its midnight`() {
         // New York moves from 02:00 to 03:00 on 8 March 2026, so that day has 23 hours.
         val newYork = ZoneId.of("America/New_York")

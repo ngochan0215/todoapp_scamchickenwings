@@ -23,6 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -45,8 +48,14 @@ import com.scamchickenwings.todoapp.ui.components.HabitStickerTile
 import com.scamchickenwings.todoapp.ui.components.HabitStickerTilePlaceholder
 import com.scamchickenwings.todoapp.ui.components.SectionHeader
 import com.scamchickenwings.todoapp.ui.components.TodayHeader
+import com.scamchickenwings.todoapp.ui.components.TodoRowPlaceholder
+import com.scamchickenwings.todoapp.ui.components.AddButton
+import com.scamchickenwings.todoapp.ui.todo.TodoItemRow
+import com.scamchickenwings.todoapp.ui.todo.list.TodoListItem
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
+import com.scamchickenwings.todoapp.ui.habit.CheckInSheet
 import com.scamchickenwings.todoapp.ui.habit.checkInMessage
+import com.scamchickenwings.todoapp.ui.todo.formatDueDate
 import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
@@ -60,9 +69,16 @@ private val TileTilts = listOf(4f, -3f)
 
 /** [topInset] is the status bar height: the blue header draws behind it. */
 @Composable
-fun DashboardRoute(topInset: Dp, viewModel: DashboardViewModel = hiltViewModel()) {
+fun DashboardRoute(
+    topInset: Dp,
+    onAddTodo: () -> Unit,
+    onOpenTodo: (Long) -> Unit,
+    viewModel: DashboardViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
+    val dayPart by viewModel.dayPart.collectAsStateWithLifecycle()
+    val tearOff by viewModel.tearOff.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val context = LocalContext.current
@@ -81,38 +97,105 @@ fun DashboardRoute(topInset: Dp, viewModel: DashboardViewModel = hiltViewModel()
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoCheckIn(event.habitId)
                 }
+                is DashboardEvent.Skipped -> {
+                    val result = snackbar.showSnackbar(
+                        message = resources.getString(R.string.habit_skipped, event.name),
+                        actionLabel = resources.getString(R.string.action_undo),
+                        duration = duration,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoCheckIn(event.habitId)
+                }
                 DashboardEvent.Undone ->
                     snackbar.showSnackbar(resources.getString(R.string.habit_check_in_undone), duration = duration)
                 is DashboardEvent.Failed ->
                     snackbar.showSnackbar(resources.getString(event.error.checkInMessage), duration = duration)
+                is DashboardEvent.TodoDone -> {
+                    val result = snackbar.showSnackbar(
+                        message = resources.getString(R.string.todo_marked_done, event.title),
+                        actionLabel = resources.getString(R.string.action_undo),
+                        duration = duration,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoTodo(event.todoId)
+                }
+                DashboardEvent.TodoReopened ->
+                    snackbar.showSnackbar(resources.getString(R.string.todo_marked_not_done), duration = duration)
+                DashboardEvent.TodoFailed ->
+                    snackbar.showSnackbar(resources.getString(R.string.error_generic), duration = duration)
+                is DashboardEvent.TornOff -> {
+                    val count = event.moved.size
+                    val result = snackbar.showSnackbar(
+                        message = if (count > 0) {
+                            resources.getQuantityString(R.plurals.tear_off_moved, count, count)
+                        } else {
+                            resources.getString(R.string.tear_off_done)
+                        },
+                        actionLabel = resources.getString(R.string.action_undo),
+                        duration = duration,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoTearOff(event)
+                }
             }
         }
     }
 
     DashboardScreen(
         today = today,
+        dayPart = dayPart,
+        tearOff = tearOff,
         state = state,
         topInset = topInset,
         snackbar = snackbar,
-        onToggle = viewModel::toggle,
-        onRetry = viewModel::retry,
+        actions = DashboardActions(
+            onToggleHabit = viewModel::toggle,
+            onCheckInWithNote = viewModel::checkIn,
+            onSkipHabit = viewModel::skip,
+            onToggleTodo = viewModel::toggleTodo,
+            onOpenTodo = onOpenTodo,
+            onAddTodo = onAddTodo,
+            onRetry = viewModel::retry,
+            onTearOff = viewModel::tearOff,
+        ),
     )
 }
+
+class DashboardActions(
+    val onToggleHabit: (TodayHabit) -> Unit,
+    /** P04 (A13, A14): from a long press on a tile. */
+    val onCheckInWithNote: (TodayHabit, String) -> Unit,
+    val onSkipHabit: (TodayHabit, String) -> Unit,
+    val onToggleTodo: (TodoListItem) -> Unit,
+    val onOpenTodo: (Long) -> Unit,
+    val onAddTodo: () -> Unit,
+    val onRetry: () -> Unit,
+    /** G01: from "Wrap up today", with the todos to move to tomorrow. */
+    val onTearOff: (List<Long>) -> Unit,
+)
 
 @Composable
 fun DashboardScreen(
     today: LocalDate,
+    dayPart: DayPart,
+    tearOff: TearOff,
     state: DashboardState,
     topInset: Dp,
     snackbar: SnackbarHostState,
-    onToggle: (TodayHabit) -> Unit,
-    onRetry: () -> Unit,
+    actions: DashboardActions,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         // The app's Scaffold pads for the bottom bar; the header pads for the status bar itself.
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            // Figma's default frame shows the add button as an icon; the shared button keeps its label, as on S04.
+            if (state !is DashboardState.Failed) {
+                AddButton(
+                    label = stringResource(R.string.todo_add),
+                    description = stringResource(R.string.todo_add_description),
+                    onClick = actions.onAddTodo,
+                )
+            }
+        },
     ) { padding ->
         Column(
             Modifier
@@ -122,29 +205,51 @@ fun DashboardScreen(
                 .padding(bottom = ListEndPadding),
         ) {
             val (headline, status) = headerText(state)
+            // G01: the sheet opens from the peeled sticker, and closes by itself once torn off.
+            var wrapUpOpen by rememberSaveable { mutableStateOf(false) }
+            val ready = tearOff == TearOff.READY && state is DashboardState.Loaded
+            if (wrapUpOpen && ready) {
+                WrapUpSheet(
+                    today = today,
+                    state = state,
+                    onTearOff = { ids -> wrapUpOpen = false; actions.onTearOff(ids) },
+                    onDismiss = { wrapUpOpen = false },
+                )
+            }
             TodayHeader(
                 today = today,
+                greeting = stringResource(dayPart.greeting),
                 headline = headline,
-                status = status,
+                status = if (tearOff == TearOff.WRAPPED && state is DashboardState.Loaded) {
+                    stringResource(R.string.tear_off_wrapped_status)
+                } else {
+                    status
+                },
                 week = (state as? DashboardState.Loaded)?.week,
                 topInset = topInset,
+                onTearOff = if (ready) ({ wrapUpOpen = true }) else null,
             )
             Column(
                 Modifier.padding(top = Spacing.x16),
                 verticalArrangement = Arrangement.spacedBy(Spacing.betweenSections),
             ) {
                 when (state) {
-                    DashboardState.Loading -> HabitsSection(trailing = null, rememberLazyListState()) {
-                        items(3) { HabitStickerTilePlaceholder() }
+                    DashboardState.Loading -> {
+                        HabitsSection(trailing = null, rememberLazyListState()) {
+                            items(3) { HabitStickerTilePlaceholder() }
+                        }
+                        TodosSection(trailing = null) {
+                            repeat(3) { TodoRowPlaceholder() }
+                        }
                     }
                     DashboardState.Failed -> Banner(
                         text = stringResource(R.string.today_load_failed),
                         tone = BannerTone.Warning,
                         action = stringResource(R.string.action_try_again),
-                        onAction = onRetry,
+                        onAction = actions.onRetry,
                         modifier = Modifier.padding(horizontal = Spacing.screenMargin),
                     )
-                    is DashboardState.Loaded -> LoadedBody(today, state, onToggle)
+                    is DashboardState.Loaded -> LoadedBody(today, state, actions)
                 }
             }
         }
@@ -152,9 +257,8 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun LoadedBody(today: LocalDate, state: DashboardState.Loaded, onToggle: (TodayHabit) -> Unit) {
-    val progress = state.progress
-    if (state.habits.isEmpty()) {
+private fun LoadedBody(today: LocalDate, state: DashboardState.Loaded, actions: DashboardActions) {
+    if (state.isEmpty) {
         EmptyState(
             title = stringResource(R.string.today_empty_title),
             body = stringResource(R.string.today_empty_body),
@@ -162,17 +266,48 @@ private fun LoadedBody(today: LocalDate, state: DashboardState.Loaded, onToggle:
         )
         return
     }
-    if (progress.allDone) {
+    if (state.allDone) {
         EmptyState(
             title = stringResource(R.string.today_done_title),
-            body = pluralStringResource(R.plurals.today_done_body, progress.done, progress.done),
+            body = doneBody(state),
             modifier = Modifier.padding(horizontal = Spacing.screenMargin),
         )
     }
-    val trailing = if (progress.left == 0) {
+    if (state.habits.isNotEmpty()) HabitsRow(today, state, actions)
+    if (state.todos.isNotEmpty()) {
+        TodosSection(todosTrailing(state)) {
+            state.todos.forEach { item ->
+                key(item.todo.id) {
+                    TodoItemRow(
+                        item = item,
+                        today = today,
+                        onOpen = { actions.onOpenTodo(item.todo.id) },
+                        onToggle = { actions.onToggleTodo(item) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HabitsRow(today: LocalDate, state: DashboardState.Loaded, actions: DashboardActions) {
+    // P04 opens for one habit; it closes by itself if that habit leaves the row.
+    var sheetFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    val sheetItem = state.habits.firstOrNull { it.habit.id == sheetFor && it.state != TileState.Done }
+    if (sheetItem != null) {
+        CheckInSheet(
+            name = sheetItem.habit.name,
+            subtitle = stringResource(R.string.check_in_today_subtitle, formatDueDate(today, today)),
+            onCheckIn = { note -> sheetFor = null; actions.onCheckInWithNote(sheetItem, note) },
+            onSkip = { note -> sheetFor = null; actions.onSkipHabit(sheetItem, note) },
+            onDismiss = { sheetFor = null },
+        )
+    }
+    val trailing = if (state.progress.left == 0) {
         stringResource(R.string.today_all_done)
     } else {
-        pluralStringResource(R.plurals.today_left, progress.left, progress.left)
+        pluralStringResource(R.plurals.today_left, state.progress.left, state.progress.left)
     }
     // A new day starts the row from its first tile. A habit that lands in front of the first tile
     // (a new day, a new habit) would otherwise sit off-screen, because the row keeps its tile in place.
@@ -184,9 +319,54 @@ private fun LoadedBody(today: LocalDate, state: DashboardState.Loaded, onToggle:
         }
         HabitsSection(trailing, row) {
             items(state.habits, key = { it.habit.id }) { item ->
-                HabitTile(item, onToggle = { onToggle(item) })
+                HabitTile(
+                    item,
+                    onToggle = { actions.onToggleHabit(item) },
+                    // Done tiles have nothing left to note or skip: tap takes them back.
+                    onLongPress = if (item.state != TileState.Done) ({ sheetFor = item.habit.id }) else null,
+                )
             }
         }
+    }
+}
+
+/** The "Todos" header and today's rows (C03): overdue first, then due today, then done today. */
+@Composable
+private fun TodosSection(trailing: String?, rows: @Composable () -> Unit) {
+    Column(
+        Modifier.padding(horizontal = Spacing.screenMargin),
+        verticalArrangement = Arrangement.spacedBy(Spacing.betweenCards),
+    ) {
+        SectionHeader(title = stringResource(R.string.nav_todos), trailing = trailing)
+        rows()
+    }
+}
+
+/** "1 overdue · 4 left", "4 left" or "All done" (Figma S02). */
+@Composable
+private fun todosTrailing(state: DashboardState.Loaded): String {
+    val left = state.todoProgress.left
+    if (left == 0) return stringResource(R.string.today_all_done)
+    val leftText = pluralStringResource(R.plurals.today_left, left, left)
+    if (state.overdue == 0) return leftText
+    return stringResource(
+        R.string.today_overdue_and_left,
+        pluralStringResource(R.plurals.today_overdue, state.overdue, state.overdue),
+        leftText,
+    )
+}
+
+/** "4 habits stamped and 5 todos finished. …" (C05). */
+@Composable
+private fun doneBody(state: DashboardState.Loaded): String {
+    val habits = state.progress.done
+    val todos = state.todoProgress.done
+    val habitsText = pluralStringResource(R.plurals.today_n_habits, habits, habits)
+    val todosText = pluralStringResource(R.plurals.today_n_todos, todos, todos)
+    return when {
+        habits > 0 && todos > 0 -> stringResource(R.string.today_done_body_both, habitsText, todosText)
+        todos > 0 -> stringResource(R.string.today_done_body_todos, todosText)
+        else -> stringResource(R.string.today_done_body_habits, habitsText)
     }
 }
 
@@ -210,15 +390,18 @@ private fun HabitsSection(trailing: String?, row: LazyListState, tiles: LazyList
 }
 
 @Composable
-private fun HabitTile(item: TodayHabit, onToggle: () -> Unit) {
+private fun HabitTile(item: TodayHabit, onToggle: () -> Unit, onLongPress: (() -> Unit)?) {
     val name = item.habit.name
+    val target = item.habit.targetCount
     val detail = when (item.state) {
         TileState.Done -> stringResource(R.string.tile_done_at, item.doneAt?.let { formatTime(it) }.orEmpty())
+        TileState.Partial -> stringResource(R.string.tile_count, item.count, target)
         TileState.Due -> stringResource(R.string.tile_tap_to_stick)
         TileState.Skipped -> stringResource(R.string.tile_skipped)
     }
     val label = when (item.state) {
         TileState.Done -> stringResource(R.string.stamp_done, name)
+        TileState.Partial -> stringResource(R.string.stamp_partial, name, item.count, target)
         TileState.Due -> stringResource(R.string.stamp_due, name)
         TileState.Skipped -> stringResource(R.string.stamp_skipped, name)
     }
@@ -231,6 +414,8 @@ private fun HabitTile(item: TodayHabit, onToggle: () -> Unit) {
         label = label,
         tilt = TileTilts[(item.habit.id % TileTilts.size).toInt()],
         onToggle = onToggle,
+        onLongPress = onLongPress,
+        longPressLabel = stringResource(R.string.check_in_open_sheet),
     )
 }
 
@@ -242,14 +427,35 @@ private fun headerText(state: DashboardState): Pair<String, String> = when (stat
     DashboardState.Failed ->
         stringResource(R.string.nav_today) to stringResource(R.string.today_failed_status)
     is DashboardState.Loaded -> {
-        val p = state.progress
-        when {
-            p.allDone -> pluralStringResource(R.plurals.today_all_stickers_in, p.done, p.done) to
-                stringResource(R.string.today_all_done_status)
-            p.left == 0 -> stringResource(R.string.today_fresh_title) to stringResource(R.string.today_fresh_status)
-            else -> pluralStringResource(R.plurals.today_stickers_so_far, p.done, p.done) to
-                pluralStringResource(R.plurals.today_habits_left, p.left, p.left)
+        val habits = state.progress
+        val todos = state.todoProgress
+        val headline = when {
+            state.isEmpty -> stringResource(R.string.today_fresh_title)
+            state.allDone && habits.done > 0 ->
+                pluralStringResource(R.plurals.today_all_stickers_in, habits.done, habits.done)
+            state.allDone -> stringResource(R.string.today_done_title)
+            // No habits today: a sticker count would always say 0.
+            state.habits.isEmpty() -> stringResource(R.string.nav_today)
+            else -> pluralStringResource(R.plurals.today_stickers_so_far, habits.done, habits.done)
         }
+        val status = when {
+            state.isEmpty -> stringResource(R.string.today_fresh_status)
+            state.allDone -> when {
+                state.habits.isEmpty() -> stringResource(R.string.today_all_done_status_todos)
+                state.todos.isEmpty() -> stringResource(R.string.today_all_done_status)
+                else -> stringResource(R.string.today_all_done_status_both)
+            }
+            habits.left > 0 && todos.left > 0 -> stringResource(
+                R.string.today_both_left,
+                pluralStringResource(R.plurals.today_n_habits, habits.left, habits.left),
+                pluralStringResource(R.plurals.today_n_todos, todos.left, todos.left),
+            )
+            habits.left > 0 -> pluralStringResource(R.plurals.today_habits_left, habits.left, habits.left)
+            todos.left > 0 -> pluralStringResource(R.plurals.today_todos_left, todos.left, todos.left)
+            // Only skipped habits: nothing left and nothing done.
+            else -> stringResource(R.string.today_fresh_status)
+        }
+        headline to status
     }
 }
 

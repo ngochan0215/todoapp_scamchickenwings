@@ -15,14 +15,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +37,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -45,17 +49,27 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.domain.stats.Comeback
+import com.scamchickenwings.todoapp.domain.stats.Milestone
 import com.scamchickenwings.todoapp.ui.components.ActionBar
 import com.scamchickenwings.todoapp.ui.components.BackTopBar
 import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.DangerDialog
 import com.scamchickenwings.todoapp.ui.components.DayCell
+import com.scamchickenwings.todoapp.ui.components.LegendItem
+import com.scamchickenwings.todoapp.ui.components.MilestoneSticker
+import com.scamchickenwings.todoapp.ui.components.MonthCalendar
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
+import com.scamchickenwings.todoapp.ui.components.MoreMenu
+import com.scamchickenwings.todoapp.ui.components.detailCard
 import com.scamchickenwings.todoapp.ui.components.IconTile
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SecondaryButton
+import com.scamchickenwings.todoapp.ui.components.TextActionButton
+import com.scamchickenwings.todoapp.ui.habit.CheckInSheet
+import com.scamchickenwings.todoapp.ui.todo.formatDueDate
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
 import com.scamchickenwings.todoapp.ui.habit.StampState
 import com.scamchickenwings.todoapp.ui.habit.WeekDay
@@ -68,6 +82,7 @@ import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -82,8 +97,21 @@ fun HabitDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: Habi
     val context = LocalContext.current
 
     LaunchedEffect(viewModel) {
-        viewModel.errors.collect { error ->
-            snackbar.showSnackbar(resources.getString(error.checkInMessage), duration = context.snackbarDuration())
+        viewModel.events.collect { event ->
+            val duration = context.snackbarDuration()
+            when (event) {
+                HabitDetailEvent.Archived -> onBack()
+                HabitDetailEvent.Counted -> {
+                    val result = snackbar.showSnackbar(
+                        message = resources.getString(R.string.habit_counted),
+                        actionLabel = resources.getString(R.string.action_undo),
+                        duration = duration,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoCheckIn()
+                }
+                is HabitDetailEvent.Failed ->
+                    snackbar.showSnackbar(resources.getString(event.error.checkInMessage), duration = duration)
+            }
         }
     }
     // Deleted here, or gone while the screen was open: nothing left to show.
@@ -98,7 +126,10 @@ fun HabitDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: Habi
             back = onBack,
             edit = { (state as? HabitDetailState.Loaded)?.let { onEdit(it.habit.id) } },
             delete = viewModel::delete,
-            checkIn = viewModel::checkIn,
+            archive = viewModel::archive,
+            checkIn = { viewModel.checkIn() },
+            checkInWithNote = { viewModel.checkIn(it) },
+            skip = viewModel::skip,
             undoCheckIn = viewModel::undoCheckIn,
             previousMonth = viewModel::previousMonth,
             nextMonth = viewModel::nextMonth,
@@ -110,7 +141,10 @@ class HabitDetailActions(
     val back: () -> Unit,
     val edit: () -> Unit,
     val delete: () -> Unit,
+    val archive: () -> Unit,
     val checkIn: () -> Unit,
+    val checkInWithNote: (String) -> Unit,
+    val skip: (String) -> Unit,
     val undoCheckIn: () -> Unit,
     val previousMonth: () -> Unit,
     val nextMonth: () -> Unit,
@@ -119,6 +153,7 @@ class HabitDetailActions(
 @Composable
 fun HabitDetailScreen(state: HabitDetailState, snackbar: SnackbarHostState, actions: HabitDetailActions) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var showSheet by rememberSaveable { mutableStateOf(false) }
     val loaded = state as? HabitDetailState.Loaded
 
     Scaffold(
@@ -126,20 +161,13 @@ fun HabitDetailScreen(state: HabitDetailState, snackbar: SnackbarHostState, acti
         contentWindowInsets = WindowInsets(0),
         topBar = {
             BackTopBar(onBack = actions.back) {
-                if (loaded != null) MoreMenu(onEdit = actions.edit, onDelete = { confirmDelete = true })
+                if (loaded != null) {
+                    MoreMenu(onEdit = actions.edit, onDelete = { confirmDelete = true }, onArchive = actions.archive)
+                }
             }
         },
         bottomBar = {
-            when (loaded?.stamp) {
-                StampState.Due -> ActionBar {
-                    PrimaryButton(stringResource(R.string.habit_check_in_today), onClick = actions.checkIn)
-                }
-                StampState.Done -> ActionBar {
-                    SecondaryButton(stringResource(R.string.habit_undo_today), onClick = actions.undoCheckIn)
-                }
-                // Not a habit day (or skipped, A13): nothing to do today.
-                else -> Unit
-            }
+            if (loaded != null) BottomActions(loaded, actions, onSkip = { showSheet = true })
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -156,6 +184,21 @@ fun HabitDetailScreen(state: HabitDetailState, snackbar: SnackbarHostState, acti
         }
     }
 
+    // Opened by "Skip today": the sheet also takes a note, or checks in instead (P04).
+    if (showSheet && loaded != null && (loaded.stamp == StampState.Due || loaded.stamp == StampState.Partial)) {
+        CheckInSheet(
+            name = loaded.habit.name,
+            subtitle = stringResource(
+                R.string.check_in_today_streak_subtitle,
+                formatDueDate(loaded.today, loaded.today),
+                pluralStringResource(R.plurals.habit_streak_days, loaded.currentStreak, loaded.currentStreak),
+            ),
+            onCheckIn = { showSheet = false; actions.checkInWithNote(it) },
+            onSkip = { showSheet = false; actions.skip(it) },
+            onDismiss = { showSheet = false },
+        )
+    }
+
     if (confirmDelete && loaded != null) {
         DangerDialog(
             title = stringResource(R.string.habit_delete_title),
@@ -168,45 +211,6 @@ fun HabitDetailScreen(state: HabitDetailState, snackbar: SnackbarHostState, acti
             onDismiss = { confirmDelete = false },
         )
     }
-}
-
-@Composable
-private fun MoreMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(
-                painterResource(R.drawable.ic_ellipsis_vertical),
-                contentDescription = stringResource(R.string.action_more),
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-        }
-        DropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            shape = TodoTheme.shapes.page,
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) {
-            MenuItem(R.drawable.ic_pencil, stringResource(R.string.action_edit), MaterialTheme.colorScheme.onSurface) {
-                open = false
-                onEdit()
-            }
-            MenuItem(R.drawable.ic_trash_2, stringResource(R.string.action_delete), MaterialTheme.colorScheme.error) {
-                open = false
-                onDelete()
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuItem(icon: Int, text: String, color: Color, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(text, style = TodoTheme.type.bodyLarge, color = color) },
-        leadingIcon = { Icon(painterResource(icon), contentDescription = null, tint = color) },
-        onClick = onClick,
-        modifier = Modifier.width(220.dp),
-    )
 }
 
 @Composable
@@ -245,102 +249,204 @@ private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActio
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(Spacing.x8))
-            Text(scheduleText(habit, state.today), style = TodoTheme.type.labelDefault, color = TodoTheme.colors.scheduleFg)
+            Text(scheduleText(habit, state.today, short = false), style = TodoTheme.type.labelDefault, color = TodoTheme.colors.scheduleFg)
         }
 
-        state.checkedInAt?.let { at ->
-            Banner(stringResource(R.string.habit_checked_in_at, formatTime(at)), BannerTone.Info)
-        }
+        TodayBanner(state)
+
+        StatsCard(state)
+
+        MilestonesCard(state.milestones, color.color)
 
         MonthCard(state, color.color, actions)
     }
 }
 
+/**
+ * What today's buttons do: check in, or +1 on a habit counted several times a day (A16), with "Skip
+ * today" under it (A13); take a check-in or a skip back. Nothing on a day off.
+ */
 @Composable
-private fun MonthCard(state: HabitDetailState.Loaded, color: Color, actions: HabitDetailActions) {
-    val shape = TodoTheme.shapes.page
-    val locale = currentLocale()
+private fun BottomActions(state: HabitDetailState.Loaded, actions: HabitDetailActions, onSkip: () -> Unit) {
+    val target = state.habit.targetCount
+    when (state.stamp) {
+        StampState.Due, StampState.Partial -> ActionBar {
+            PrimaryButton(
+                if (target > 1) {
+                    stringResource(R.string.habit_add_one, state.todayCount, target)
+                } else {
+                    stringResource(R.string.habit_check_in_today)
+                },
+                onClick = actions.checkIn,
+            )
+            TextActionButton(
+                stringResource(R.string.habit_skip_today),
+                onClick = onSkip,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
+        StampState.Done -> ActionBar {
+            SecondaryButton(stringResource(R.string.habit_undo_today), onClick = actions.undoCheckIn)
+        }
+        StampState.Skipped -> ActionBar {
+            SecondaryButton(stringResource(R.string.habit_undo_skip), onClick = actions.undoCheckIn)
+        }
+        StampState.NotToday -> Unit
+    }
+}
+
+/** "Checked in today at 07:40" or "Skipped today", then today's note (A14) when there is one. */
+@Composable
+private fun TodayBanner(state: HabitDetailState.Loaded) {
+    val text = when (state.stamp) {
+        StampState.Done ->
+            state.checkedInAt?.let { stringResource(R.string.habit_checked_in_at, formatTime(it)) }
+        // Not done until the target: the count, not "Checked in" (A16).
+        StampState.Partial -> stringResource(R.string.habit_partial_today, state.todayCount, state.habit.targetCount)
+        StampState.Skipped -> stringResource(R.string.habit_skipped_today)
+        else -> null
+    } ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
+        Banner(text, BannerTone.Info)
+        state.todayNote?.let { note ->
+            Text(
+                stringResource(R.string.habit_today_note, note),
+                style = TodoTheme.type.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Current streak, best streak and this month's rate (Figma S07 "Stats"), then the comeback line (G11). */
+@Composable
+private fun StatsCard(state: HabitDetailState.Loaded) {
+    Column(Modifier.detailCard().padding(1.dp)) {
+        Row {
+            Stat(state.currentStreak.toString(), stringResource(R.string.habit_stat_current_streak), Modifier.weight(1f))
+            Stat(state.bestStreak.toString(), stringResource(R.string.habit_stat_best_streak), Modifier.weight(1f))
+            Stat(
+                state.monthPercent?.let { stringResource(R.string.habit_stat_percent, it) }
+                    ?: stringResource(R.string.habit_stat_none),
+                stringResource(R.string.habit_stat_this_month),
+                Modifier.weight(1f),
+            )
+        }
+        state.comeback?.let { ComebackLine(it, state.today) }
+    }
+}
+
+/** "Best: 23 days. Start again today." after a broken streak, so the 0 above is not the last word. */
+@Composable
+private fun ComebackLine(comeback: Comeback, today: LocalDate) {
+    val best = pluralStringResource(R.plurals.comeback_best, comeback.bestStreak, comeback.bestStreak)
+    val start = when (comeback.startAgainOn) {
+        today -> stringResource(R.string.comeback_today)
+        today.plusDays(1) -> stringResource(R.string.comeback_tomorrow)
+        else -> stringResource(
+            R.string.comeback_on,
+            stringArrayResource(R.array.weekday_names)[comeback.startAgainOn.dayOfWeek.value - 1],
+        )
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.x16, vertical = Spacing.x12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_flame),
+            contentDescription = null,
+            tint = TodoTheme.colors.attentionFg,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(Spacing.x8))
+        Text(
+            stringResource(R.string.comeback_line, best, start),
+            style = TodoTheme.type.labelDefault,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/** G10: a sticker for 7, 30 and 100 completed days in a row; the ones ahead are empty slots. */
+@Composable
+private fun MilestonesCard(milestones: List<Milestone>, color: Color) {
     Column(
-        Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .padding(Spacing.x16),
+        Modifier.detailCard().padding(Spacing.x16),
         verticalArrangement = Arrangement.spacedBy(Spacing.x12),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                monthTitle(state.month, locale),
-                modifier = Modifier.weight(1f).semantics { heading() },
-                style = TodoTheme.type.headingSection,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            MonthArrow(R.drawable.ic_chevron_left, R.string.month_previous, state.canGoBack, actions.previousMonth)
-            MonthArrow(R.drawable.ic_chevron_right, R.string.month_next, state.canGoForward, actions.nextMonth)
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.x4)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.x4)) {
-                state.weeks.first().forEachIndexed { i, _ ->
-                    val day = weekdayAt(state.weeks, i)
+        Text(
+            stringResource(R.string.milestones_title),
+            modifier = Modifier.semantics { heading() },
+            style = TodoTheme.type.headingSection,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Row {
+            milestones.forEach { milestone ->
+                val spoken = if (milestone.earned) {
+                    stringResource(R.string.milestone_spoken_earned, milestone.days)
+                } else {
+                    pluralStringResource(R.plurals.milestone_spoken_left, milestone.daysLeft, milestone.days, milestone.daysLeft)
+                }
+                Column(
+                    Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.x8),
+                ) {
+                    MilestoneSticker(milestone.days, milestone.earned, color)
                     Text(
-                        day.getDisplayName(TextStyle.NARROW, locale),
-                        modifier = Modifier.weight(1f),
+                        if (milestone.earned) {
+                            stringResource(R.string.milestone_earned)
+                        } else {
+                            pluralStringResource(R.plurals.milestone_left, milestone.daysLeft, milestone.daysLeft)
+                        },
                         style = TodoTheme.type.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
                 }
             }
-            state.weeks.forEach { week ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.x4)) {
-                    week.forEach { slot ->
-                        if (slot == null) {
-                            Spacer(Modifier.weight(1f))
-                        } else {
-                            DayCell(
-                                day = slot.date.dayOfMonth,
-                                state = slot.state,
-                                color = color,
-                                label = dayLabel(slot),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-            }
         }
-
-        Legend()
     }
 }
 
 @Composable
-private fun MonthArrow(icon: Int, description: Int, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(
-            painterResource(icon),
-            contentDescription = stringResource(description),
-            tint = if (enabled) MaterialTheme.colorScheme.onSurface else TodoTheme.colors.textDisabled,
+private fun Stat(value: String, label: String, modifier: Modifier) {
+    Column(
+        modifier
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = Spacing.x12),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.x4),
+    ) {
+        Text(value, style = TodoTheme.type.displayStat, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, style = TodoTheme.type.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun MonthCard(state: HabitDetailState.Loaded, color: Color, actions: HabitDetailActions) {
+    MonthCalendar(
+        month = state.month,
+        weeks = state.weeks,
+        dateOf = WeekDay::date,
+        canGoBack = state.canGoBack,
+        canGoForward = state.canGoForward,
+        onPrevious = actions.previousMonth,
+        onNext = actions.nextMonth,
+        legend = {
+            LegendItem(R.drawable.ic_check, stringResource(R.string.legend_done), TodoTheme.colors.doneFg)
+            LegendItem(R.drawable.ic_skip_forward, stringResource(R.string.legend_skipped), MaterialTheme.colorScheme.onSurfaceVariant)
+            LegendItem(R.drawable.ic_x, stringResource(R.string.legend_missed), MaterialTheme.colorScheme.onSurfaceVariant)
+        },
+    ) { slot, modifier ->
+        DayCell(
+            day = slot.date.dayOfMonth,
+            state = slot.state,
+            color = color,
+            label = dayLabel(slot),
+            modifier = modifier,
         )
-    }
-}
-
-@Composable
-private fun Legend() {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.x16)) {
-        LegendItem(R.drawable.ic_check, R.string.legend_done, TodoTheme.colors.doneFg)
-        LegendItem(R.drawable.ic_skip_forward, R.string.legend_skipped, MaterialTheme.colorScheme.onSurfaceVariant)
-        LegendItem(R.drawable.ic_x, R.string.legend_missed, MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun LegendItem(icon: Int, label: Int, tint: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(Spacing.x4))
-        Text(stringResource(label), style = TodoTheme.type.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -358,9 +464,3 @@ private fun dayLabel(day: WeekDay): String {
     return stringResource(res, date)
 }
 
-/** The weekday of column [i]: read from any date in that column. */
-private fun weekdayAt(weeks: List<List<WeekDay?>>, i: Int): DayOfWeek =
-    weeks.firstNotNullOf { it[i] }.date.dayOfWeek
-
-private fun monthTitle(month: YearMonth, locale: Locale): String =
-    month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }

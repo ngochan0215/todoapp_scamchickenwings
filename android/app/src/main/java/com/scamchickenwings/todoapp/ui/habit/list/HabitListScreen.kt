@@ -5,7 +5,24 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -43,6 +60,7 @@ private val ListEndPadding = 88.dp
 fun HabitListRoute(
     onAddHabit: () -> Unit,
     onOpenHabit: (Long) -> Unit,
+    onOpenArchived: () -> Unit,
     viewModel: HabitListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -76,6 +94,8 @@ fun HabitListRoute(
         onAddHabit = onAddHabit,
         onOpenHabit = onOpenHabit,
         onToggleStamp = viewModel::toggleStamp,
+        onOpenArchived = onOpenArchived,
+        onReorder = viewModel::reorder,
     )
 }
 
@@ -86,7 +106,24 @@ fun HabitListScreen(
     onAddHabit: () -> Unit,
     onOpenHabit: (Long) -> Unit,
     onToggleStamp: (HabitListItem) -> Unit,
+    onOpenArchived: () -> Unit,
+    onReorder: (List<Long>) -> Unit,
 ) {
+    val listState = rememberLazyListState()
+    val loadedItems = (state as? HabitListState.Loaded)?.items.orEmpty()
+    val drag = remember { HabitDrag(listState) }
+    // The database's order, until a drag or a move changes it here.
+    LaunchedEffect(loadedItems) { if (drag.draggingId == null) drag.order = null }
+    val shown = drag.order ?: loadedItems
+    // Read when a drag starts: the gesture outlives the composition that set it up.
+    val latestShown by rememberUpdatedState(shown)
+    val move = { from: Int, to: Int ->
+        val ids = shown.map { it.habit.id }.toMutableList()
+        ids.add(to, ids.removeAt(from))
+        drag.order = ids.map { id -> shown.first { it.habit.id == id } }
+        onReorder(ids)
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         // The app's Scaffold already pads for the system bars and the bottom bar.
@@ -102,6 +139,7 @@ fun HabitListScreen(
     ) { padding ->
         val items = (state as? HabitListState.Loaded)?.items
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(
                 start = Spacing.screenMargin,
@@ -113,9 +151,19 @@ fun HabitListScreen(
             item(key = "title") {
                 RootTopBar(
                     title = stringResource(R.string.nav_habits),
-                    subtitle = items?.takeIf { it.isNotEmpty() }
-                        ?.let { pluralStringResource(R.plurals.habits_active, it.size, it.size) },
-                )
+                    subtitle = items?.takeIf { it.isNotEmpty() }?.let {
+                        val count = pluralStringResource(R.plurals.habits_active, it.size, it.size)
+                        if (it.size > 1) stringResource(R.string.habits_reorder_hint, count) else count
+                    },
+                ) {
+                    IconButton(onClick = onOpenArchived) {
+                        Icon(
+                            painterResource(R.drawable.ic_archive),
+                            contentDescription = stringResource(R.string.archived_title),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
             }
             when (state) {
                 // Room answers within a frame; a blank list avoids a spinner flash.
@@ -135,7 +183,11 @@ fun HabitListScreen(
                             )
                         }
                     } else {
-                        items(state.items, key = { it.habit.id }) { item ->
+                        itemsIndexed(shown, key = { _, item -> item.habit.id }) { index, item ->
+                            val id = item.habit.id
+                            val dragged = drag.draggingId == id
+                            val moveUp = stringResource(R.string.habit_move_up)
+                            val moveDown = stringResource(R.string.habit_move_down)
                             HabitCard(
                                 name = item.habit.name,
                                 icon = HabitIcon.fromKey(item.habit.icon),
@@ -143,13 +195,88 @@ fun HabitListScreen(
                                 schedule = scheduleText(item.habit, state.today),
                                 stamp = item.stamp,
                                 week = item.week,
-                                onClick = { onOpenHabit(item.habit.id) },
+                                onClick = { onOpenHabit(id) },
                                 onToggleStamp = { onToggleStamp(item) },
-                                modifier = Modifier.animateItem(),
+                                doneCount = item.count,
+                                target = item.habit.targetCount,
+                                modifier = Modifier
+                                    .then(
+                                        if (dragged) {
+                                            Modifier.zIndex(1f).graphicsLayer { translationY = drag.offset }
+                                        } else {
+                                            Modifier.animateItem()
+                                        },
+                                    )
+                                    .pointerInput(id) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = { drag.start(id, latestShown) },
+                                            onDrag = { change, amount ->
+                                                change.consume()
+                                                drag.dragBy(amount.y)
+                                            },
+                                            onDragEnd = { drag.end()?.let(onReorder) },
+                                            onDragCancel = { drag.end()?.let(onReorder) },
+                                        )
+                                    }
+                                    // A15 without dragging: TalkBack's actions menu.
+                                    .semantics {
+                                        customActions = buildList {
+                                            if (index > 0) add(CustomAccessibilityAction(moveUp) { move(index, index - 1); true })
+                                            if (index < shown.lastIndex) {
+                                                add(CustomAccessibilityAction(moveDown) { move(index, index + 1); true })
+                                            }
+                                        }
+                                    },
                             )
                         }
                     }
             }
         }
+    }
+}
+
+/**
+ * A15: one card dragged after a long press. While it moves, [order] is the list on screen; the card
+ * swaps with the one under its centre and stays under the finger.
+ */
+@Stable
+private class HabitDrag(private val listState: LazyListState) {
+    var draggingId by mutableStateOf<Long?>(null)
+        private set
+    var offset by mutableFloatStateOf(0f)
+        private set
+    var order by mutableStateOf<List<HabitListItem>?>(null)
+
+    fun start(id: Long, items: List<HabitListItem>) {
+        draggingId = id
+        offset = 0f
+        order = items
+    }
+
+    fun dragBy(dy: Float) {
+        val id = draggingId ?: return
+        val list = order ?: return
+        offset += dy
+        val visible = listState.layoutInfo.visibleItemsInfo
+        val current = visible.firstOrNull { it.key == id } ?: return
+        val centre = current.offset + offset + current.size / 2f
+        val target = visible.firstOrNull {
+            it.key is Long && it.key != id && centre >= it.offset && centre < it.offset + it.size
+        } ?: return
+        val from = list.indexOfFirst { it.habit.id == id }
+        val to = list.indexOfFirst { it.habit.id == target.key }
+        if (from < 0 || to < 0) return
+        order = list.toMutableList().apply { add(to, removeAt(from)) }
+        // The card is now laid out in the target's slot: move the offset by as much, so it stays put.
+        val newTop = if (to > from) target.offset + target.size - current.size else target.offset
+        offset -= newTop - current.offset
+    }
+
+    /** The new order's ids, or null when nothing was dragged. */
+    fun end(): List<Long>? {
+        val ids = order?.map { it.habit.id }.takeIf { draggingId != null }
+        draggingId = null
+        offset = 0f
+        return ids
     }
 }

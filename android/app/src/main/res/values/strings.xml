@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">TodoApp</string>
 
     <!-- Bottom navigation (S01); also the placeholder screen titles -->
@@ -18,6 +18,7 @@
     <string name="action_more">More options</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
+    <string name="action_archive">Archive</string>
     <string name="counter">%1$d/%2$d</string>
     <string name="error_generic">Something went wrong. Try again.</string>
 
@@ -64,18 +65,38 @@
     <string name="habit_error_not_today">That day has passed. Only today can be checked in.</string>
     <string name="habit_error_not_scheduled">This habit isn’t on for today.</string>
     <string name="habit_error_not_found">This habit no longer exists.</string>
+    <string name="habit_error_note_too_long">Keep the note to 200 characters</string>
+    <string name="habit_skipped">%1$s skipped today</string>
+    <!-- S03: %1$s is habits_active -->
+    <string name="habits_reorder_hint">%1$s Long-press a card to drag it, or use Move up and Move down in its menu.</string>
+    <string name="habit_move_up">Move up</string>
+    <string name="habit_move_down">Move down</string>
 
     <!-- Schedule text on a habit card -->
     <string name="schedule_every_day">Every day</string>
     <string name="schedule_weekdays">Mon–Fri</string>
     <string name="schedule_weekends">Sat and Sun</string>
     <string name="schedule_starts">Starts %1$s</string>
+    <!-- A16 on a card: "Every day · 8 a day" -->
+    <plurals name="schedule_n_a_day">
+        <item quantity="one">%d a day</item>
+        <item quantity="other">%d a day</item>
+    </plurals>
+    <!-- A16 on S07: "Every day · 8 times a day" -->
+    <plurals name="schedule_times_a_day">
+        <item quantity="one">%d time a day</item>
+        <item quantity="other">%d times a day</item>
+    </plurals>
 
     <!-- Stamp and week marks: spoken labels, as colour alone says nothing to TalkBack -->
     <string name="stamp_due">%1$s, not done today. Tap to check in</string>
     <string name="stamp_done">%1$s, done today. Tap to undo</string>
     <string name="stamp_skipped">%1$s, skipped today</string>
     <string name="stamp_not_today">%1$s, not on today</string>
+    <!-- A16: "Drink water, 5 of 8 today. Tap to add one" -->
+    <!-- "n of m" reads the same for every count, so no plural (PluralsCandidate). -->
+    <string name="stamp_partial" tools:ignore="PluralsCandidate">%1$s, %2$d of %3$d today. Tap to add one</string>
+    <string name="stamp_count">%1$d/%2$d</string>
     <string name="week_mark_done">%1$s: done</string>
     <string name="week_mark_skipped">%1$s: skipped</string>
     <string name="week_mark_missed">%1$s: missed</string>
@@ -95,6 +116,10 @@
     <string name="habit_chosen_days">Chosen days</string>
     <string name="habit_repeat_on">Repeat on</string>
     <string name="habit_start_date">Start date</string>
+    <string name="habit_times_a_day">Times a day</string>
+    <string name="habit_times_a_day_hint">Check-in counts up to this, like 5/8.</string>
+    <string name="stepper_less">Fewer: %1$s</string>
+    <string name="stepper_more">More: %1$s</string>
     <string name="habit_save">Save habit</string>
     <plurals name="form_errors_banner">
         <item quantity="one">%d thing needs fixing before saving</item>
@@ -112,6 +137,89 @@
     <string name="habit_error_no_days">Choose at least one day</string>
     <string name="habit_error_start_in_past">Pick today or a later day</string>
     <string name="habit_error_start_after_check_in">There are check-ins before this day. Pick an earlier day.</string>
+
+    <!-- S11 New/Edit todo -->
+    <string name="todo_add">Todo</string>
+    <string name="todo_add_description">Add todo</string>
+    <string name="todo_new">New todo</string>
+    <string name="todo_edit">Edit todo</string>
+    <string name="todo_title">Title</string>
+    <string name="todo_title_hint">What needs doing?</string>
+    <string name="todo_description">Description (optional)</string>
+    <string name="todo_description_hint">Notes, links, details</string>
+    <string name="todo_date">Date</string>
+    <string name="todo_no_date">No date</string>
+    <string name="todo_remove_date">No date</string>
+    <string name="todo_time">Time</string>
+    <string name="todo_any_time">Any time</string>
+    <string name="todo_remove_time">Any time</string>
+    <string name="todo_end_time">End time</string>
+    <string name="todo_no_end_time">None</string>
+    <string name="todo_remove_end_time">No end time</string>
+    <string name="todo_save">Save todo</string>
+    <string name="todo_error_title_empty">Write what needs doing</string>
+    <string name="todo_error_title_too_long">Keep the title to 100 characters</string>
+    <string name="todo_error_time_without_date">Pick a date first</string>
+    <string name="todo_error_end_without_time">Pick a start time first</string>
+    <string name="todo_error_end_not_after_start">Pick a time after the start</string>
+    <string name="todo_error_date_in_past">Pick today or a later day</string>
+    <string name="todo_error_time_in_past">Pick a later time today</string>
+
+    <!-- S04 Todos -->
+    <string name="todos_empty_title">Nothing on your list</string>
+    <string name="todos_empty_body">Add the next thing you need to do. A deadline is optional.</string>
+    <string name="todo_section_overdue">Overdue</string>
+    <string name="todo_section_today">Today · %1$s</string>
+    <string name="todo_section_no_deadline">No deadline</string>
+    <string name="todo_due_today">Today</string>
+    <string name="todo_due_today_at">Today, %1$s</string>
+    <string name="todo_due_on_at">%1$s, %2$s</string>
+    <!-- A todo's start and end time: "14:00 – 15:30" -->
+    <string name="todo_time_range">%1$s – %2$s</string>
+    <string name="todo_overdue_since">Overdue, %1$s</string>
+    <string name="todo_done_at">Done %1$s</string>
+    <string name="todo_marked_done">%1$s done</string>
+    <string name="todo_marked_not_done">Marked not done</string>
+    <!-- S04 filters, long lists and the Done history (Figma "S04 Todos · Proposal: long lists and history") -->
+    <string name="todo_filter_all">All</string>
+    <string name="todo_filter_today">Today</string>
+    <string name="todo_filter_overdue">Overdue</string>
+    <string name="todo_filter_done">Done</string>
+    <string name="todo_section_tomorrow">Tomorrow · %1$s</string>
+    <string name="todo_section_yesterday">Yesterday · %1$s</string>
+    <string name="todo_section_later_in">Later in %1$s</string>
+    <string name="todo_section_done_on">Done on %1$s</string>
+    <string name="todo_section_due_on">Due on %1$s</string>
+    <plurals name="todo_show_all_overdue">
+        <item quantity="one">Show all %1$d overdue</item>
+        <item quantity="other">Show all %1$d overdue</item>
+    </plurals>
+    <string name="todo_jump_to_day">Jump to a day</string>
+    <string name="todo_showing_day">Showing %1$s</string>
+    <string name="todo_back_to_latest">Back to latest</string>
+    <string name="todo_legend_done_day">A todo was done that day</string>
+    <string name="todo_day_has_done">%1$s, a todo was done</string>
+    <string name="todo_day_plain">%1$s</string>
+    <string name="todos_today_empty_title">Nothing due today</string>
+    <string name="todos_today_empty_body">Todos with today’s deadline show up here.</string>
+    <string name="todos_overdue_empty_title">Nothing overdue</string>
+    <string name="todos_overdue_empty_body">Every todo with a deadline is still on time.</string>
+    <string name="todos_done_empty_title">Nothing done yet</string>
+    <string name="todos_done_empty_body">Todos you finish show up here, newest first.</string>
+    <string name="todos_day_empty_title">Nothing on %1$s</string>
+    <string name="todos_day_empty_body">No todo was done or due that day.</string>
+
+    <!-- S10 Todo detail, P01 -->
+    <string name="todo_deadline">Deadline</string>
+    <string name="todo_details_description">Description</string>
+    <string name="todo_overdue_banner">Overdue since %1$s</string>
+    <string name="todo_done_today_banner">Done today at %1$s</string>
+    <string name="todo_done_on_banner">Done %1$s at %2$s</string>
+    <string name="todo_mark_done">Mark as done</string>
+    <string name="todo_mark_not_done">Mark as not done</string>
+    <string name="todo_delete_title">Delete this todo?</string>
+    <string name="todo_delete_body">“%1$s” and its reminder will be removed. You can’t undo this.</string>
+    <string name="todo_delete_confirm">Delete todo</string>
 
     <!-- Icon and colour sheet (P05) -->
     <string name="colour">Colour</string>
@@ -141,6 +249,45 @@
     <string name="habit_check_in_today">Check in today</string>
     <string name="habit_undo_today">Undo today’s check-in</string>
     <string name="habit_checked_in_at">Checked in today at %1$s</string>
+    <string name="habit_skipped_today">Skipped today</string>
+    <string name="habit_partial_today" tools:ignore="PluralsCandidate">%1$d of %2$d today</string>
+    <string name="habit_today_note">Note: %1$s</string>
+    <!-- A16: "+1 (5 of 8)" -->
+    <string name="habit_add_one">+1 (%1$d of %2$d)</string>
+    <string name="habit_counted">One more checked in</string>
+    <string name="habit_skip_today">Skip today</string>
+    <string name="habit_undo_skip">Undo skip</string>
+    <plurals name="habit_streak_days">
+        <item quantity="one">%d-day streak</item>
+        <item quantity="other">%d-day streak</item>
+    </plurals>
+
+    <!-- P04 Check-in sheet -->
+    <string name="check_in_note">Note (optional)</string>
+    <string name="check_in_note_hint">How did it go?</string>
+    <string name="check_in_action">Check in</string>
+    <string name="check_in_skip_hint">Skipping keeps your streak but doesn’t add to it.</string>
+    <!-- "Today, Thu 17 Dec" -->
+    <string name="check_in_today_subtitle">Today, %1$s</string>
+    <!-- "Today, Thu 17 Dec · 9-day streak": %2$s is habit_streak_days -->
+    <string name="check_in_today_streak_subtitle">Today, %1$s · %2$s</string>
+    <string name="check_in_open_sheet">Add a note or skip</string>
+
+    <!-- S09 Archived habits -->
+    <string name="archived_title">Archived habits</string>
+    <string name="archived_intro">Archived habits keep their history but don’t appear on Today or in the weekly rate.</string>
+    <string name="archived_on">Archived %1$s</string>
+    <string name="archived_restore">Restore</string>
+    <string name="archived_delete">Delete %1$s</string>
+    <string name="archived_restored">%1$s is back on your list</string>
+    <string name="archived_empty_title">Nothing archived</string>
+    <string name="archived_empty_body">Habits you archive from their ⋮ menu wait here, with their history, until you restore them.</string>
+    <string name="habit_stat_current_streak">Current streak</string>
+    <string name="habit_stat_best_streak">Best streak</string>
+    <string name="habit_stat_this_month">This month</string>
+    <string name="habit_stat_percent">%1$d%%</string>
+    <!-- Nothing was due this month, so there is no rate. -->
+    <string name="habit_stat_none">–</string>
     <string name="month_previous">Previous month</string>
     <string name="month_next">Next month</string>
     <string name="legend_done">Done</string>
@@ -158,7 +305,7 @@
     <string name="habit_delete_body">“%1$s”, its check-ins and its reminder will be removed. You can’t undo this.</string>
     <string name="habit_delete_confirm">Delete habit</string>
 
-    <!-- S02 Today (habits; todos come with step 5) -->
+    <!-- S02 Today -->
     <string name="today_loading_status">Loading your day…</string>
     <string name="today_failed_status">Something went wrong</string>
     <string name="today_load_failed">Your list didn’t load. Your data is still on this phone.</string>
@@ -177,22 +324,85 @@
         <item quantity="one">%d habit left today</item>
         <item quantity="other">%d habits left today</item>
     </plurals>
+    <plurals name="today_todos_left">
+        <item quantity="one">%d todo left today</item>
+        <item quantity="other">%d todos left today</item>
+    </plurals>
+    <!-- "2 habits and 4 todos left today": %1$s is today_n_habits, %2$s today_n_todos -->
+    <string name="today_both_left">%1$s and %2$s left today</string>
+    <plurals name="today_n_habits">
+        <item quantity="one">%d habit</item>
+        <item quantity="other">%d habits</item>
+    </plurals>
+    <plurals name="today_n_todos">
+        <item quantity="one">%d todo</item>
+        <item quantity="other">%d todos</item>
+    </plurals>
     <string name="today_all_done_status">Every habit is done today</string>
+    <string name="today_all_done_status_todos">Every todo is done today</string>
+    <string name="today_all_done_status_both">Every habit and todo is done today</string>
+    <plurals name="today_overdue">
+        <item quantity="one">%d overdue</item>
+        <item quantity="other">%d overdue</item>
+    </plurals>
+    <!-- Todos header: "1 overdue · 4 left" -->
+    <string name="today_overdue_and_left">%1$s · %2$s</string>
     <plurals name="today_left">
         <item quantity="one">%d left</item>
         <item quantity="other">%d left</item>
     </plurals>
     <string name="today_all_done">All done</string>
+    <string name="today_greeting_morning">Good morning</string>
+    <string name="today_greeting_afternoon">Good afternoon</string>
+    <string name="today_greeting_evening">Good evening</string>
+    <!-- G02 Lunar date on the date sticker. %1$d is the lunar day, %2$s the month (lunar_month_leap in a leap month) -->
+    <string name="lunar_date">Lunar %1$d/%2$s</string>
+    <string name="lunar_full_moon">Full moon %1$d/%2$s</string>
+    <string name="lunar_new_moon">New moon %1$d/%2$s</string>
+    <string name="lunar_month_leap" tools:ignore="PluralsCandidate">%1$d leap</string>
+    <string name="lunar_spoken">Lunar day %1$d, month %2$s</string>
+    <string name="lunar_spoken_full_moon">Full moon, lunar month %1$s</string>
+    <string name="lunar_spoken_new_moon">New moon, lunar month %1$s</string>
+    <!-- TalkBack for the date sticker: the date, then lunar_spoken -->
+    <string name="date_sticker_spoken">%1$s. %2$s</string>
+    <!-- G01 Evening tear-off: the sticker's tap action and the "Wrap up today" sheet (P12) -->
+    <string name="tear_off_open">Wrap up today</string>
+    <string name="tear_off_title">Wrap up today</string>
+    <!-- "2 of 4 stickers" in the sheet's summary line -->
+    <string name="tear_off_stickers" tools:ignore="PluralsCandidate">%1$d of %2$d stickers</string>
+    <!-- %1$s is today_n_todos: "1 todo done" -->
+    <string name="tear_off_todos_done">%1$s done</string>
+    <string name="tear_off_move_header">Move to tomorrow</string>
+    <!-- %1$s is the todo's time, kept on the new day -->
+    <string name="tear_off_move_at">Today, %1$s → tomorrow, %1$s</string>
+    <string name="tear_off_move">Today → tomorrow</string>
+    <plurals name="tear_off_and_move">
+        <item quantity="one">Tear off and move %d todo</item>
+        <item quantity="other">Tear off and move %d todos</item>
+    </plurals>
+    <string name="tear_off_just">Just tear off</string>
+    <string name="tear_off_today">Tear off today</string>
+    <string name="tear_off_hint">Moved todos keep their time. Habits left today stay as they are.</string>
+    <string name="tear_off_nothing_left">Nothing left over today.</string>
+    <string name="tear_off_nothing_left_all_done">Nothing left over today. Every todo is done.</string>
+    <string name="tear_off_wrapped_status">Day wrapped up. See you tomorrow</string>
+    <plurals name="tear_off_moved">
+        <item quantity="one">%d todo moved to tomorrow</item>
+        <item quantity="other">%d todos moved to tomorrow</item>
+    </plurals>
+    <string name="tear_off_done">Today torn off</string>
     <string name="today_empty_title">A clear page</string>
     <string name="today_empty_body">Nothing is due today. Add a todo, or a habit you want to keep.</string>
     <string name="today_done_title">All done for today</string>
-    <plurals name="today_done_body">
-        <item quantity="one">%d habit stamped. Tomorrow’s page is ready when you are.</item>
-        <item quantity="other">%d habits stamped. Tomorrow’s page is ready when you are.</item>
-    </plurals>
+    <!-- %1$s is today_n_habits, %2$s today_n_todos -->
+    <string name="today_done_body_habits">%1$s stamped. Tomorrow’s page is ready when you are.</string>
+    <string name="today_done_body_todos">%1$s finished. Tomorrow’s page is ready when you are.</string>
+    <string name="today_done_body_both">%1$s stamped and %2$s finished. Tomorrow’s page is ready when you are.</string>
     <string name="tile_tap_to_stick">Tap to stick</string>
     <string name="tile_done_at">Done %1$s</string>
     <string name="tile_skipped">Skipped</string>
+    <!-- A16: "5 of 8" -->
+    <string name="tile_count">%1$d of %2$d</string>
     <plurals name="week_frame_progress">
         <item quantity="one">%1$s: %2$d of %3$d habit done</item>
         <item quantity="other">%1$s: %2$d of %3$d habits done</item>
@@ -202,4 +412,91 @@
         <item quantity="other">%1$s, today: %2$d of %3$d habits done</item>
     </plurals>
     <string name="week_frame_nothing_due">%1$s: no habits due</string>
+
+    <!-- S06 Settings: only the rows whose screens exist -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_your_data">Your data</string>
+    <string name="settings_calendar_off">Not connected</string>
+    <string name="settings_calendar_on">Connected</string>
+    <string name="settings_calendar_problem">Needs your attention</string>
+
+    <!-- S17 Google Calendar -->
+    <string name="calendar_title">Google Calendar</string>
+    <string name="calendar_name">Todo App</string>
+    <string name="calendar_off_title">See your todos in Google Calendar</string>
+    <string name="calendar_off_body">Todos with a deadline appear in a separate “%1$s” calendar, next to your other plans.</string>
+    <string name="calendar_off_privacy">Todo titles and deadlines are sent to Google. Descriptions and habits stay on this phone. Nothing is sent until you connect.</string>
+    <string name="calendar_connect">Connect Google Calendar</string>
+    <string name="calendar_connecting">Connecting…</string>
+    <string name="calendar_connected_title">“%1$s” calendar</string>
+    <string name="calendar_up_to_date">Up to date</string>
+    <string name="calendar_syncing">Sending…</string>
+    <string name="calendar_offline">Offline</string>
+    <string name="calendar_paused">Paused</string>
+    <string name="calendar_last_synced">Last updated %1$s</string>
+    <string name="calendar_never_synced">Your todos haven’t been sent yet.</string>
+    <string name="calendar_offline_body">Changes are sent when you’re back online.</string>
+    <string name="calendar_one_way">Changes go one way, from this app to Google Calendar. Edits you make there don’t come back here and may be replaced.</string>
+    <string name="calendar_problem_permission">Google needs you to allow access again.</string>
+    <string name="calendar_problem_deleted">The calendar was deleted in Google Calendar. Reconnect to make a new one.</string>
+    <string name="calendar_problem_failed">Google Calendar couldn’t be updated. Your todos are safe on this phone.</string>
+    <string name="calendar_reconnect">Reconnect</string>
+    <string name="calendar_disconnect">Disconnect</string>
+    <string name="calendar_disconnect_title">Disconnect Google Calendar?</string>
+    <string name="calendar_disconnect_body">New changes will no longer be sent. Your todos stay on this phone.</string>
+    <string name="calendar_disconnect_delete">Also delete the “%1$s” calendar from Google</string>
+    <string name="calendar_connect_failed">Couldn’t connect to Google. Check your connection and try again.</string>
+    <string name="calendar_disconnect_failed">Couldn’t delete the calendar, so you’re still connected. Try again online, or keep the calendar.</string>
+
+    <!-- G10 Milestone stickers and G11 comeback line, on S07 -->
+    <string name="milestones_title">Days in a row</string>
+    <string name="milestone_earned">Earned</string>
+    <plurals name="milestone_left">
+        <item quantity="one">%d day to go</item>
+        <item quantity="other">%d days to go</item>
+    </plurals>
+    <string name="milestone_spoken_earned" tools:ignore="PluralsCandidate">%1$d days in a row, earned</string>
+    <plurals name="milestone_spoken_left">
+        <item quantity="one">%1$d days in a row, %2$d day to go</item>
+        <item quantity="other">%1$d days in a row, %2$d days to go</item>
+    </plurals>
+    <plurals name="comeback_best">
+        <item quantity="one">Best: %d day.</item>
+        <item quantity="other">Best: %d days.</item>
+    </plurals>
+    <string name="comeback_today">Start again today.</string>
+    <string name="comeback_tomorrow">Start again tomorrow.</string>
+    <string name="comeback_on">Start again on %1$s.</string>
+    <!-- %1$s is comeback_best, %2$s one of the three lines above -->
+    <string name="comeback_line">%1$s %2$s</string>
+
+    <!-- S12 Sticker page (G09, E08) -->
+    <string name="stickers_title">Sticker page</string>
+    <string name="stickers_support">Your habit stickers, month by month</string>
+    <string name="stickers_all_habits">All habits</string>
+    <!-- After the number, which is set larger: "23 stickers on this page" -->
+    <plurals name="stickers_this_page">
+        <item quantity="one">sticker on this page</item>
+        <item quantity="other">stickers on this page</item>
+    </plurals>
+    <string name="sticker_day_more">+%1$d</string>
+    <string name="stickers_legend_missed">Nothing done that day</string>
+    <string name="stickers_pick_hint">Tap a day to see its stickers.</string>
+    <plurals name="stickers_day_done">
+        <item quantity="one">%1$d of %2$d habit done</item>
+        <item quantity="other">%1$d of %2$d habits done</item>
+    </plurals>
+    <plurals name="stickers_day_so_far">
+        <item quantity="one">%1$d of %2$d habit done so far</item>
+        <item quantity="other">%1$d of %2$d habits done so far</item>
+    </plurals>
+    <string name="stickers_day_nothing_due">No habits that day</string>
+    <string name="stickers_day_skipped">%1$s, skipped</string>
+    <string name="stickers_day_spoken">%1$s, %2$s</string>
+    <string name="stickers_empty_title">No stickers yet</string>
+    <string name="stickers_empty_body">Add a habit and check it in: each day you do it puts a sticker on this page.</string>
 </resources>

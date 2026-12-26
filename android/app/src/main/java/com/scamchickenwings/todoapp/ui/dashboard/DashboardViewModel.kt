@@ -5,12 +5,21 @@ import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.data.repository.SettingsRepository
+import com.scamchickenwings.todoapp.data.repository.TodoRepository
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
-import com.scamchickenwings.todoapp.domain.model.Settings
+import com.scamchickenwings.todoapp.domain.model.TodoRuleException
 import com.scamchickenwings.todoapp.ui.habit.weekOf
+import com.scamchickenwings.todoapp.ui.todo.list.TodoListItem
+import com.scamchickenwings.todoapp.ui.todo.list.TodoSections
+import com.scamchickenwings.todoapp.ui.todo.list.TodoStatus
+import java.time.Clock
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -19,9 +28,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,26 +42,72 @@ import kotlinx.coroutines.launch
 sealed interface DashboardState {
     data object Loading : DashboardState
     data object Failed : DashboardState
+    /** [progress] counts habits, [todoProgress] todos; [todos] are today's (C03), overdue first. */
     data class Loaded(
         val habits: List<TodayHabit>,
         val week: List<WeekFrameDay>,
         val progress: DayProgress,
-    ) : DashboardState
+        val todos: List<TodoListItem> = emptyList(),
+        val todoProgress: DayProgress = DayProgress(done = 0, left = 0),
+        val overdue: Int = 0,
+    ) : DashboardState {
+        /** Nothing due today and nothing done: the clear page. */
+        val isEmpty: Boolean get() = habits.isEmpty() && todos.isEmpty()
+
+        /** Everything due today is done, and something was (C05). */
+        val allDone: Boolean
+            get() = progress.left + todoProgress.left == 0 && progress.done + todoProgress.done > 0
+    }
 }
 
 sealed interface DashboardEvent {
     data class CheckedIn(val habitId: Long, val name: String) : DashboardEvent
+    data class Skipped(val habitId: Long, val name: String) : DashboardEvent
     data object Undone : DashboardEvent
     data class Failed(val error: HabitError?) : DashboardEvent
+    data class TodoDone(val todoId: Long, val title: String) : DashboardEvent
+    data object TodoReopened : DashboardEvent
+    data object TodoFailed : DashboardEvent
+    /** G01: [moved] maps each moved todo to its old due date; Undo needs it and [previousTorn]. */
+    data class TornOff(val day: LocalDate, val moved: Map<Long, LocalDate>, val previousTorn: LocalDate?) : DashboardEvent
 }
 
-/** S02, habits half (C02, C04): today's habit stickers and the week strip. Todos come with step 5. */
+/** G01: where the evening tear-off stands for today. */
+enum class TearOff {
+    /** Before [TEAR_OFF_FROM]: the sticker is plain. */
+    NOT_YET,
+    /** The corner is peeled and the sticker opens "Wrap up today". */
+    READY,
+    /** Torn off today: the status line says so until midnight. */
+    WRAPPED,
+    ;
+
+    companion object {
+        /** [torn] is the last day torn off; a day torn off and undone counts as not torn. */
+        fun of(now: LocalDateTime, torn: LocalDate?): TearOff = when {
+            torn == now.toLocalDate() -> WRAPPED
+            now.hour >= TEAR_OFF_FROM -> READY
+            else -> NOT_YET
+        }
+    }
+}
+
+/** The tear-off is offered from 18:00, when the greeting turns to evening. */
+const val TEAR_OFF_FROM = 18
+
+/**
+ * S02 Today: the habit stickers and week strip (C02, C04), then today's todos (C03), with how many of
+ * each are done and left (C05).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DashboardViewModel
 @Inject
 constructor(
     private val repository: HabitRepository,
+    private val settings: SettingsRepository,
+    private val todos: TodoRepository,
+    private val clock: Clock,
     todayProvider: TodayProvider,
     ticker: TodayTicker,
 ) : ViewModel() {
@@ -56,25 +115,57 @@ constructor(
     val today: StateFlow<LocalDate> =
         ticker.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), todayProvider.today())
 
+    // The minute ticker moves a todo due at 14:00 to overdue at 14:00, as on S04.
+    private val now: Flow<LocalDateTime> =
+        ticker.observeNow().shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    /** C01: follows the minute ticker, so the greeting changes at 12:00 and 18:00 on an open screen. */
+    val dayPart: StateFlow<DayPart> =
+        now.map { DayPart.of(it.hour) }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DayPart.of(todayProvider.now().hour))
+
+    /** G01: follows the minute ticker and the saved tear-off day, so the corner peels at 18:00. */
+    val tearOff: StateFlow<TearOff> =
+        combine(now, settings.lastTornDate, TearOff::of)
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TearOff.NOT_YET)
+
     /** Bumped by "Try again" to subscribe to the database afresh. */
     private val attempts = MutableStateFlow(0)
 
     val state: StateFlow<DashboardState> =
         attempts
             .flatMapLatest { attempt ->
-                today
-                    .flatMapLatest { day -> dayState(day) }
+                combine(today, settings.weekStartDay, ::Pair)
+                    .flatMapLatest { (day, weekStart) -> dayState(day, weekStart) }
                     .onStart { if (attempt > 0) emit(DashboardState.Loading) } // a retry shows the skeleton again
                     .catch { emit(DashboardState.Failed) }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardState.Loading)
 
-    private fun dayState(day: LocalDate): Flow<DashboardState> {
-        // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
-        val week = weekOf(day, Settings().weekStartDay)
-        return combine(repository.observeHabits(), repository.observeLogsBetween(week.first(), week.last())) { habits, logs ->
+    private fun dayState(day: LocalDate, weekStart: DayOfWeek): Flow<DashboardState> {
+        val week = weekOf(day, weekStart)
+        return combine(
+            repository.observeHabits(),
+            repository.observeLogsBetween(week.first(), week.last()),
+            repository.observeSchedules(),
+            todos.observeOpenAndDoneOn(day),
+            now,
+        ) { habits, logs, schedules, todoList, at ->
             val tiles = todayHabits(habits, logs, day)
-            DashboardState.Loaded(tiles, weekFrames(habits, logs, week, day), progressOf(tiles))
+            val items = TodoSections.today(todoList, at, clock.zone)
+            DashboardState.Loaded(
+                habits = tiles,
+                week = weekFrames(habits, logs, week, day, ScheduleResolver.byHabit(schedules)),
+                progress = progressOf(tiles),
+                todos = items,
+                todoProgress = DayProgress(
+                    done = items.count { it.status == TodoStatus.DONE },
+                    left = items.count { it.status != TodoStatus.DONE },
+                ),
+                overdue = items.count { it.status == TodoStatus.OVERDUE },
+            )
         }
     }
 
@@ -85,10 +176,13 @@ constructor(
         attempts.value++
     }
 
-    /** "Tap to stick" on a due tile (A07); tapping a done tile takes it back (A08), as on S03. */
+    /**
+     * "Tap to stick" on a due tile (A07), or one more on a partial one (A16); tapping a done tile takes
+     * one back (A08), as on S03.
+     */
     fun toggle(item: TodayHabit) = run {
         when (item.state) {
-            TileState.Due -> {
+            TileState.Due, TileState.Partial -> {
                 repository.checkIn(item.habit.id, today.value)
                 DashboardEvent.CheckedIn(item.habit.id, item.habit.name)
             }
@@ -100,9 +194,50 @@ constructor(
         }
     }
 
-    /** The snackbar's Undo after a check-in. */
+    /** P04: check in with a note (A14). */
+    fun checkIn(item: TodayHabit, note: String) = run {
+        repository.checkIn(item.habit.id, today.value, note)
+        DashboardEvent.CheckedIn(item.habit.id, item.habit.name)
+    }
+
+    /** P04: skip today (A13), with an optional note. */
+    fun skip(item: TodayHabit, note: String) = run {
+        repository.skip(item.habit.id, today.value, note)
+        DashboardEvent.Skipped(item.habit.id, item.habit.name)
+    }
+
+    /** The snackbar's Undo after a check-in or a skip. */
     fun undoCheckIn(habitId: Long) = run {
         repository.undoCheckIn(habitId, today.value)
+        null
+    }
+
+    /** The todo's box: done or not done (B06), as on S04. */
+    fun toggleTodo(item: TodoListItem) = run {
+        val done = item.status != TodoStatus.DONE
+        todos.setDone(item.todo.id, done)
+        if (done) DashboardEvent.TodoDone(item.todo.id, item.todo.title) else DashboardEvent.TodoReopened
+    }
+
+    /** The snackbar's Undo after marking a todo done (P11). */
+    fun undoTodo(todoId: Long) = run {
+        todos.setDone(todoId, false)
+        null
+    }
+
+    /** G01: tear off today, moving the todos in [moveIds] to tomorrow first (none for "Just tear off"). */
+    fun tearOff(moveIds: List<Long>) = run {
+        val day = today.value
+        val previous = settings.lastTornDate.first()
+        val moved = if (moveIds.isEmpty()) emptyMap() else todos.moveToNextDay(moveIds, day)
+        settings.setLastTornDate(day)
+        DashboardEvent.TornOff(day, moved, previous)
+    }
+
+    /** The snackbar's Undo after a tear-off: the todos go back and the corner peels again. */
+    fun undoTearOff(event: DashboardEvent.TornOff) = run {
+        if (event.moved.isNotEmpty()) todos.restoreDueDates(event.moved, movedTo = event.day.plusDays(1))
+        settings.setLastTornDate(event.previousTorn)
         null
     }
 
@@ -112,6 +247,9 @@ constructor(
                 block()
             } catch (e: HabitRuleException) {
                 DashboardEvent.Failed(e.errors.firstOrNull())
+            } catch (e: TodoRuleException) {
+                // NOT_FOUND: deleted elsewhere in the meantime
+                DashboardEvent.TodoFailed
             }
             if (event != null) _events.send(event)
         }

@@ -7,6 +7,8 @@ import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.data.repository.SettingsRepository
+import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
@@ -40,6 +42,8 @@ data class HabitEditState(
     /** The saved start date; null for a new habit. */
     val savedStartDate: LocalDate? = null,
     val todayCheckedIn: Boolean = false,
+    /** The first weekday chip, from the week start setting. */
+    val weekStart: DayOfWeek = DayOfWeek.MONDAY,
 ) {
     val dirty: Boolean get() = form != initial
 
@@ -62,6 +66,7 @@ class HabitEditViewModel
 constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: HabitRepository,
+    settings: SettingsRepository,
     todayProvider: TodayProvider,
 ) : ViewModel() {
     private val habitId: Long? = savedStateHandle.toRoute<HabitEditRoute>().habitId
@@ -77,6 +82,10 @@ constructor(
         )
         state = _state.asStateFlow()
         if (habitId != null) load(habitId, today)
+        viewModelScope.launch {
+            val weekStart = settings.weekStartDay.first()
+            _state.update { it.copy(weekStart = weekStart) }
+        }
     }
 
     private fun load(id: Long, today: LocalDate) {
@@ -104,6 +113,7 @@ constructor(
     fun setColor(value: StickerColor) = edit { copy(color = value) }
     fun setEveryDay(value: Boolean) = edit { copy(everyDay = value) }
     fun toggleDay(day: DayOfWeek) = edit { toggleDay(day) }
+    fun setTargetCount(value: Int) = edit { copy(targetCount = value.coerceIn(1, HabitDraft.MAX_TARGET_COUNT)) }
 
     fun setStartDate(value: LocalDate) {
         _state.update { it.copy(form = it.form.copy(startDate = value), saveErrors = emptySet()) }

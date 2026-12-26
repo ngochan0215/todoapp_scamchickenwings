@@ -53,6 +53,8 @@ data class TodoColors(
     val perforation: Color,
     /** Wash behind the icon on a done habit sticker tile (white at 55 %). */
     val stickerIconWash: Color,
+    /** G01: the back of the date sticker's peeled corner (paper/300 in both modes, as the sticker stays light paper). */
+    val stickerFold: Color,
 )
 
 /**
@@ -129,7 +131,7 @@ internal val LightTodoColors = with(Palette) {
         attentionFg = amber700, attentionContainer = amber100,
         stickerShadow = ink900,
         weekFrame = frameTint, weekFrameFuture = frameTintFuture,
-        perforation = paper300, stickerIconWash = iconWash,
+        perforation = paper300, stickerIconWash = iconWash, stickerFold = paper300,
     )
 }
 
@@ -146,7 +148,7 @@ internal val DarkTodoColors = with(Palette) {
         stickerShadow = Color.Black,
         // The date sticker is light paper in both modes, so its holes keep the light rule colour.
         weekFrame = frameTint, weekFrameFuture = frameTintFuture,
-        perforation = paper300, stickerIconWash = iconWash,
+        perforation = paper300, stickerIconWash = iconWash, stickerFold = paper300,
     )
 }
 

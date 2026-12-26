@@ -11,6 +11,7 @@ import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLog
+import com.scamchickenwings.todoapp.domain.model.HabitSchedule
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import java.time.Clock
 import java.time.LocalDate
@@ -39,8 +40,20 @@ constructor(
     fun observeHabits(): Flow<List<Habit>> =
             habitDao.observeAll().map { list -> list.map { it.toModel() } }
 
+    /** A12: archived habits for S09, most recently archived first. */
+    fun observeArchived(): Flow<List<Habit>> =
+            habitDao.observeArchived().map { list -> list.map { it.toModel() } }
+
     /** A03: emits null once the habit is deleted. */
     fun observeHabit(id: Long): Flow<Habit?> = habitDao.observeById(id).map { it?.toModel() }
+
+    /** Every log of one habit, for its streaks and calendar (S07). */
+    fun observeLogsOf(habitId: Long): Flow<List<HabitLog>> =
+            logDao.observeForHabit(habitId).map { list -> list.map { it.toModel() } }
+
+    /** Schedule history of every habit (section 2a): past days are judged by the schedule they had. */
+    fun observeSchedules(): Flow<List<HabitSchedule>> =
+            scheduleDao.observeAll().map { list -> list.map { it.toModel() } }
 
     /** Logs of every habit on [date], to show which ones are checked in. */
     fun observeLogsOn(date: LocalDate): Flow<List<HabitLog>> =
@@ -64,6 +77,7 @@ constructor(
                                     color = draft.color,
                                     daysMask = draft.daysMask,
                                     startDate = draft.startDate,
+                                    targetCount = draft.targetCount,
                                     sortOrder = habitDao.nextSortOrder(),
                                     createdAt = now,
                                     updatedAt = now,
@@ -74,6 +88,7 @@ constructor(
                             habitId = id,
                             effectiveFrom = draft.startDate,
                             daysMask = draft.daysMask,
+                            targetCount = draft.targetCount,
                             createdAt = now,
                     ),
             )
@@ -89,12 +104,13 @@ constructor(
             val habit = getOrThrow(id)
             requireValid(draft.validate(today, currentStartDate = habit.startDate))
             moveStartDate(habit, draft.startDate)
-            if (draft.daysMask != habit.daysMask) {
+            if (draft.daysMask != habit.daysMask || draft.targetCount != habit.targetCount) {
                 // A habit that has not started yet has no days to protect: change its first
                 // schedule
                 changeSchedule(
                         habit,
                         draft.daysMask,
+                        draft.targetCount,
                         effectiveFrom = maxOf(today, draft.startDate),
                         now
                 )
@@ -107,6 +123,7 @@ constructor(
                             color = draft.color,
                             daysMask = draft.daysMask,
                             startDate = draft.startDate,
+                            targetCount = draft.targetCount,
                             updatedAt = now,
                     ),
             )
@@ -120,39 +137,107 @@ constructor(
     suspend fun delete(id: Long) = habitDao.deleteById(id)
 
     /**
-     * [date] is the day the user sees on screen; it is rejected unless it is still today, so a
-     * screen left open past midnight cannot check in the wrong day. Checking in twice changes
-     * nothing.
+     * A07, A16: one more check-in on [date], up to the habit's target; at the target it changes
+     * nothing. [date] is the day the user sees on screen; it is rejected unless it is still today, so
+     * a screen left open past midnight cannot check in the wrong day. A skipped day becomes done.
+     * A14: a non-blank [note] is saved with it; null keeps the note already there.
      */
-    suspend fun checkIn(habitId: Long, date: LocalDate) {
+    suspend fun checkIn(habitId: Long, date: LocalDate, note: String? = null) {
+        val cleanNote = cleanNote(note)
         requireToday(date)
         db.withTransaction {
-            val habit = getOrThrow(habitId)
-            if (date < habit.startDate) throw HabitRuleException(HabitError.NOT_STARTED)
-            if (!DaysMask.contains(habit.daysMask, date.dayOfWeek))
-                    throw HabitRuleException(HabitError.NOT_SCHEDULED)
-
+            val habit = requireDue(habitId, date)
+            val now = clock.millis()
             val log = logDao.get(habitId, date)
-            if (log == null) {
-                logDao.insert(
-                        HabitLogEntity(habitId = habitId, logDate = date, loggedAt = clock.millis())
+            when {
+                log == null -> logDao.insert(
+                        HabitLogEntity(habitId = habitId, logDate = date, note = cleanNote, loggedAt = now)
                 )
-            } else if (log.status == HabitLogEntity.STATUS_SKIPPED) {
-                logDao.update(
+                log.status == HabitLogEntity.STATUS_SKIPPED -> logDao.update(
                         log.copy(
                                 status = HabitLogEntity.STATUS_DONE,
                                 count = 1,
-                                loggedAt = clock.millis()
+                                note = cleanNote ?: log.note,
+                                loggedAt = now,
                         )
                 )
+                log.count < habit.targetCount -> logDao.update(
+                        log.copy(count = log.count + 1, note = cleanNote ?: log.note, loggedAt = now)
+                )
+                cleanNote != null -> logDao.update(log.copy(note = cleanNote))
             }
         }
     }
 
-    /** today only, like [checkIn]. */
+    /**
+     * A13: skip today. It neither breaks nor adds to the streak; check-ins made today are dropped.
+     * Today only, on a habit day, like [checkIn].
+     */
+    suspend fun skip(habitId: Long, date: LocalDate, note: String? = null) {
+        val cleanNote = cleanNote(note)
+        requireToday(date)
+        db.withTransaction {
+            requireDue(habitId, date)
+            val skipped = HabitLogEntity(
+                    habitId = habitId,
+                    logDate = date,
+                    status = HabitLogEntity.STATUS_SKIPPED,
+                    count = 0,
+                    note = cleanNote,
+                    loggedAt = clock.millis(),
+            )
+            val log = logDao.get(habitId, date)
+            if (log == null) logDao.insert(skipped) else logDao.update(skipped.copy(id = log.id, note = cleanNote ?: log.note))
+        }
+    }
+
+    /**
+     * A08: takes back one check-in, or a skip, on [date] (today only). A habit counted several
+     * times a day (A16) goes back one step; the last step removes the log.
+     */
     suspend fun undoCheckIn(habitId: Long, date: LocalDate) {
         requireToday(date)
-        logDao.delete(habitId, date)
+        db.withTransaction {
+            val log = logDao.get(habitId, date) ?: return@withTransaction
+            if (log.status == HabitLogEntity.STATUS_DONE && log.count > 1) {
+                logDao.update(log.copy(count = log.count - 1))
+            } else {
+                logDao.delete(habitId, date)
+            }
+        }
+    }
+
+    /**
+     * A12: an archived habit leaves Today, Habits and the weekly rate but keeps its history. Step 6
+     * must cancel its alarm here, and set it again in [restore].
+     */
+    suspend fun archive(id: Long) = setArchived(id, true)
+
+    /** A12: back on the list, in its old place. */
+    suspend fun restore(id: Long) = setArchived(id, false)
+
+    private suspend fun setArchived(id: Long, archived: Boolean) {
+        getOrThrow(id)
+        habitDao.setArchived(id, archived, clock.millis())
+    }
+
+    /** A15: [ids] in their new display order; habits left out keep their place after them. */
+    suspend fun reorder(ids: List<Long>) {
+        db.withTransaction { ids.forEachIndexed { index, id -> habitDao.updateSortOrder(id, index) } }
+    }
+
+    private suspend fun requireDue(habitId: Long, date: LocalDate): HabitEntity {
+        val habit = getOrThrow(habitId)
+        if (date < habit.startDate) throw HabitRuleException(HabitError.NOT_STARTED)
+        if (!DaysMask.contains(habit.daysMask, date.dayOfWeek))
+                throw HabitRuleException(HabitError.NOT_SCHEDULED)
+        return habit
+    }
+
+    private fun cleanNote(note: String?): String? {
+        val clean = note.trimToNull() ?: return null
+        if (clean.length > HabitDraft.MAX_NOTE_LENGTH) throw HabitRuleException(HabitError.NOTE_TOO_LONG)
+        return clean
     }
 
     /** Keeps start_date equal to effective_from of the first schedule row. */
@@ -173,19 +258,20 @@ constructor(
     private suspend fun changeSchedule(
             habit: HabitEntity,
             daysMask: Int,
+            targetCount: Int,
             effectiveFrom: LocalDate,
             now: Long
     ) {
         val sameDay = scheduleDao.getStartingOn(habit.id, effectiveFrom)
         if (sameDay != null) {
-            scheduleDao.update(sameDay.copy(daysMask = daysMask))
+            scheduleDao.update(sameDay.copy(daysMask = daysMask, targetCount = targetCount))
         } else {
             scheduleDao.insert(
                     HabitScheduleEntity(
                             habitId = habit.id,
                             effectiveFrom = effectiveFrom,
                             daysMask = daysMask,
-                            targetCount = habit.targetCount,
+                            targetCount = targetCount,
                             createdAt = now,
                     ),
             )

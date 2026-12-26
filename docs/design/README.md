@@ -54,7 +54,7 @@ Codes follow the feature sheet. Mobile frames are 412 × 917.
 | S09 | Archived habits | Default |
 | S10 | Todo detail | Overdue, done |
 | S11 | New/Edit todo | Empty, filled, errors |
-| S12 | Year heatmap | Day selected |
+| S12 | Year heatmap (the app has a monthly sticker page instead, not drawn yet) | Day selected |
 | S13 | Permissions | Exact alarms not allowed |
 | S14 | Backup and restore | After an export |
 | P01 | Delete todo dialog | – |

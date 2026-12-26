@@ -5,12 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitError
+import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
-import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.ui.habit.StampState
 import com.scamchickenwings.todoapp.ui.habit.WeekDay
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
+import com.scamchickenwings.todoapp.ui.habit.scheduleOf
 import com.scamchickenwings.todoapp.ui.habit.stampState
 import com.scamchickenwings.todoapp.ui.habit.weekMarks
 import com.scamchickenwings.todoapp.ui.habit.weekOf
@@ -29,7 +32,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class HabitListItem(val habit: Habit, val stamp: StampState, val week: List<WeekDay>)
+/** [count] is today's check-ins, for a partial stamp ("5/8", A16). */
+data class HabitListItem(val habit: Habit, val stamp: StampState, val week: List<WeekDay>, val count: Int = 0)
 
 sealed interface HabitListState {
     data object Loading : HabitListState
@@ -50,6 +54,7 @@ class HabitListViewModel
 @Inject
 constructor(
     private val repository: HabitRepository,
+    settings: SettingsRepository,
     todayProvider: TodayProvider,
     ticker: TodayTicker,
 ) : ViewModel() {
@@ -58,14 +63,20 @@ constructor(
         ticker.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), todayProvider.today())
 
     val state: StateFlow<HabitListState> =
-        today
-            .flatMapLatest { day ->
-                // Settings.weekStartDay has no repository yet (F03), so the default Monday is used.
-                val week = weekOf(day, Settings().weekStartDay)
-                combine(repository.observeHabits(), repository.observeLogsBetween(week.first(), week.last())) { habits, logs ->
+        combine(today, settings.weekStartDay, ::Pair)
+            .flatMapLatest { (day, weekStart) ->
+                val week = weekOf(day, weekStart)
+                combine(
+                    repository.observeHabits(),
+                    repository.observeLogsBetween(week.first(), week.last()),
+                    repository.observeSchedules(),
+                ) { habits, logs, schedules ->
+                    val byHabit = ScheduleResolver.byHabit(schedules)
                     val items = habits.map { habit ->
                         val todayLog = logs.firstOrNull { it.habitId == habit.id && it.date == day }
-                        HabitListItem(habit, stampState(habit, todayLog, day), weekMarks(habit, logs, week, day))
+                        val marks = weekMarks(habit, logs, week, day, scheduleOf(habit, byHabit))
+                        val count = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.count ?: 0
+                        HabitListItem(habit, stampState(habit, todayLog, day), marks, count)
                     }
                     HabitListState.Loaded(day, items) as HabitListState
                 }
@@ -76,10 +87,10 @@ constructor(
     private val _events = Channel<HabitListEvent>(Channel.BUFFERED)
     val events: Flow<HabitListEvent> = _events.receiveAsFlow()
 
-    /** A07 on a due stamp, A08 on a done one ("tap the button again"). */
+    /** A07 on a due stamp, one more on a partial one (A16), A08 on a done one ("tap the button again"). */
     fun toggleStamp(item: HabitListItem) = run {
         when (item.stamp) {
-            StampState.Due -> {
+            StampState.Due, StampState.Partial -> {
                 repository.checkIn(item.habit.id, today.value)
                 HabitListEvent.CheckedIn(item.habit.id, item.habit.name)
             }
@@ -89,6 +100,12 @@ constructor(
             }
             else -> null
         }
+    }
+
+    /** A15: the habits in their new order, after a drag or Move up / Move down. */
+    fun reorder(ids: List<Long>) = run {
+        repository.reorder(ids)
+        null
     }
 
     /** The snackbar's Undo after a check-in. */

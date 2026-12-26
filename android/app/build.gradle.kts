@@ -75,6 +75,7 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.work.runtime.ktx)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.play.services.auth) // Google Calendar permission (G06)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

@@ -93,6 +93,7 @@ typography:
     lineHeight: "16sp"
     letterSpacing: "0em"
 rounded:
+  small-sticker: "5dp"
   week-mark: "7dp"
   cell: "7dp"
   day-cell: "10dp"
@@ -273,7 +274,7 @@ Light mode is mostly flat: white cards sit on cool paper with no shadow, and dep
 
 ## Shapes
 
-Round and friendly: controls 14dp (buttons, fields, chips, add button), cards and rows 20dp, sheets and dialogs 28dp, the Today header's bottom corners 30dp. Todo checkboxes are square with a 7dp corner. Stickers: habit sticker 16dp, calendar day cell 10dp, week mark 7dp.
+Round and friendly: controls 14dp (buttons, fields, chips, add button), cards and rows 20dp, sheets and dialogs 28dp, the Today header's bottom corners 30dp. Todo checkboxes are square with a 7dp corner. Stickers: habit sticker 16dp, calendar day cell 10dp, week mark 7dp, small sticker on the sticker page 5dp.
 
 Stickers have a white die-cut edge (#FFFFFF; #EEF0FA in dark) around the colour fill. An empty sticker slot is the same shape drawn with a dashed Slot Grey outline (or dashed Schedule Blue when it is due today).
 
@@ -305,6 +306,9 @@ Seven frames in the header: past days hold the last sticker earned that day and 
 
 ### Day cell and progress cell
 Calendar cells (10dp) in the habit detail month view: done in the habit colour with a tick, skipped sunken with a skip icon, missed white with a grey ×, scheduled dashed, off blank. Each cell has a spoken label ("16 December, 4 of 4 done").
+
+### Sticker page day and milestone sticker
+On the sticker page (S12) a day holds its date and up to four small stickers (17dp, habit colour, ink icon, white edge, slight tilt); with more, the last place says "+2". A day with nothing done is a grey ×, today is dashed blue, the picked day has a 2dp Schedule Blue outline. Milestone stickers (S07) show 7, 30 and 100 in Baloo 2: earned ones are stickers in the habit colour, the others empty dashed slots with the days to go.
 
 ### Navigation
 Bottom bar with five tabs (Today, Habits, Todos, Report, Settings), Lucide 24dp icons with labels; the active tab sits in an Electric Field Blue pill with a white icon. Detail screens use Back, forms use Close.

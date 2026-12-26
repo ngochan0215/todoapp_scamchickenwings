@@ -6,6 +6,8 @@ import com.scamchickenwings.todoapp.domain.model.HabitLog
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus.DONE
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus.SKIPPED
+import com.scamchickenwings.todoapp.domain.model.HabitSchedule
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import com.scamchickenwings.todoapp.ui.habit.weekOf
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.THURSDAY
@@ -83,11 +85,55 @@ class TodayHabitsTest {
     }
 
     @Test
+    fun `past days count the habits due by the schedule they had`() {
+        // Only Thursdays until today, then every day: Monday had nothing due.
+        val onlyThursday = DaysMask.of(listOf(THURSDAY))
+        val history = mapOf(
+            1L to ScheduleResolver(
+                listOf(
+                    HabitSchedule(1, LocalDate.of(2026, 1, 1), onlyThursday, 1),
+                    HabitSchedule(1, today, DaysMask.EVERY_DAY, 1),
+                ),
+            ),
+        )
+        val frames = weekFrames(listOf(habit(1)), emptyList(), week, today, history)
+        assertEquals(FrameState.Empty, frames[0].state)
+        assertEquals(0 to 1, frames[3].done to frames[3].due)
+    }
+
+    @Test
     fun `a past day with nothing due is empty, and logs of deleted habits are ignored`() {
         val onlyThursday = DaysMask.of(listOf(THURSDAY))
         val frames = weekFrames(listOf(habit(1, mask = onlyThursday)), listOf(log(9, week[0])), week, today)
         assertEquals(FrameState.Empty, frames[0].state)
         assertEquals(0 to 0, frames[0].done to frames[0].due)
         assertNull(frames[0].stickerColor)
+    }
+
+    @Test
+    fun `a habit below its target is partial and still left today`() {
+        val water = Habit(1, "Water", null, "droplets", "#3FA9F5", DaysMask.EVERY_DAY, LocalDate.of(2026, 1, 1), 8, false)
+        val partial = todayHabits(listOf(water), listOf(HabitLog(1, today, DONE, 5, null, 0)), today).single()
+        assertEquals(TileState.Partial, partial.state)
+        assertEquals(5, partial.count)
+        assertEquals(DayProgress(done = 0, left = 1), progressOf(listOf(partial)))
+
+        val full = todayHabits(listOf(water), listOf(HabitLog(1, today, DONE, 8, null, 0)), today).single()
+        assertEquals(TileState.Done, full.state)
+    }
+
+    @Test
+    fun `a week frame counts a habit only once it reaches that day's target`() {
+        val water = Habit(1, "Water", null, "droplets", "#3FA9F5", DaysMask.EVERY_DAY, LocalDate.of(2026, 1, 1), 8, false)
+        val monday = week.first()
+        val frames = weekFrames(
+            listOf(water),
+            listOf(HabitLog(1, monday, DONE, 5, null, 0), HabitLog(1, monday.plusDays(1), DONE, 8, null, 0)),
+            week,
+            today,
+        )
+        assertEquals(FrameState.Missed, frames[0].state)
+        assertEquals(0, frames[0].done)
+        assertEquals(FrameState.Stuck, frames[1].state)
     }
 }
