@@ -49,6 +49,7 @@ data class TodoEditState(
             now,
             savedDate = initial.dueDate,
             savedTime = initial.dueTime,
+            savedEnd = initial.endTime,
             savedReminder = initial.reminder,
         )
 
@@ -96,7 +97,8 @@ constructor(
     fun setTitle(value: String) = edit { copy(title = value) }
     fun setDescription(value: String) = edit { copy(description = value) }
     fun setDate(value: LocalDate?) = edit { withDate(value) }
-    fun setTime(value: LocalTime?) = edit { copy(dueTime = value) }
+    fun setTime(value: LocalTime?) = edit { withTime(value) }
+    fun setEndTime(value: LocalTime?) = edit { copy(endTime = value) }
 
     fun setReminderOn(value: Boolean) {
         _state.update {

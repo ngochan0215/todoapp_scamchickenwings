@@ -15,8 +15,8 @@ private val LocalTodoShapes = staticCompositionLocalOf { DefaultTodoShapes }
  * The "Calendar sticker book" theme (DESIGN.md). Wraps MaterialTheme, so M3 components pick up the
  * mapped colours, type and shapes, and adds the design tokens M3 has no slot for.
  *
- * darkTheme will come from theme_mode in DataStore once SettingsRepository exists (F03); for now it
- * follows the system. Dynamic colour is off on purpose: the sticker palette is the identity.
+ * MainActivity passes darkTheme from theme_mode in settings (F10); the default follows the system,
+ * for previews. Dynamic colour is off on purpose: the sticker palette is the identity.
  */
 @Composable
 fun TodoTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {

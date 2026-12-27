@@ -153,10 +153,15 @@
     <string name="todo_time">Time</string>
     <string name="todo_any_time">Any time</string>
     <string name="todo_remove_time">Any time</string>
+    <string name="todo_end_time">End time</string>
+    <string name="todo_no_end_time">None</string>
+    <string name="todo_remove_end_time">No end time</string>
     <string name="todo_save">Save todo</string>
     <string name="todo_error_title_empty">Write what needs doing</string>
     <string name="todo_error_title_too_long">Keep the title to 100 characters</string>
     <string name="todo_error_time_without_date">Pick a date first</string>
+    <string name="todo_error_end_without_time">Pick a start time first</string>
+    <string name="todo_error_end_not_after_start">Pick a time after the start</string>
     <string name="todo_error_date_in_past">Pick today or a later day</string>
     <string name="todo_error_time_in_past">Pick a later time today</string>
     <string name="todo_error_reminder_in_past">Pick a time that is still ahead</string>
@@ -171,6 +176,8 @@
     <string name="todo_due_today">Today</string>
     <string name="todo_due_today_at">Today, %1$s</string>
     <string name="todo_due_on_at">%1$s, %2$s</string>
+    <!-- A todo's start and end time: "14:00 – 15:30" -->
+    <string name="todo_time_range">%1$s – %2$s</string>
     <string name="todo_overdue_since">Overdue, %1$s</string>
     <string name="todo_done_at">Done %1$s</string>
     <string name="todo_marked_done">%1$s done</string>
@@ -489,4 +496,92 @@
         <item quantity="one">%1$d of %2$d habit done</item>
         <item quantity="other">%1$d of %2$d habits done</item>
     </plurals>
+
+    <!-- S06 Settings: only the rows whose screens exist -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_your_data">Your data</string>
+    <string name="settings_calendar_off">Not connected</string>
+    <string name="settings_calendar_on">Connected</string>
+    <string name="settings_calendar_problem">Needs your attention</string>
+
+    <!-- S17 Google Calendar -->
+    <string name="calendar_title">Google Calendar</string>
+    <string name="calendar_name">Todo App</string>
+    <string name="calendar_off_title">See your todos in Google Calendar</string>
+    <string name="calendar_off_body">Todos with a deadline appear in a separate “%1$s” calendar, next to your other plans.</string>
+    <string name="calendar_off_privacy">Todo titles and deadlines are sent to Google. Descriptions and habits stay on this phone. Nothing is sent until you connect.</string>
+    <string name="calendar_connect">Connect Google Calendar</string>
+    <string name="calendar_connecting">Connecting…</string>
+    <string name="calendar_connected_title">“%1$s” calendar</string>
+    <string name="calendar_up_to_date">Up to date</string>
+    <string name="calendar_syncing">Sending…</string>
+    <string name="calendar_offline">Offline</string>
+    <string name="calendar_paused">Paused</string>
+    <string name="calendar_last_synced">Last updated %1$s</string>
+    <string name="calendar_never_synced">Your todos haven’t been sent yet.</string>
+    <string name="calendar_offline_body">Changes are sent when you’re back online.</string>
+    <string name="calendar_one_way">Changes go one way, from this app to Google Calendar. Edits you make there don’t come back here and may be replaced.</string>
+    <string name="calendar_problem_permission">Google needs you to allow access again.</string>
+    <string name="calendar_problem_deleted">The calendar was deleted in Google Calendar. Reconnect to make a new one.</string>
+    <string name="calendar_problem_failed">Google Calendar couldn’t be updated. Your todos are safe on this phone.</string>
+    <string name="calendar_reconnect">Reconnect</string>
+    <string name="calendar_disconnect">Disconnect</string>
+    <string name="calendar_disconnect_title">Disconnect Google Calendar?</string>
+    <string name="calendar_disconnect_body">New changes will no longer be sent. Your todos stay on this phone.</string>
+    <string name="calendar_disconnect_delete">Also delete the “%1$s” calendar from Google</string>
+    <string name="calendar_connect_failed">Couldn’t connect to Google. Check your connection and try again.</string>
+    <string name="calendar_disconnect_failed">Couldn’t delete the calendar, so you’re still connected. Try again online, or keep the calendar.</string>
+
+    <!-- G10 Milestone stickers and G11 comeback line, on S07 -->
+    <string name="milestones_title">Days in a row</string>
+    <string name="milestone_earned">Earned</string>
+    <plurals name="milestone_left">
+        <item quantity="one">%d day to go</item>
+        <item quantity="other">%d days to go</item>
+    </plurals>
+    <string name="milestone_spoken_earned" tools:ignore="PluralsCandidate">%1$d days in a row, earned</string>
+    <plurals name="milestone_spoken_left">
+        <item quantity="one">%1$d days in a row, %2$d day to go</item>
+        <item quantity="other">%1$d days in a row, %2$d days to go</item>
+    </plurals>
+    <plurals name="comeback_best">
+        <item quantity="one">Best: %d day.</item>
+        <item quantity="other">Best: %d days.</item>
+    </plurals>
+    <string name="comeback_today">Start again today.</string>
+    <string name="comeback_tomorrow">Start again tomorrow.</string>
+    <string name="comeback_on">Start again on %1$s.</string>
+    <!-- %1$s is comeback_best, %2$s one of the three lines above -->
+    <string name="comeback_line">%1$s %2$s</string>
+
+    <!-- Sticker page (G09) -->
+    <string name="stickers_title">Sticker page</string>
+    <string name="stickers_support">Your habit stickers, month by month</string>
+    <string name="stickers_all_habits">All habits</string>
+    <!-- After the number, which is set larger: "23 stickers on this page" -->
+    <plurals name="stickers_this_page">
+        <item quantity="one">sticker on this page</item>
+        <item quantity="other">stickers on this page</item>
+    </plurals>
+    <string name="sticker_day_more">+%1$d</string>
+    <string name="stickers_legend_missed">Nothing done that day</string>
+    <string name="stickers_pick_hint">Tap a day to see its stickers.</string>
+    <plurals name="stickers_day_done">
+        <item quantity="one">%1$d of %2$d habit done</item>
+        <item quantity="other">%1$d of %2$d habits done</item>
+    </plurals>
+    <plurals name="stickers_day_so_far">
+        <item quantity="one">%1$d of %2$d habit done so far</item>
+        <item quantity="other">%1$d of %2$d habits done so far</item>
+    </plurals>
+    <string name="stickers_day_nothing_due">No habits that day</string>
+    <string name="stickers_day_skipped">%1$s, skipped</string>
+    <string name="stickers_day_spoken">%1$s, %2$s</string>
+    <string name="stickers_empty_title">No stickers yet</string>
+    <string name="stickers_empty_body">Add a habit and check it in: each day you do it puts a sticker on this page.</string>
 </resources>

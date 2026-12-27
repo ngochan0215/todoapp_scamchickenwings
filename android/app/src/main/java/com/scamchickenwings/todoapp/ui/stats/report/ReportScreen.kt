@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -34,6 +35,7 @@ import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.IconTile
 import com.scamchickenwings.todoapp.ui.components.RootTopBar
 import com.scamchickenwings.todoapp.ui.components.SegmentedChoice
+import com.scamchickenwings.todoapp.ui.components.SettingsRow
 import com.scamchickenwings.todoapp.ui.components.TextActionButton
 import com.scamchickenwings.todoapp.ui.components.detailCard
 import com.scamchickenwings.todoapp.ui.theme.Spacing
@@ -43,14 +45,19 @@ import com.scamchickenwings.todoapp.ui.todo.formatDueDate
 import java.time.LocalDate
 
 @Composable
-fun ReportRoute(onOpenMonth: () -> Unit, viewModel: ReportViewModel = hiltViewModel()) {
+fun ReportRoute(onOpenMonth: () -> Unit, onOpenStickers: () -> Unit, viewModel: ReportViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ReportScreen(state, onLastWeek = viewModel::showLastWeek, onOpenMonth = onOpenMonth)
+    ReportScreen(state, onLastWeek = viewModel::showLastWeek, onOpenMonth = onOpenMonth, onOpenStickers = onOpenStickers)
 }
 
 /** S05 Report. */
 @Composable
-fun ReportScreen(state: ReportState, onLastWeek: (Boolean) -> Unit, onOpenMonth: () -> Unit) {
+fun ReportScreen(
+    state: ReportState,
+    onLastWeek: (Boolean) -> Unit,
+    onOpenMonth: () -> Unit,
+    onOpenStickers: () -> Unit,
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -80,6 +87,7 @@ fun ReportScreen(state: ReportState, onLastWeek: (Boolean) -> Unit, onOpenMonth:
                 } else {
                     LoadedBody(state, onOpenMonth)
                 }
+                StickerPageCard(onOpenStickers)
             }
         }
     }
@@ -202,6 +210,19 @@ private fun StreaksCard(habits: List<HabitReport>) {
                 stringResource(R.string.report_streak_values, item.currentStreak, item.bestStreak)
             }
         }
+    }
+}
+
+/** The way into the sticker page (G09), also in an empty week: earlier months may have stickers. */
+@Composable
+private fun StickerPageCard(onOpenStickers: () -> Unit) {
+    Column(Modifier.detailCard().clip(TodoTheme.shapes.page)) {
+        SettingsRow(
+            label = stringResource(R.string.stickers_title),
+            support = stringResource(R.string.stickers_support),
+            icon = R.drawable.ic_calendar,
+            onClick = onOpenStickers,
+        )
     }
 }
 

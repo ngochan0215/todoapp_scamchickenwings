@@ -60,6 +60,7 @@ fun TodoEditRoute(onClose: () -> Unit, viewModel: TodoEditViewModel = hiltViewMo
             description = viewModel::setDescription,
             date = viewModel::setDate,
             time = viewModel::setTime,
+            endTime = viewModel::setEndTime,
             reminderOn = viewModel::setReminderOn,
             reminderAt = viewModel::setReminderAt,
             save = viewModel::save,
@@ -72,6 +73,7 @@ class TodoEditActions(
     val description: (String) -> Unit,
     val date: (LocalDate?) -> Unit,
     val time: (LocalTime?) -> Unit,
+    val endTime: (LocalTime?) -> Unit,
     val reminderOn: (Boolean) -> Unit,
     val reminderAt: (LocalDateTime) -> Unit,
     val save: () -> Unit,
@@ -79,13 +81,14 @@ class TodoEditActions(
 
 /**
  * S11. The design also shows Priority (B08) and Repeat on (B13); they come with those functions in
- * later steps.
+ * later steps. End time is not in the design; it follows the Time field.
  */
 @Composable
 fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditActions) {
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    var showEndPicker by rememberSaveable { mutableStateOf(false) }
     var showReminderDate by rememberSaveable { mutableStateOf(false) }
     var showReminderTime by rememberSaveable { mutableStateOf(false) }
     val close = { if (state.dirty) askDiscard = true else onClose() }
@@ -117,6 +120,7 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
                 actions = actions,
                 onOpenDatePicker = { showDatePicker = true },
                 onOpenTimePicker = { showTimePicker = true },
+                onOpenEndPicker = { showEndPicker = true },
                 onOpenReminderDate = { showReminderDate = true },
                 onOpenReminderTime = { showReminderTime = true },
                 modifier = Modifier.padding(padding),
@@ -142,6 +146,15 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
             onDismiss = { showTimePicker = false },
             clearLabel = stringResource(R.string.todo_remove_time),
             onClear = state.form.dueTime?.let { { actions.time(null); showTimePicker = false } },
+        )
+    }
+    if (showEndPicker) {
+        TodoTimePickerDialog(
+            selected = state.form.suggestedEnd(),
+            onPick = { actions.endTime(it); showEndPicker = false },
+            onDismiss = { showEndPicker = false },
+            clearLabel = stringResource(R.string.todo_remove_end_time),
+            onClear = state.form.endTime?.let { { actions.endTime(null); showEndPicker = false } },
         )
     }
     val reminderAt = state.form.reminder?.at
@@ -171,6 +184,7 @@ private fun FormBody(
     actions: TodoEditActions,
     onOpenDatePicker: () -> Unit,
     onOpenTimePicker: () -> Unit,
+    onOpenEndPicker: () -> Unit,
     onOpenReminderDate: () -> Unit,
     onOpenReminderTime: () -> Unit,
     modifier: Modifier = Modifier,
@@ -217,6 +231,14 @@ private fun FormBody(
             enabled = form.dueDate != null,
             error = errors[TodoFormField.Time]?.let { stringResource(it.message) },
         )
+        PickerField(
+            icon = R.drawable.ic_clock,
+            label = stringResource(R.string.todo_end_time),
+            value = form.endTime?.let { formatTime(it) } ?: stringResource(R.string.todo_no_end_time),
+            onClick = onOpenEndPicker,
+            enabled = form.dueTime != null,
+            error = errors[TodoFormField.EndTime]?.let { stringResource(it.message) },
+        )
         ReminderFields(on = form.reminder?.enabled == true, onChange = actions.reminderOn) {
             val at = form.reminder?.at ?: return@ReminderFields
             PickerField(
@@ -244,6 +266,8 @@ private val TodoError.message: Int
         TodoError.DATE_IN_PAST -> R.string.todo_error_date_in_past
         TodoError.TIME_IN_PAST -> R.string.todo_error_time_in_past
         TodoError.TIME_WITHOUT_DATE -> R.string.todo_error_time_without_date
+        TodoError.END_WITHOUT_TIME -> R.string.todo_error_end_without_time
+        TodoError.END_NOT_AFTER_START -> R.string.todo_error_end_not_after_start
         TodoError.REMINDER_IN_PAST -> R.string.todo_error_reminder_in_past
         TodoError.REMINDER_AFTER_DEADLINE -> R.string.todo_error_reminder_after_deadline
         TodoError.NOT_FOUND -> R.string.error_generic

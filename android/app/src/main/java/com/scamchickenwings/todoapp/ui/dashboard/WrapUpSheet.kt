@@ -136,7 +136,7 @@ private fun moveText(item: TodoListItem, today: LocalDate): String {
     val due = item.todo.dueDate ?: today
     val time = item.todo.dueTime
     return when {
-        due < today -> stringResource(R.string.todo_overdue_since, formatDue(due, time, today))
+        due < today -> stringResource(R.string.todo_overdue_since, formatDue(due, item.todo.deadlineTime, today))
         time != null -> stringResource(R.string.tear_off_move_at, formatTime(time))
         else -> stringResource(R.string.tear_off_move)
     }

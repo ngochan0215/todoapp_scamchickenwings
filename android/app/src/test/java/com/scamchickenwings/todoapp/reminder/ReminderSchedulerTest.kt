@@ -3,6 +3,7 @@ package com.scamchickenwings.todoapp.reminder
 import androidx.room.Room
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.util.DaysMask
+import com.scamchickenwings.todoapp.data.calendar.FakeCalendarSyncScheduler
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.CheckConstraints
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
@@ -57,7 +58,7 @@ class ReminderSchedulerTest {
             .build()
         fake = FakeReminders(db, clock)
         habits = HabitRepository(db, TodayProvider(clock), clock, fake.repository)
-        todos = TodoRepository(db, clock, fake.repository)
+        todos = TodoRepository(db, clock, fake.repository, FakeCalendarSyncScheduler())
         settings = SettingsRepository(fake.settings, fake.scheduler)
     }
 

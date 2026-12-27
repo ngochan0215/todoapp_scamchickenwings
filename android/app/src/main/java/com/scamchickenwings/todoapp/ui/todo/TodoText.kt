@@ -25,20 +25,25 @@ fun formatDueDate(date: LocalDate, today: LocalDate): String {
     return date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale))
 }
 
-/** "Today, 14:00", "Today", "Fri 18 Dec, 09:00" or "Fri 18 Dec". */
+/** "14:00", or "14:00 – 15:30" with an end time. */
 @Composable
-fun formatDue(date: LocalDate, time: LocalTime?, today: LocalDate): String = when {
-    date == today && time != null -> stringResource(R.string.todo_due_today_at, formatTime(time))
+fun formatTimes(start: LocalTime, end: LocalTime?): String =
+    if (end == null) formatTime(start) else stringResource(R.string.todo_time_range, formatTime(start), formatTime(end))
+
+/** "Today, 14:00", "Today, 14:00 – 15:30", "Today", "Fri 18 Dec, 09:00" or "Fri 18 Dec". */
+@Composable
+fun formatDue(date: LocalDate, time: LocalTime?, today: LocalDate, end: LocalTime? = null): String = when {
+    date == today && time != null -> stringResource(R.string.todo_due_today_at, formatTimes(time, end))
     date == today -> stringResource(R.string.todo_due_today)
-    time != null -> stringResource(R.string.todo_due_on_at, formatDueDate(date, today), formatTime(time))
+    time != null -> stringResource(R.string.todo_due_on_at, formatDueDate(date, today), formatTimes(time, end))
     else -> formatDueDate(date, today)
 }
 
 /** A deadline written out in full, as on S10: "Wed 16 Dec, 23:59" or "Thu 17 Dec", without "Today". */
 @Composable
-fun formatDeadline(date: LocalDate, time: LocalTime?, today: LocalDate): String =
+fun formatDeadline(date: LocalDate, time: LocalTime?, today: LocalDate, end: LocalTime? = null): String =
     if (time == null) formatDueDate(date, today)
-    else stringResource(R.string.todo_due_on_at, formatDueDate(date, today), formatTime(time))
+    else stringResource(R.string.todo_due_on_at, formatDueDate(date, today), formatTimes(time, end))
 
 /** The row's deadline tag (Figma "Deadline tag"), or null for an open todo with no deadline. */
 @Composable
@@ -52,9 +57,9 @@ fun deadlineTag(item: TodoListItem, today: LocalDate): Pair<String, DeadlineTone
         }
         due == null -> null
         item.status == TodoStatus.OVERDUE ->
-            stringResource(R.string.todo_overdue_since, formatDue(due, item.todo.dueTime, today)) to DeadlineTone.Overdue
-        due == today -> formatDue(due, item.todo.dueTime, today) to DeadlineTone.Today
-        else -> formatDue(due, item.todo.dueTime, today) to DeadlineTone.Later
+            stringResource(R.string.todo_overdue_since, formatDue(due, item.todo.deadlineTime, today)) to DeadlineTone.Overdue
+        due == today -> formatDue(due, item.todo.dueTime, today, item.todo.endTime) to DeadlineTone.Today
+        else -> formatDue(due, item.todo.dueTime, today, item.todo.endTime) to DeadlineTone.Later
     }
 }
 

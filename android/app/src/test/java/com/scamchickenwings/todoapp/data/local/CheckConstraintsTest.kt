@@ -2,6 +2,7 @@ package com.scamchickenwings.todoapp.data.local
 
 import android.database.sqlite.SQLiteException
 import androidx.room.Room
+import com.scamchickenwings.todoapp.data.local.entity.CalendarEventEntity
 import com.scamchickenwings.todoapp.data.local.entity.HabitEntity
 import com.scamchickenwings.todoapp.data.local.entity.HabitLogEntity
 import com.scamchickenwings.todoapp.data.local.entity.HabitScheduleEntity
@@ -39,9 +40,28 @@ class CheckConstraintsTest {
             .query("SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name")
         val names = buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
         cursor.close()
-        val expected = listOf("habit_logs", "habit_schedules", "habits", "reminders", "todos")
+        val expected = listOf("calendar_events", "habit_logs", "habit_schedules", "habits", "reminders", "todos")
             .flatMap { listOf("${it}_check_insert", "${it}_check_update") }
         assertEquals(expected.sorted(), names)
+    }
+
+    // calendar_events
+
+    @Test fun `calendar_events belong to a todo or a habit, not both or neither`() = runBlocking {
+        val dao = db.calendarEventDao()
+        dao.insert(CalendarEventEntity(todoId = 1, googleEventId = "a"))
+        dao.insert(CalendarEventEntity(habitId = 1, googleEventId = "b"))
+        for (bad in listOf(
+            CalendarEventEntity(googleEventId = "c"),
+            CalendarEventEntity(todoId = 2, habitId = 2, googleEventId = "d"),
+        )) {
+            try {
+                dao.insert(bad)
+                fail("Accepted $bad")
+            } catch (e: SQLiteException) {
+                // expected
+            }
+        }
     }
 
     // habits
@@ -113,6 +133,14 @@ class CheckConstraintsTest {
         assertRejected { dao.insert(todo(title = "  ")) }
         assertRejected { dao.insert(todo(priority = -1)) }
         assertRejected { dao.insert(todo(priority = 3)) }
+    }
+
+    @Test fun `todos reject an end time without a start or not after it`() = runBlocking {
+        val dao = db.todoDao()
+        val timed = todo(dueDate = day, dueTime = LocalTime.of(8, 0))
+        dao.insert(timed.copy(endTime = LocalTime.of(9, 30)))
+        assertRejected { dao.insert(timed.copy(endTime = LocalTime.of(8, 0))) }
+        assertRejected { dao.insert(todo(dueDate = day).copy(endTime = LocalTime.of(9, 0))) }
     }
 
     @Test fun `todos reject a due time or repeat days without a due date`() = runBlocking {

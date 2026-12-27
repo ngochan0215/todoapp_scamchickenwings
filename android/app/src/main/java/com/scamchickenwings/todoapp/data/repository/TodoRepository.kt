@@ -2,6 +2,7 @@ package com.scamchickenwings.todoapp.data.repository
 
 import androidx.room.withTransaction
 import com.scamchickenwings.todoapp.core.util.TextNormalizer
+import com.scamchickenwings.todoapp.data.calendar.CalendarSyncScheduler
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.entity.TodoEntity
 import com.scamchickenwings.todoapp.domain.model.Todo
@@ -21,7 +22,8 @@ import kotlinx.coroutines.flow.map
 
 /**
  * The only writer of todos. Keeps title_search in step with the title and done_at with is_done.
- * Writes throw [TodoRuleException] when a rule is broken.
+ * Writes throw [TodoRuleException] when a rule is broken. Every write ends with a calendar sync
+ * request (G07), which does nothing unless the user connected Google Calendar.
  */
 @Singleton
 class TodoRepository
@@ -30,6 +32,7 @@ constructor(
     private val db: AppDatabase,
     private val clock: Clock,
     private val reminders: ReminderRepository,
+    private val calendarSync: CalendarSyncScheduler,
 ) {
     private val todoDao = db.todoDao()
 
@@ -90,12 +93,14 @@ constructor(
                     priority = draft.priority.toColumn(),
                     dueDate = draft.dueDate,
                     dueTime = draft.dueTime,
+                    endTime = draft.endTime,
                     createdAt = now,
                     updatedAt = now,
                 ),
             ).also { reminders.saveForTodo(it, draft.reminder) }
         }
         reminders.refreshTodo(id)
+        calendarSync.requestSync()
         return id
     }
 
@@ -109,6 +114,7 @@ constructor(
                     LocalDateTime.now(clock),
                     savedDate = todo.dueDate,
                     savedTime = todo.dueTime,
+                    savedEnd = todo.endTime,
                     savedReminder = reminders.getForTodo(id),
                 ),
             )
@@ -120,6 +126,7 @@ constructor(
                     priority = draft.priority.toColumn(),
                     dueDate = draft.dueDate,
                     dueTime = draft.dueTime,
+                    endTime = draft.endTime,
                     // A repeating todo needs a due date (B13); the form has no repeat field yet
                     repeatDaysMask = todo.repeatDaysMask.takeIf { draft.dueDate != null },
                     updatedAt = clock.millis(),
@@ -129,12 +136,14 @@ constructor(
         }
         removedReminder?.let { reminders.cancel(it) }
         reminders.refreshTodo(id)
+        calendarSync.requestSync()
     }
 
     /** B05. The reminder row goes with it (CASCADE), so the alarm is cancelled first (D07). */
     suspend fun delete(id: Long) {
         reminders.cancelForTodo(id)
         todoDao.deleteById(id)
+        calendarSync.requestSync()
     }
 
     /**
@@ -148,6 +157,7 @@ constructor(
         val now = clock.millis()
         todoDao.update(todo.copy(isDone = done, doneAt = if (done) now else null, updatedAt = now))
         reminders.refreshTodo(id)
+        calendarSync.requestSync()
     }
 
     /**
@@ -172,6 +182,7 @@ constructor(
             }
         }
         moved.keys.forEach { reminders.refreshTodo(it) }
+        calendarSync.requestSync()
         return moved
     }
 
@@ -191,6 +202,7 @@ constructor(
             }
         }
         previous.keys.forEach { reminders.refreshTodo(it) }
+        calendarSync.requestSync()
     }
 
     private fun startOf(date: LocalDate): Long = date.atStartOfDay(clock.zone).toInstant().toEpochMilli()

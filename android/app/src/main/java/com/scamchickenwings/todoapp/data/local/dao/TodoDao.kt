@@ -76,11 +76,14 @@ interface TodoDao {
     )
     fun observeDueBy(today: LocalDate): Flow<List<TodoEntity>>
 
-    /** B10, B12: overdue = not done and past the deadline; without due_time it is only overdue once the day ends. */
+    /**
+     * B10, B12: overdue = not done and past the deadline; the end time counts when there is one, and without
+     * any time it is only overdue once the day ends.
+     */
     @Query(
         """
         SELECT * FROM todos
-        WHERE is_done = 0 AND (due_date < :today OR (due_date = :today AND due_time < :now))
+        WHERE is_done = 0 AND (due_date < :today OR (due_date = :today AND COALESCE(end_time, due_time) < :now))
         ORDER BY due_date, due_time, id
         """,
     )

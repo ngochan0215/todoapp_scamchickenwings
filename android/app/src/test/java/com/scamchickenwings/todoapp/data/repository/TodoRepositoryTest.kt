@@ -1,11 +1,13 @@
 package com.scamchickenwings.todoapp.data.repository
 
 import androidx.room.Room
+import com.scamchickenwings.todoapp.data.calendar.FakeCalendarSyncScheduler
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.CheckConstraints
 import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
+import com.scamchickenwings.todoapp.domain.model.TodoReminder
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
 import com.scamchickenwings.todoapp.reminder.FakeReminders
 import java.time.Clock
@@ -43,13 +45,16 @@ class TodoRepositoryTest {
     }
 
     private lateinit var db: AppDatabase
+    private lateinit var reminders: FakeReminders
     private lateinit var repository: TodoRepository
+    private val calendarSync = FakeCalendarSyncScheduler()
 
     @Before fun setUp() {
         db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
             .addCallback(CheckConstraints)
             .build()
-        repository = TodoRepository(db, clock, FakeReminders(db, clock).repository)
+        reminders = FakeReminders(db, clock)
+        repository = TodoRepository(db, clock, reminders.repository, calendarSync)
     }
 
     @After fun tearDown() = db.close()
@@ -195,6 +200,17 @@ class TodoRepositoryTest {
         assertEquals(1, repository.observeTodos().first().size)
     }
 
+    @Test fun `an end time is saved, survives a move to the next day and can be removed`() = runBlocking {
+        val lesson = TodoDraft(title = "Lesson", dueDate = monday, dueTime = LocalTime.of(14, 0), endTime = LocalTime.of(15, 30))
+        val id = repository.create(lesson)
+        repository.moveToNextDay(listOf(id), monday)
+        val moved = repository.observeTodo(id).first()!!
+        assertEquals(LocalTime.of(14, 0) to LocalTime.of(15, 30), moved.dueTime to moved.endTime)
+        repository.update(id, lesson.copy(endTime = null))
+        assertEquals(null, repository.observeTodo(id).first()!!.endTime)
+        assertRejected(TodoError.END_NOT_AFTER_START) { repository.create(lesson.copy(endTime = LocalTime.of(13, 0))) }
+    }
+
     @Test fun `an overdue todo keeps its date when edited but cannot move to another past day`() = runBlocking {
         val id = createOverdue("Report", monday.minusDays(3))
 
@@ -331,5 +347,39 @@ class TodoRepositoryTest {
 
         assertEquals(monday, repository.observeTodo(overdue).first()!!.dueDate)
         assertEquals(sunday, repository.observeTodo(today).first()!!.dueDate)
+    }
+
+    // Reminder (D07) and Google Calendar (G07) together
+
+    @Test fun `every change updates the alarm and asks for a calendar sync`() = runBlocking {
+        fun at(day: LocalDate, hour: Int) = day.atTime(hour, 0).atZone(offset).toInstant().toEpochMilli()
+        fun check(what: String, syncs: Int, alarm: Long?) {
+            assertEquals("$what: syncs", syncs, calendarSync.requests)
+            assertEquals("$what: alarms", listOfNotNull(alarm), reminders.alarms.values.toList())
+        }
+        val tuesday = monday.plusDays(1)
+        val draft = TodoDraft(
+            title = "Lesson",
+            dueDate = monday,
+            dueTime = LocalTime.of(14, 0),
+            endTime = LocalTime.of(15, 0),
+            reminder = TodoReminder(monday.atTime(13, 0)),
+        )
+
+        val id = repository.create(draft)
+        check("create", 1, at(monday, 13))
+        repository.update(id, draft.copy(reminder = TodoReminder(monday.atTime(12, 0))))
+        check("update", 2, at(monday, 12))
+        assertEquals(LocalTime.of(15, 0), repository.observeTodo(id).first()!!.endTime)
+        val moved = repository.moveToNextDay(listOf(id), monday)
+        check("move", 3, at(tuesday, 12))
+        repository.restoreDueDates(moved, movedTo = tuesday)
+        check("undo", 4, at(monday, 12))
+        repository.setDone(id, true)
+        check("done", 5, null)
+        repository.setDone(id, false)
+        check("not done", 6, at(monday, 12))
+        repository.delete(id)
+        check("delete", 7, null)
     }
 }

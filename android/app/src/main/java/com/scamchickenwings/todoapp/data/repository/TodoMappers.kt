@@ -11,6 +11,7 @@ internal fun TodoEntity.toModel() = Todo(
     priority = priority.toPriority(),
     dueDate = dueDate,
     dueTime = dueTime,
+    endTime = endTime,
     repeatDaysMask = repeatDaysMask,
     isDone = isDone,
     doneAt = doneAt,

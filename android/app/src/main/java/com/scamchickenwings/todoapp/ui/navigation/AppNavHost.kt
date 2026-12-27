@@ -30,8 +30,10 @@ import com.scamchickenwings.todoapp.ui.habit.archived.ArchivedHabitsRoute as Arc
 import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
+import com.scamchickenwings.todoapp.ui.report.stickers.StickerPageRoute as StickerPageScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.PermissionsRoute as PermissionsScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.SettingsRoute as SettingsScreenRoute
+import com.scamchickenwings.todoapp.ui.settings.calendar.GoogleCalendarRoute as GoogleCalendarScreenRoute
 import com.scamchickenwings.todoapp.ui.stats.month.MonthHeatRoute as MonthHeatScreenRoute
 import com.scamchickenwings.todoapp.ui.stats.report.ReportRoute as ReportScreenRoute
 import com.scamchickenwings.todoapp.ui.todo.detail.TodoDetailRoute as TodoDetailScreenRoute
@@ -130,16 +132,32 @@ fun AppNavHost(
                 }
             }
             composable<StatsRoute> {
-                Box(belowStatusBar) { ReportScreenRoute(onOpenMonth = { navController.navigate(MonthHeatRoute) }) }
+                Box(belowStatusBar) {
+                    ReportScreenRoute(
+                        onOpenMonth = { navController.navigate(MonthHeatRoute) },
+                        onOpenStickers = { navController.navigate(StickerPageRoute) },
+                    )
+                }
             }
             composable<MonthHeatRoute> {
                 Box(belowStatusBar) { MonthHeatScreenRoute(onBack = { navController.popBackStack() }) }
             }
+            composable<StickerPageRoute> {
+                Box(belowStatusBar) { StickerPageScreenRoute(onBack = { navController.popBackStack() }) }
+            }
             composable<SettingsRoute> {
-                Box(belowStatusBar) { SettingsScreenRoute(onOpenPermissions = { navController.navigate(PermissionsRoute) }) }
+                Box(belowStatusBar) {
+                    SettingsScreenRoute(
+                        onOpenPermissions = { navController.navigate(PermissionsRoute) },
+                        onOpenCalendar = { navController.navigate(GoogleCalendarRoute) },
+                    )
+                }
             }
             composable<PermissionsRoute> {
                 Box(belowStatusBar) { PermissionsScreenRoute(onBack = { navController.popBackStack() }) }
+            }
+            composable<GoogleCalendarRoute> {
+                Box(belowStatusBar) { GoogleCalendarScreenRoute(onBack = { navController.popBackStack() }) }
             }
         }
     }

@@ -3,11 +3,13 @@ package com.scamchickenwings.todoapp.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.scamchickenwings.todoapp.data.local.dao.CalendarEventDao
 import com.scamchickenwings.todoapp.data.local.dao.HabitDao
 import com.scamchickenwings.todoapp.data.local.dao.HabitLogDao
 import com.scamchickenwings.todoapp.data.local.dao.HabitScheduleDao
 import com.scamchickenwings.todoapp.data.local.dao.ReminderDao
 import com.scamchickenwings.todoapp.data.local.dao.TodoDao
+import com.scamchickenwings.todoapp.data.local.entity.CalendarEventEntity
 import com.scamchickenwings.todoapp.data.local.entity.HabitEntity
 import com.scamchickenwings.todoapp.data.local.entity.HabitLogEntity
 import com.scamchickenwings.todoapp.data.local.entity.HabitScheduleEntity
@@ -25,8 +27,9 @@ import com.scamchickenwings.todoapp.data.local.entity.TodoEntity
         HabitScheduleEntity::class,
         TodoEntity::class,
         ReminderEntity::class,
+        CalendarEventEntity::class,
     ],
-    version = 1,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -36,6 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun habitScheduleDao(): HabitScheduleDao
     abstract fun todoDao(): TodoDao
     abstract fun reminderDao(): ReminderDao
+    abstract fun calendarEventDao(): CalendarEventDao
 
     companion object {
         const val NAME = "todoapp.db"

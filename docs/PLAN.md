@@ -17,7 +17,7 @@ Tracks progress only. Two sources define what to build:
 | | 6 | Reminders | Done |
 | | 7 | Reports, settings, demo data | In progress: E01 to E03 done, F09, F10 and F16 left |
 | Should have (priority 1) | 8 | 19 functions | In progress: 13 done (habits, filters, Today, reminders, report) |
-| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G08 | In progress: 11 done (A12 to A16, D09, D13, E07, E08, G01, G02) |
+| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G11 | In progress: 16 done (A12 to A16, D09, D13, E07, E08, G01, G02, G06, G07, G09 to G11) |
 | Phase 2 (needs the server) | 10 | AI planner, H01 to H06 | Not started |
 
 ## How to use this file
@@ -109,7 +109,7 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 
 - [x] Add a `TodoDetailRoute` for S10
 - [x] **B01** Add a todo (S11), from "+ Todo" on the Todos tab
-- [x] **B07** Deadline date and optional time (P06, P07). Time waits for a date; each picker can remove its value
+- [x] **B07** Deadline date and optional time (P06, P07). Time waits for a date; each picker can remove its value. An optional end time (database version 3) waits for the start time and must come after it on the same day; the todo is then overdue after its end
 - [x] **B04** Edit a todo (S11), from S10's ⋮ menu
 - [x] **B02** Todo list (S04), grouped Overdue, Today, each later day, No deadline. Todos done today stay struck through; older done todos wait for the Done filter (B10)
 - [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline, reminder and description; the Priority and Repeat rows come with B08 and B13
@@ -146,7 +146,7 @@ Rules are in section 6.
 - [x] **E01** Weekly report (S05)
 - [x] **E02** Weekly habit completion rate
 - [x] **E03** 7-day habit chart
-- [ ] **F10** Settings (S06): theme choice, week start day (Monday by default), links to S13, demo data, delete all data (P10), app version. So far the tab only links to S13
+- [ ] **F10** Settings (S06): theme choice, week start day (Monday by default), links to S13, demo data, delete all data (P10), app version. Theme choice and the links to S13 and Google Calendar (S17) are there
 - [ ] **F16** Unit tests for streaks, weekly rate and reminder scheduling: confirm those from steps 2 and 6 are complete
 
 Priority 0 is complete here: the app can be demonstrated and handed over.
@@ -219,7 +219,7 @@ Pick in any order.
 - [x] **D13** Notification buttons: complete (+1 on a counted habit), and snooze 10 minutes. "Complete" on yesterday's notification must not check in any day
 - [x] **[test]** Snoozing does not lose the next scheduled reminder (`ReminderSchedulerTest`)
 - [x] **E07** Best performing habit (S05)
-- [x] **E08** Monthly heatmap (S12)
+- [x] **E08** Monthly heatmap (S12). The sticker page (G09) shows the same month as stickers; both open from S05
 - [ ] **F08** Export to JSON or CSV (S14). JSON comes earlier with F13, so CSV is what remains
 - [ ] **F14** Home screen widget with quick check-in (W01). Needs the Jetpack Glance library
 
@@ -230,6 +230,15 @@ Pick in any order.
 - [ ] **G03** Tết break mode
 - [ ] **G04** Pomodoro that adds one to a counted habit
 - [ ] **G05** Natural-language quick add
+
+### Stickers and streaks (G09 to G11)
+
+Light rewards for habits, built on the stickers and streaks the app already has. All three are worked out from the saved check-ins, with no database change.
+
+- [x] **G09** Monthly sticker page (S12, from S05): each day shows the stickers earned that day, so the month fills up; a day with nothing done is a grey ×. Chips show one habit alone, and tapping a day lists its habits. Archived habits keep their stickers but are never counted as missed
+- [x] **G10** Milestone stickers at 7, 30 and 100 completed days in a row, shown on S07. They come from the best streak, so a broken streak does not take them away
+- [x] **G11** Kind comeback after a broken streak: S07 shows "Best: 23 days. Start again today" instead of only 0. On a day the habit is not scheduled, it names the next scheduled day
+- [x] **[test]** Extra: milestones at 6, 7, 30 and 100 days and after a broken streak; the comeback line on scheduled and unscheduled days, and for a habit never completed
 
 ### Todo categories (local, no server needed)
 
@@ -245,15 +254,15 @@ A category groups todos under one topic, such as "Live healthier" or "Phu Quoc t
 Shows deadlines, and habits if wanted, next to the user's other plans. Do it after step 6, because habits have no time of day until D01, and before the AI planner.
 
 - [ ] Google Cloud project with the Calendar API and an OAuth client for the app. Check whether the `calendar.app.created` permission needs Google's review before a public release. In testing mode only 100 listed users can connect, and they must reconnect every 7 days
-- [ ] **G06** Connect and disconnect (S17, from Settings): ask for permission with `AuthorizationClient`, then create a separate "Todo App" calendar. Off by default, with a notice that titles are sent to Google. Disconnecting asks whether to delete that calendar
-- [ ] **G07** Show todos: a date and time makes a timed event, a date alone an all-day event, no deadline nothing. Editing or moving a todo updates its event, deleting removes it, and a done todo keeps its event with "✓" before the title
-- [ ] **G08** Show habits with a reminder time as events repeating on their weekdays. Separate switch, off by default. Changing the schedule ends the old repeating event and starts a new one; archiving or deleting ends it
-- [ ] Table `calendar_events` linking each todo or habit to its Google event, with a pending state. No cascade from todos or habits: the row must outlive a deleted item until its event is deleted too
-- [ ] A WorkManager job sends pending changes when online and retries without creating duplicates
-- [ ] States on S17: not connected, syncing, offline, permission needed again, error
+- [x] **G06** Connect and disconnect (S17, from Settings): ask for permission with `AuthorizationClient`, then create a separate "Todo App" calendar. Off by default, with a notice that titles are sent to Google. Disconnecting asks whether to delete that calendar.
+- [x] **G07** Show todos: a date and time makes a timed event that lasts until the end time, or has no length without one (the app never makes one up), a date alone an all-day event, no deadline nothing. Editing or moving a todo updates its event, deleting removes it, and a done todo keeps its event with "✓" before the title. Todos done before the day of connecting are left out
+- [ ] **G08** Show habits with a time as events repeating on their weekdays. The user chooses the start and an optional end time on S08, as todos do in B07; no made-up length. Separate switch, off by default. Changing the schedule ends the old repeating event and starts a new one; archiving or deleting ends it
+- [x] Table `calendar_events` (database version 2) linking each todo or habit to its Google event. It stores what was last sent instead of a pending state, and each sync sends the differences, so nothing is missed when the app stops halfway. No cascade from todos or habits: the row must outlive a deleted item until its event is deleted too
+- [x] A WorkManager job sends pending changes when online and retries without creating duplicates
+- [x] States on S17: not connected, syncing, offline, permission needed again, error, calendar deleted in Google
 - [ ] "Delete all data" (P10) also disconnects, and asks about the Google calendar
-- [ ] **[test]** Extra: mapping of todos and `days_mask` to events, in pure Kotlin
-- [ ] **[test]** Extra: a todo created and deleted offline sends nothing; one deleted offline after syncing removes its event later
+- [ ] **[test]** Extra: mapping of todos and `days_mask` to events, in pure Kotlin. Todos done, `days_mask` comes with G08
+- [x] **[test]** Extra: a todo created and deleted offline sends nothing; one deleted offline after syncing removes its event later
 
 Rules: one way only, from the app to Google, so edits made in Google Calendar do not come back and may be overwritten. Events have no Google alerts, because the app already reminds, and do not mark the user as busy.
 
@@ -308,13 +317,14 @@ Made after the sheet and design doc were written; where they differ, these apply
 - **The AI planner uses Claude Haiku 5.5** (`claude-haiku-5-5`), the cheapest current Claude model, because drafting a list is a simple task. Keep token use low: effort `low`, a short system prompt, a capped number of items and short descriptions. Keep the model name in the server config, so it can change without a code change.
 - **AI plans may suggest habits as well as todos** (H06), from the first version, because goals like "live healthier" are mostly habits.
 - **Google Calendar is one way, from the app to Google** (G06 to G08), in its own calendar and off by default. Two-way sync would bring conflicts and accidental deletions.
+- **Rewards stay light and only for habits** (G09 to G11). No points, levels, coins or leaderboards, no rewards for todos, and no punishment for a missed day.
 
 ## Open questions
 
 1. **Default reminder time (before step 7):** it only pre-fills the time picker. It is a stored setting, but S06 lists no control for it. Proposed: add it to S06.
 2. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
 3. **AI budget (before step 10):** whose API account pays, and how many plans a day per user.
-4. **UI for S15, S16, S17 and P14:** not in Figma yet. Draw them before building.
+4. **UI for S15, S16, S17, P14 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
 
 ## Technical notes
 

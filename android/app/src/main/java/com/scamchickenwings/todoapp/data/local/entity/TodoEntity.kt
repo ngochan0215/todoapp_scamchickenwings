@@ -23,6 +23,7 @@ data class TodoEntity(
     @ColumnInfo(defaultValue = "1") val priority: Int = PRIORITY_MEDIUM,
     @ColumnInfo(name = "due_date") val dueDate: LocalDate? = null,
     @ColumnInfo(name = "due_time") val dueTime: LocalTime? = null,
+    @ColumnInfo(name = "end_time") val endTime: LocalTime? = null,
     @ColumnInfo(name = "repeat_days_mask") val repeatDaysMask: Int? = null,
     @ColumnInfo(name = "is_done", defaultValue = "0") val isDone: Boolean = false,
     @ColumnInfo(name = "done_at") val doneAt: Long? = null,
