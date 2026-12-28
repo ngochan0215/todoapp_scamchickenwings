@@ -47,6 +47,7 @@ import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.IconTile
 import com.scamchickenwings.todoapp.ui.components.LegendItem
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.MonthCalendar
 import com.scamchickenwings.todoapp.ui.components.dashedOutline
 import com.scamchickenwings.todoapp.ui.components.detailCard
@@ -62,7 +63,7 @@ import java.time.format.FormatStyle
 @Composable
 fun MonthHeatRoute(onBack: () -> Unit, viewModel: MonthHeatViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    MonthHeatScreen(state, onBack, viewModel::previousMonth, viewModel::nextMonth, viewModel::select)
+    MonthHeatScreen(state, onBack, viewModel::previousMonth, viewModel::nextMonth, viewModel::select, viewModel::retry)
 }
 
 /** S12 */
@@ -73,6 +74,7 @@ fun MonthHeatScreen(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onSelect: (LocalDate) -> Unit,
+    onRetry: () -> Unit,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -91,10 +93,7 @@ fun MonthHeatScreen(
         ) {
             when (state) {
                 MonthHeatState.Loading -> Unit
-                MonthHeatState.Failed -> EmptyState(
-                    title = stringResource(R.string.month_title),
-                    body = stringResource(R.string.error_generic),
-                )
+                MonthHeatState.Failed -> LoadFailedBanner(onRetry)
                 MonthHeatState.Empty -> EmptyState(
                     title = stringResource(R.string.report_empty_title),
                     body = stringResource(R.string.month_empty_body),

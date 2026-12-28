@@ -14,6 +14,7 @@ import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
+import com.scamchickenwings.todoapp.ui.dataCall
 import com.scamchickenwings.todoapp.ui.navigation.TodoEditRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.DayOfWeek
@@ -41,6 +42,10 @@ data class TodoEditState(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val notFound: Boolean = false,
+    /** F12: the form could not be read; "Try again" does it afresh. */
+    val loadFailed: Boolean = false,
+    /** F12: the database did not take it. What was typed is still in the form. */
+    val saveFailed: Boolean = false,
     /** D02: the time of day a new reminder starts with. */
     val defaultRemindTime: LocalTime = Settings.FALLBACK_REMIND_TIME,
     /** B15: what the category picker (P14) offers. */
@@ -116,14 +121,23 @@ constructor(
 
     private fun load(id: Long) {
         viewModelScope.launch {
-            val todo = repository.observeTodo(id).first()
-            if (todo == null) {
-                _state.update { it.copy(loading = false, notFound = true) }
-                return@launch
+            val read = dataCall(failed = false) {
+                val todo = repository.observeTodo(id).first()
+                if (todo == null) {
+                    _state.update { it.copy(loading = false, notFound = true) }
+                    return@dataCall true
+                }
+                val form = TodoForm.from(todo, reminders.observeForTodo(id).first())
+                _state.update { it.copy(loading = false, form = form, initial = form) }
+                true
             }
-            val form = TodoForm.from(todo, reminders.observeForTodo(id).first())
-            _state.update { it.copy(loading = false, form = form, initial = form) }
+            if (!read) _state.update { it.copy(loadFailed = true) }
         }
+    }
+
+    fun retry() {
+        _state.update { it.copy(loadFailed = false) }
+        if (todoId != null) load(todoId)
     }
 
     fun setTitle(value: String) = edit { copy(title = value) }
@@ -157,12 +171,15 @@ constructor(
             _state.update { it.copy(showErrors = true) }
             return
         }
-        _state.update { it.copy(saving = true, showErrors = true) }
+        _state.update { it.copy(saving = true, showErrors = true, saveFailed = false) }
         viewModelScope.launch {
             try {
                 val draft = current.form.toDraft()
-                if (todoId == null) repository.create(draft) else repository.update(todoId, draft)
-                _state.update { it.copy(saving = false, saved = true) }
+                val saved = dataCall(failed = false) {
+                    if (todoId == null) repository.create(draft) else repository.update(todoId, draft)
+                    true
+                }
+                _state.update { it.copy(saving = false, saved = saved, saveFailed = !saved) }
             } catch (e: TodoRuleException) {
                 // The form checks the same rules first, so only a todo deleted meanwhile, or a time
                 // that passed in the moment between, gets here.

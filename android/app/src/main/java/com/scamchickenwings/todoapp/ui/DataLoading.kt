@@ -32,18 +32,18 @@ class DataLoader {
 }
 
 /**
- * F12: runs a write. A database error (a full disk, a damaged file) or a settings file that can't be
+ * F12: runs a call to a repository. A database error (a full disk, a damaged file) or a settings file that can't be
  * written gives [failed] instead of a crash; broken rules still go to the caller.
  */
-suspend fun <T> dataWrite(failed: T, block: suspend () -> T): T =
+suspend fun <T> dataCall(failed: T, block: suspend () -> T): T =
     try {
         block()
     } catch (e: SQLException) {
-        Log.e(TAG, "Database write failed", e)
+        Log.e(TAG, "Database call failed", e)
         failed
     } catch (e: IOException) {
-        Log.e(TAG, "Storage write failed", e)
+        Log.e(TAG, "Storage call failed", e)
         failed
     }
 
-private const val TAG = "DataWrite"
+private const val TAG = "DataCall"

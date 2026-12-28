@@ -57,20 +57,19 @@ import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.DangerDialog
 import com.scamchickenwings.todoapp.ui.components.DayCell
+import com.scamchickenwings.todoapp.ui.components.HabitIcon
+import com.scamchickenwings.todoapp.ui.components.IconTile
 import com.scamchickenwings.todoapp.ui.components.LegendItem
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.MilestoneSticker
 import com.scamchickenwings.todoapp.ui.components.MonthCalendar
-import com.scamchickenwings.todoapp.ui.components.EmptyState
-import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.MoreMenu
-import com.scamchickenwings.todoapp.ui.components.detailCard
-import com.scamchickenwings.todoapp.ui.components.IconTile
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SecondaryButton
 import com.scamchickenwings.todoapp.ui.components.TextActionButton
-import com.scamchickenwings.todoapp.ui.habit.CheckInSheet
-import com.scamchickenwings.todoapp.ui.todo.formatDueDate
+import com.scamchickenwings.todoapp.ui.components.detailCard
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
+import com.scamchickenwings.todoapp.ui.habit.CheckInSheet
 import com.scamchickenwings.todoapp.ui.habit.StampState
 import com.scamchickenwings.todoapp.ui.habit.WeekDay
 import com.scamchickenwings.todoapp.ui.habit.WeekMarkState
@@ -81,6 +80,7 @@ import com.scamchickenwings.todoapp.ui.habit.scheduleText
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
+import com.scamchickenwings.todoapp.ui.todo.formatDueDate
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -124,6 +124,7 @@ fun HabitDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: Habi
         snackbar = snackbar,
         actions = HabitDetailActions(
             back = onBack,
+            retry = viewModel::retry,
             edit = { (state as? HabitDetailState.Loaded)?.let { onEdit(it.habit.id) } },
             delete = viewModel::delete,
             archive = viewModel::archive,
@@ -139,6 +140,7 @@ fun HabitDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: Habi
 
 class HabitDetailActions(
     val back: () -> Unit,
+    val retry: () -> Unit,
     val edit: () -> Unit,
     val delete: () -> Unit,
     val archive: () -> Unit,
@@ -174,11 +176,7 @@ fun HabitDetailScreen(state: HabitDetailState, snackbar: SnackbarHostState, acti
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (state) {
                 HabitDetailState.Loading, HabitDetailState.Gone -> Unit
-                HabitDetailState.Failed -> EmptyState(
-                    title = stringResource(R.string.nav_habits),
-                    body = stringResource(R.string.error_generic),
-                    modifier = Modifier.padding(horizontal = Spacing.screenMargin),
-                )
+                HabitDetailState.Failed -> LoadFailedBanner(actions.retry, Modifier.padding(horizontal = Spacing.screenMargin))
                 is HabitDetailState.Loaded -> DetailBody(state, actions)
             }
         }

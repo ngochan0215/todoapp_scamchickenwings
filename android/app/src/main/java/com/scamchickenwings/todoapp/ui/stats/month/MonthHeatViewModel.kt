@@ -8,6 +8,7 @@ import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.domain.stats.Completion
 import com.scamchickenwings.todoapp.domain.stats.WeeklyStats
 import com.scamchickenwings.todoapp.domain.stats.historiesOf
+import com.scamchickenwings.todoapp.ui.DataLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.YearMonth
@@ -16,7 +17,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -57,36 +57,41 @@ constructor(
 
     private val choice = MutableStateFlow(Choice())
 
+    private val loader = DataLoader()
+
     val state: StateFlow<MonthHeatState> =
-        ticker.observe()
-            .flatMapLatest { today ->
-                val histories = combine(
-                    habits.observeHabits(),
-                    habits.observeSchedules(),
-                    habits.observeLogsUpTo(today),
-                    ::historiesOf,
-                )
-                combine(histories, settings.weekStartDay, choice) { byHabit, weekStart, chosen ->
-                    if (byHabit.isEmpty()) return@combine MonthHeatState.Empty
-                    val current = YearMonth.from(today)
-                    val month = current.plusMonths(chosen.offset)
-                    val weeks = heatWeeks(byHabit.values, month, weekStart, today)
-                    val days = weeks.flatten().filterNotNull()
-                    val selected = days.firstOrNull { it.date == (chosen.day ?: today) }
-                    MonthHeatState.Loaded(
-                        today = today,
-                        month = month,
-                        weeks = weeks,
-                        total = WeeklyStats.rate(byHabit.values.toList(), days.map { it.date }, today),
-                        canGoBack = month > firstMonth(byHabit.keys, today),
-                        canGoForward = month < current,
-                        selected = selected,
-                        selectedHabits = selected?.let { heatHabits(byHabit, it.date) }.orEmpty(),
+        loader.load<MonthHeatState>(MonthHeatState.Loading, MonthHeatState.Failed) {
+            ticker.observe()
+                .flatMapLatest { today ->
+                    val histories = combine(
+                        habits.observeHabits(),
+                        habits.observeSchedules(),
+                        habits.observeLogsUpTo(today),
+                        ::historiesOf,
                     )
+                    combine(histories, settings.weekStartDay, choice) { byHabit, weekStart, chosen ->
+                        if (byHabit.isEmpty()) return@combine MonthHeatState.Empty
+                        val current = YearMonth.from(today)
+                        val month = current.plusMonths(chosen.offset)
+                        val weeks = heatWeeks(byHabit.values, month, weekStart, today)
+                        val days = weeks.flatten().filterNotNull()
+                        val selected = days.firstOrNull { it.date == (chosen.day ?: today) }
+                        MonthHeatState.Loaded(
+                            today = today,
+                            month = month,
+                            weeks = weeks,
+                            total = WeeklyStats.rate(byHabit.values.toList(), days.map { it.date }, today),
+                            canGoBack = month > firstMonth(byHabit.keys, today),
+                            canGoForward = month < current,
+                            selected = selected,
+                            selectedHabits = selected?.let { heatHabits(byHabit, it.date) }.orEmpty(),
+                        )
+                    }
                 }
-            }
-            .catch { emit(MonthHeatState.Failed) }
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MonthHeatState.Loading)
+
+    fun retry() = loader.retry()
 
     fun previousMonth() = choice.update { it.copy(offset = it.offset - 1) }
 

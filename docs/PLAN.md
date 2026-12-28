@@ -195,9 +195,9 @@ Reports
 Settings and quality
 
 - [x] **F03** Dark theme: System, Light or Dark in Settings (S06)
-- [ ] **F12** Friendly message on database errors, no crash (P12)
+- [x] **F12** Friendly message on database errors, no crash (P12): a screen that can't be read shows a banner with "Try again", and a form that can't be saved keeps what was typed (`ui/DataLoading.kt`)
 - [x] **F13** Import from JSON (S14): checks `schema_version`, shows what is in the file, then replaces everything in one transaction and sets the alarms again. A damaged file changes nothing
-- [ ] **F15** Accessibility pass: icon descriptions, system font size, no meaning by color alone
+- [x] **F15** Accessibility pass: icon descriptions, system font size (chips, stickers and calendar cells grow with it), no meaning by color alone
 
 ---
 

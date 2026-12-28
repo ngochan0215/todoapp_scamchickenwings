@@ -107,7 +107,7 @@ fun HabitStickerTile(
 
     Column(
         modifier
-            .size(TileWidth, TileHeight)
+            .size(TileWidth.withFontScale(), TileHeight.withFontScale())
             .combinedClickable(
                 enabled = state != TileState.Skipped || onLongPress != null,
                 role = Role.Checkbox,
@@ -153,7 +153,7 @@ fun HabitStickerTile(
 /** A tile-shaped placeholder while Today loads (Figma "Habit sticker tile", Loading). */
 @Composable
 fun HabitStickerTilePlaceholder(modifier: Modifier = Modifier) {
-    Box(modifier.size(TileWidth, TileHeight).background(TodoTheme.colors.sunken, TodoTheme.shapes.page))
+    Box(modifier.size(TileWidth.withFontScale(), TileHeight.withFontScale()).background(TodoTheme.colors.sunken, TodoTheme.shapes.page))
 }
 
 /** Names a group and says how much is left (Figma "Section header"). */

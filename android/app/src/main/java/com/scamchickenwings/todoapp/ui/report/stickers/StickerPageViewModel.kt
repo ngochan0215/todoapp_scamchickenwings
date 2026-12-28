@@ -8,6 +8,7 @@ import com.scamchickenwings.todoapp.data.repository.HabitRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
+import com.scamchickenwings.todoapp.ui.DataLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.YearMonth
@@ -16,7 +17,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -67,44 +67,49 @@ constructor(
     private val today: StateFlow<LocalDate> =
         ticker.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), todayProvider.today())
 
+    private val loader = DataLoader()
+
     val state: StateFlow<StickerPageState> =
-        combine(today, monthOffset) { day, offset -> day to YearMonth.from(day).plusMonths(offset) }
-            .flatMapLatest { (day, month) ->
-                val habits = combine(repository.observeHabits(), repository.observeArchived()) { active, archived -> active + archived }
-                val choices = combine(filter, picked, settings.weekStartDay, ::Triple)
-                combine(
-                    habits,
-                    repository.observeLogsBetween(month.atDay(1), month.atEndOfMonth()),
-                    repository.observeSchedules(),
-                    choices,
-                ) { all, logs, schedules, (filterId, pickedDay, weekStart) ->
-                    if (all.isEmpty()) return@combine StickerPageState.Empty
-                    val active = all.filterNot { it.isArchived }
-                    // A habit archived or deleted meanwhile has no chip, so the page falls back to all.
-                    val only = active.firstOrNull { it.id == filterId }
-                    val weeks = stickerMonth(
-                        habits = only?.let(::listOf) ?: all,
-                        logs = logs,
-                        schedules = ScheduleResolver.byHabit(schedules),
-                        month = month,
-                        today = day,
-                        weekStart = weekStart,
-                    )
-                    val months = stickerMonths(all, day)
-                    StickerPageState.Loaded(
-                        habits = active,
-                        filter = only?.id,
-                        today = day,
-                        month = month,
-                        weeks = weeks,
-                        canGoBack = month > months.start,
-                        canGoForward = month < months.endInclusive,
-                        selected = weeks.flatten().firstOrNull { it?.date == (pickedDay ?: day) },
-                    )
+        loader.load<StickerPageState>(StickerPageState.Loading, StickerPageState.Failed) {
+            combine(today, monthOffset) { day, offset -> day to YearMonth.from(day).plusMonths(offset) }
+                .flatMapLatest { (day, month) ->
+                    val habits = combine(repository.observeHabits(), repository.observeArchived()) { active, archived -> active + archived }
+                    val choices = combine(filter, picked, settings.weekStartDay, ::Triple)
+                    combine(
+                        habits,
+                        repository.observeLogsBetween(month.atDay(1), month.atEndOfMonth()),
+                        repository.observeSchedules(),
+                        choices,
+                    ) { all, logs, schedules, (filterId, pickedDay, weekStart) ->
+                        if (all.isEmpty()) return@combine StickerPageState.Empty
+                        val active = all.filterNot { it.isArchived }
+                        // A habit archived or deleted meanwhile has no chip, so the page falls back to all.
+                        val only = active.firstOrNull { it.id == filterId }
+                        val weeks = stickerMonth(
+                            habits = only?.let(::listOf) ?: all,
+                            logs = logs,
+                            schedules = ScheduleResolver.byHabit(schedules),
+                            month = month,
+                            today = day,
+                            weekStart = weekStart,
+                        )
+                        val months = stickerMonths(all, day)
+                        StickerPageState.Loaded(
+                            habits = active,
+                            filter = only?.id,
+                            today = day,
+                            month = month,
+                            weeks = weeks,
+                            canGoBack = month > months.start,
+                            canGoForward = month < months.endInclusive,
+                            selected = weeks.flatten().firstOrNull { it?.date == (pickedDay ?: day) },
+                        )
+                    }
                 }
-            }
-            .catch { emit(StickerPageState.Failed) }
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StickerPageState.Loading)
+
+    fun retry() = loader.retry()
 
     fun previousMonth() = monthOffset.update { it - 1 }
 

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.data.calendar.AccessResult
 import com.scamchickenwings.todoapp.data.repository.CalendarRepository
 import com.scamchickenwings.todoapp.domain.model.CalendarStatus
+import com.scamchickenwings.todoapp.ui.dataCall
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -41,16 +42,18 @@ class GoogleCalendarViewModel @Inject constructor(private val repository: Calend
     val events: Flow<GoogleCalendarEvent> = _events.receiveAsFlow()
 
     /** [calendarName] is the calendar's title in Google Calendar. */
-    fun connect(calendarName: String) = whenFree { onAccess(repository.requestAccess(), calendarName) }
-
-    fun onConsent(data: Intent?, calendarName: String) =
-        whenFree { onAccess(repository.readConsent(data), calendarName) }
-
-    fun retry() {
-        viewModelScope.launch { repository.retry() }
+    fun connect(calendarName: String) = whenFree(GoogleCalendarEvent.ConnectFailed) {
+        onAccess(repository.requestAccess(), calendarName)
     }
 
-    fun disconnect(deleteCalendar: Boolean) = whenFree {
+    fun onConsent(data: Intent?, calendarName: String) =
+        whenFree(GoogleCalendarEvent.ConnectFailed) { onAccess(repository.readConsent(data), calendarName) }
+
+    fun retry() {
+        viewModelScope.launch { dataCall(Unit) { repository.retry() } }
+    }
+
+    fun disconnect(deleteCalendar: Boolean) = whenFree(GoogleCalendarEvent.DisconnectFailed) {
         if (!repository.disconnect(deleteCalendar)) _events.send(GoogleCalendarEvent.DisconnectFailed)
     }
 
@@ -64,11 +67,12 @@ class GoogleCalendarViewModel @Inject constructor(private val repository: Calend
         }
     }
 
-    private fun whenFree(block: suspend () -> Unit) {
+    /** [failure] is sent when the database fails on the way (F12). */
+    private fun whenFree(failure: GoogleCalendarEvent, block: suspend () -> Unit) {
         if (!busy.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
             try {
-                block()
+                if (!dataCall(failed = false) { block(); true }) _events.send(failure)
             } finally {
                 busy.value = false
             }

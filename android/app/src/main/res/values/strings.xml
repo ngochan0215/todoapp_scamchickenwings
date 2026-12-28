@@ -20,6 +20,7 @@
     <string name="action_delete">Delete</string>
     <string name="action_archive">Archive</string>
     <string name="counter">%1$d/%2$d</string>
+    <string name="error_not_saved">This couldn’t be saved. What you typed is still here, so try again.</string>
     <string name="error_generic">Something went wrong. Try again.</string>
 
     <!-- Weekdays, Monday first (DayOfWeek order) -->
@@ -370,7 +371,6 @@
     <!-- S02 Today -->
     <string name="today_loading_status">Loading your day…</string>
     <string name="today_failed_status">Something went wrong</string>
-    <string name="today_load_failed">Your list didn’t load. Your data is still on this phone.</string>
     <string name="load_failed">This didn’t load. Your data is still on this phone.</string>
     <string name="action_try_again">Try again</string>
     <string name="today_fresh_title">A fresh page</string>

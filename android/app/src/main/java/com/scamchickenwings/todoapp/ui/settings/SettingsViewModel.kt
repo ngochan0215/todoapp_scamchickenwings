@@ -8,7 +8,7 @@ import com.scamchickenwings.todoapp.data.repository.UserDataRepository
 import com.scamchickenwings.todoapp.domain.model.CalendarStatus
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
-import com.scamchickenwings.todoapp.ui.dataWrite
+import com.scamchickenwings.todoapp.ui.dataCall
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -78,7 +78,7 @@ class SettingsViewModel @Inject constructor(
 
     private fun run(block: suspend () -> SettingsEvent?) {
         viewModelScope.launch {
-            dataWrite(failed = SettingsEvent.FAILED, block)?.let { _events.send(it) }
+            dataCall(failed = SettingsEvent.FAILED, block)?.let { _events.send(it) }
         }
     }
 }

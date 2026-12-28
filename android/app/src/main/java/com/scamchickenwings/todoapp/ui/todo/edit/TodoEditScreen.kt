@@ -33,6 +33,8 @@ import com.scamchickenwings.todoapp.ui.category.CategoryPickerSheet
 import com.scamchickenwings.todoapp.ui.components.ActionBar
 import com.scamchickenwings.todoapp.ui.components.CloseTopBar
 import com.scamchickenwings.todoapp.ui.components.DiscardDialog
+import com.scamchickenwings.todoapp.ui.components.FieldError
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.PickerField
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.RepeatOnField
@@ -76,6 +78,7 @@ fun TodoEditRoute(onClose: () -> Unit, viewModel: TodoEditViewModel = hiltViewMo
             reminderOn = viewModel::setReminderOn,
             reminderAt = viewModel::setReminderAt,
             save = viewModel::save,
+            retry = viewModel::retry,
         ),
     )
 }
@@ -92,6 +95,7 @@ class TodoEditActions(
     val reminderOn: (Boolean) -> Unit,
     val reminderAt: (LocalDateTime) -> Unit,
     val save: () -> Unit,
+    val retry: () -> Unit,
 )
 
 /** S11. End time is not in the design; it follows the Time field. */
@@ -120,6 +124,7 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
         },
         bottomBar = {
             ActionBar {
+                if (state.saveFailed) FieldError(stringResource(R.string.error_not_saved), Modifier.padding(bottom = Spacing.x8))
                 PrimaryButton(
                     text = stringResource(R.string.todo_save),
                     onClick = actions.save,
@@ -128,7 +133,9 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
             }
         },
     ) { padding ->
-        if (!state.loading) {
+        if (state.loadFailed) {
+            LoadFailedBanner(actions.retry, Modifier.padding(padding).padding(horizontal = Spacing.screenMargin))
+        } else if (!state.loading) {
             FormBody(
                 state = state,
                 actions = actions,

@@ -42,8 +42,8 @@ import com.scamchickenwings.todoapp.ui.components.BackTopBar
 import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.DangerDialog
-import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.MoreMenu
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SecondaryButton
@@ -87,6 +87,7 @@ fun TodoDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: TodoD
         snackbar = snackbar,
         actions = TodoDetailActions(
             back = onBack,
+            retry = viewModel::retry,
             edit = { (state as? TodoDetailState.Loaded)?.let { onEdit(it.todo.id) } },
             delete = viewModel::delete,
             setDone = viewModel::setDone,
@@ -96,6 +97,7 @@ fun TodoDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: TodoD
 
 class TodoDetailActions(
     val back: () -> Unit,
+    val retry: () -> Unit,
     val edit: () -> Unit,
     val delete: () -> Unit,
     val setDone: (Boolean) -> Unit,
@@ -134,11 +136,7 @@ fun TodoDetailScreen(state: TodoDetailState, snackbar: SnackbarHostState, action
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (state) {
                 TodoDetailState.Loading, TodoDetailState.Gone -> Unit
-                TodoDetailState.Failed -> EmptyState(
-                    title = stringResource(R.string.nav_todos),
-                    body = stringResource(R.string.error_generic),
-                    modifier = Modifier.padding(horizontal = Spacing.screenMargin),
-                )
+                TodoDetailState.Failed -> LoadFailedBanner(actions.retry, Modifier.padding(horizontal = Spacing.screenMargin))
                 is TodoDetailState.Loaded -> DetailBody(state)
             }
         }

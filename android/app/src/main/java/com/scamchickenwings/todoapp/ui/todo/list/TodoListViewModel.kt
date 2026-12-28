@@ -7,6 +7,8 @@ import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
 import com.scamchickenwings.todoapp.domain.model.Todo
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
+import com.scamchickenwings.todoapp.ui.DataLoader
+import com.scamchickenwings.todoapp.ui.dataCall
 import com.scamchickenwings.todoapp.ui.habit.monthWeeks
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
@@ -124,13 +126,18 @@ constructor(
         val sort: TodoSort = TodoSort.Deadline,
     )
 
+    private val loader = DataLoader()
+
     val state: StateFlow<TodoListState> =
-        combine(filter, jumpedTo, doneMonths, today, ::Query)
-            .combine(_query.map { it.orEmpty().trim() }.distinctUntilChanged()) { q, search -> q.copy(search = search) }
-            .combine(sort) { q, sort -> q.copy(sort = sort) }
-            .flatMapLatest { q -> load(q) }
-            .catch { emit(TodoListState.Failed) }
+        loader.load<TodoListState>(TodoListState.Loading, TodoListState.Failed) {
+            combine(filter, jumpedTo, doneMonths, today, ::Query)
+                .combine(_query.map { it.orEmpty().trim() }.distinctUntilChanged()) { q, search -> q.copy(search = search) }
+                .combine(sort) { q, sort -> q.copy(sort = sort) }
+                .flatMapLatest { q -> load(q) }
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodoListState.Loading)
+
+    fun retry() = loader.retry()
 
     val dayPicker: StateFlow<DayPickerState?> =
         pickerMonth
@@ -153,6 +160,8 @@ constructor(
                     )
                 }
             }
+            .catch { emit(null) }
+            // F12: the sheet closes; the list behind it says what is wrong.
             .catch { emit(null) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -267,7 +276,7 @@ constructor(
     private fun run(block: suspend () -> TodoListEvent?) {
         viewModelScope.launch {
             val event = try {
-                block()
+                dataCall(failed = TodoListEvent.Failed, block)
             } catch (e: TodoRuleException) {
                 // NOT_FOUND: deleted elsewhere in the meantime
                 TodoListEvent.Failed

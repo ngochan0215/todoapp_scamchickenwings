@@ -231,7 +231,7 @@ fun WeekMark(state: WeekMarkState, color: Color, modifier: Modifier = Modifier) 
 fun DayCell(day: Int, state: WeekMarkState, color: Color, label: String, modifier: Modifier = Modifier) {
     val shape = TodoTheme.shapes.dayCell
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val box = modifier.height(44.dp).clearAndSetSemantics { contentDescription = label }
+    val box = modifier.height(44.dp.withFontScale()).clearAndSetSemantics { contentDescription = label }
     val (styled, numeral, mark) = when (state) {
         WeekMarkState.Done -> Triple(
             box.shadow(2.dp, shape, ambientColor = TodoTheme.colors.stickerShadow, spotColor = TodoTheme.colors.stickerShadow)

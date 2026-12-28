@@ -35,7 +35,9 @@ import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.CloseTopBar
 import com.scamchickenwings.todoapp.ui.components.CountStepper
 import com.scamchickenwings.todoapp.ui.components.DiscardDialog
+import com.scamchickenwings.todoapp.ui.components.FieldError
 import com.scamchickenwings.todoapp.ui.components.IconTile
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.PickerField
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.RepeatOnField
@@ -74,6 +76,7 @@ fun HabitEditRoute(onClose: () -> Unit, viewModel: HabitEditViewModel = hiltView
             reminderOn = viewModel::setReminderOn,
             reminderTime = viewModel::setReminderTime,
             save = viewModel::save,
+            retry = viewModel::retry,
         ),
     )
 }
@@ -90,6 +93,7 @@ class HabitEditActions(
     val reminderOn: (Boolean) -> Unit,
     val reminderTime: (LocalTime) -> Unit,
     val save: () -> Unit,
+    val retry: () -> Unit,
 )
 
 @Composable
@@ -111,9 +115,11 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
                 onClose = close,
             )
         },
-        bottomBar = { SaveBar(enabled = !state.loading && !state.saving, onSave = actions.save) },
+        bottomBar = { SaveBar(enabled = !state.loading && !state.saving, failed = state.saveFailed, onSave = actions.save) },
     ) { padding ->
-        if (!state.loading) {
+        if (state.loadFailed) {
+            LoadFailedBanner(actions.retry, Modifier.padding(padding).padding(horizontal = Spacing.screenMargin))
+        } else if (!state.loading) {
             FormBody(
                 state = state,
                 actions = actions,
@@ -242,8 +248,11 @@ private fun FormBody(
 }
 
 @Composable
-private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
-    ActionBar { PrimaryButton(text = stringResource(R.string.habit_save), onClick = onSave, enabled = enabled) }
+private fun SaveBar(enabled: Boolean, failed: Boolean, onSave: () -> Unit) {
+    ActionBar {
+        if (failed) FieldError(stringResource(R.string.error_not_saved), Modifier.padding(bottom = Spacing.x8))
+        PrimaryButton(text = stringResource(R.string.habit_save), onClick = onSave, enabled = enabled)
+    }
 }
 
 private val HabitError.message: Int

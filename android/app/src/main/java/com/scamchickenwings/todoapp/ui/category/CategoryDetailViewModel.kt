@@ -10,7 +10,7 @@ import com.scamchickenwings.todoapp.data.repository.TodoRepository
 import com.scamchickenwings.todoapp.domain.model.Category
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
 import com.scamchickenwings.todoapp.ui.DataLoader
-import com.scamchickenwings.todoapp.ui.dataWrite
+import com.scamchickenwings.todoapp.ui.dataCall
 import com.scamchickenwings.todoapp.ui.navigation.CategoryDetailRoute
 import com.scamchickenwings.todoapp.ui.todo.list.TodoListEvent
 import com.scamchickenwings.todoapp.ui.todo.list.TodoListItem
@@ -93,7 +93,7 @@ constructor(
     private fun run(block: suspend () -> TodoListEvent?) {
         viewModelScope.launch {
             val event = try {
-                dataWrite(failed = TodoListEvent.Failed, block)
+                dataCall(failed = TodoListEvent.Failed, block)
             } catch (e: TodoRuleException) {
                 // NOT_FOUND: deleted elsewhere in the meantime
                 TodoListEvent.Failed

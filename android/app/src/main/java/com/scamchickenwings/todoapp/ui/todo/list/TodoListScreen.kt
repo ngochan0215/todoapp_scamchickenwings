@@ -48,6 +48,7 @@ import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.FilterChip
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.RootTopBar
 import com.scamchickenwings.todoapp.ui.components.SearchField
 import com.scamchickenwings.todoapp.ui.components.SectionHeader
@@ -73,6 +74,7 @@ private const val LOAD_AHEAD = 4
 
 class TodoListActions(
     val onAddTodo: () -> Unit,
+    val onRetry: () -> Unit,
     val onOpenTodo: (Long) -> Unit,
     val onOpenCategories: () -> Unit,
     val onToggleDone: (TodoListItem) -> Unit,
@@ -125,6 +127,7 @@ fun TodoListRoute(
         snackbar = snackbar,
         actions = TodoListActions(
             onAddTodo = onAddTodo,
+            onRetry = viewModel::retry,
             onOpenTodo = onOpenTodo,
             onOpenCategories = onOpenCategories,
             onToggleDone = viewModel::toggleDone,
@@ -220,12 +223,7 @@ fun TodoListScreen(state: TodoListState, query: String?, snackbar: SnackbarHostS
             when (state) {
                 // Room answers within a frame; a blank list avoids a spinner flash.
                 TodoListState.Loading -> Unit
-                TodoListState.Failed -> item(key = "failed") {
-                    EmptyState(
-                        title = stringResource(R.string.nav_todos),
-                        body = stringResource(R.string.error_generic),
-                    )
-                }
+                TodoListState.Failed -> item(key = "failed") { LoadFailedBanner(actions.onRetry) }
                 is TodoListState.Loaded -> loadedList(state, actions)
             }
         }

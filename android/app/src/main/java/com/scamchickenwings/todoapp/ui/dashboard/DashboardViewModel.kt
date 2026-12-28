@@ -7,16 +7,18 @@ import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
-import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
+import com.scamchickenwings.todoapp.ui.DataLoader
+import com.scamchickenwings.todoapp.ui.dataCall
 import com.scamchickenwings.todoapp.ui.habit.weekOf
 import com.scamchickenwings.todoapp.ui.todo.list.TodoListItem
 import com.scamchickenwings.todoapp.ui.todo.list.TodoSections
 import com.scamchickenwings.todoapp.ui.todo.list.TodoStatus
-import java.time.Clock
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -24,18 +26,16 @@ import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -131,17 +131,13 @@ constructor(
             .distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TearOff.NOT_YET)
 
-    /** Bumped by "Try again" to subscribe to the database afresh. */
-    private val attempts = MutableStateFlow(0)
+    private val loader = DataLoader()
 
     val state: StateFlow<DashboardState> =
-        attempts
-            .flatMapLatest { attempt ->
-                combine(today, settings.weekStartDay, ::Pair)
-                    .flatMapLatest { (day, weekStart) -> dayState(day, weekStart) }
-                    .onStart { if (attempt > 0) emit(DashboardState.Loading) } // a retry shows the skeleton again
-                    .catch { emit(DashboardState.Failed) }
-            }
+        loader.load<DashboardState>(DashboardState.Loading, DashboardState.Failed) {
+            combine(today, settings.weekStartDay, ::Pair)
+                .flatMapLatest { (day, weekStart) -> dayState(day, weekStart) }
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardState.Loading)
 
     private fun dayState(day: LocalDate, weekStart: DayOfWeek): Flow<DashboardState> {
@@ -172,9 +168,7 @@ constructor(
     private val _events = Channel<DashboardEvent>(Channel.BUFFERED)
     val events: Flow<DashboardEvent> = _events.receiveAsFlow()
 
-    fun retry() {
-        attempts.value++
-    }
+    fun retry() = loader.retry()
 
     /**
      * "Tap to stick" on a due tile (A07), or one more on a partial one (A16); tapping a done tile takes
@@ -244,7 +238,7 @@ constructor(
     private fun run(block: suspend () -> DashboardEvent?) {
         viewModelScope.launch {
             val event = try {
-                block()
+                dataCall(failed = DashboardEvent.Failed(null), block)
             } catch (e: HabitRuleException) {
                 DashboardEvent.Failed(e.errors.firstOrNull())
             } catch (e: TodoRuleException) {

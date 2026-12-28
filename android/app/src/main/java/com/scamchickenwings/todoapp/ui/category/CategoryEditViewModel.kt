@@ -6,7 +6,7 @@ import com.scamchickenwings.todoapp.data.repository.CategoryRepository
 import com.scamchickenwings.todoapp.domain.model.CategoryError
 import com.scamchickenwings.todoapp.domain.model.CategoryRuleException
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
-import com.scamchickenwings.todoapp.ui.dataWrite
+import com.scamchickenwings.todoapp.ui.dataCall
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +40,7 @@ class CategoryEditViewModel @Inject constructor(private val repository: Category
         _state.value = CategoryEditState.Saving
         viewModelScope.launch {
             _state.value = try {
-                dataWrite<CategoryEditState>(failed = CategoryEditState.Failed) {
+                dataCall<CategoryEditState>(failed = CategoryEditState.Failed) {
                     if (id == null) {
                         CategoryEditState.Saved(repository.create(name, icon.key))
                     } else {

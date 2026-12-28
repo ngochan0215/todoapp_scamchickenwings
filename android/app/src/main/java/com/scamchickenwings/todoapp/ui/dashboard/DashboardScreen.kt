@@ -41,12 +41,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.ui.components.AddButton
-import com.scamchickenwings.todoapp.ui.components.Banner
-import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.HabitStickerTile
 import com.scamchickenwings.todoapp.ui.components.HabitStickerTilePlaceholder
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.SectionHeader
 import com.scamchickenwings.todoapp.ui.components.TodayHeader
 import com.scamchickenwings.todoapp.ui.components.TodoRowPlaceholder
@@ -243,13 +242,7 @@ fun DashboardScreen(
                             repeat(3) { TodoRowPlaceholder() }
                         }
                     }
-                    DashboardState.Failed -> Banner(
-                        text = stringResource(R.string.today_load_failed),
-                        tone = BannerTone.Warning,
-                        action = stringResource(R.string.action_try_again),
-                        onAction = actions.onRetry,
-                        modifier = Modifier.padding(horizontal = Spacing.screenMargin),
-                    )
+                    DashboardState.Failed -> LoadFailedBanner(actions.onRetry, Modifier.padding(horizontal = Spacing.screenMargin))
                     is DashboardState.Loaded -> LoadedBody(today, state, actions)
                 }
             }

@@ -46,6 +46,7 @@ import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.FilterChip
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.LegendItem
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.MonthCalendar
 import com.scamchickenwings.todoapp.ui.components.SmallSticker
 import com.scamchickenwings.todoapp.ui.components.StickerDayCell
@@ -69,6 +70,7 @@ fun StickerPageRoute(onBack: () -> Unit, viewModel: StickerPageViewModel = hiltV
         onNextMonth = viewModel::nextMonth,
         onFilter = viewModel::showOnly,
         onPick = viewModel::pick,
+        onRetry = viewModel::retry,
     )
 }
 
@@ -84,6 +86,7 @@ fun StickerPageScreen(
     onNextMonth: () -> Unit,
     onFilter: (Long?) -> Unit,
     onPick: (LocalDate) -> Unit,
+    onRetry: () -> Unit,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -97,11 +100,7 @@ fun StickerPageScreen(
             val margin = Modifier.padding(horizontal = Spacing.screenMargin)
             when (state) {
                 StickerPageState.Loading -> Unit
-                StickerPageState.Failed -> EmptyState(
-                    title = stringResource(R.string.stickers_title),
-                    body = stringResource(R.string.error_generic),
-                    modifier = margin,
-                )
+                StickerPageState.Failed -> LoadFailedBanner(onRetry, margin)
                 StickerPageState.Empty -> EmptyState(
                     title = stringResource(R.string.stickers_empty_title),
                     body = stringResource(R.string.stickers_empty_body),

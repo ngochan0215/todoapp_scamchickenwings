@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.core.util.DaysMask
@@ -182,6 +183,11 @@ fun PickerField(
             )
             Text(
                 value,
+                // At most half the row, so a long category name or a large font leaves room for the label.
+                modifier = Modifier.weight(1f, fill = false),
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 style = TodoTheme.type.labelDefault,
                 color = when {
                     !enabled -> disabled
@@ -248,7 +254,13 @@ fun SegmentedChoice(
                     )
                     Spacer(Modifier.width(Spacing.x4))
                 }
-                Text(option, style = TodoTheme.type.labelDefault, color = content)
+                Text(
+                    option,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = TodoTheme.type.labelDefault,
+                    color = content,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }

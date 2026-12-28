@@ -11,7 +11,7 @@ import com.scamchickenwings.todoapp.domain.model.BackupError
 import com.scamchickenwings.todoapp.domain.model.BackupException
 import com.scamchickenwings.todoapp.domain.model.BackupSummary
 import com.scamchickenwings.todoapp.domain.model.ExportFormat
-import com.scamchickenwings.todoapp.ui.dataWrite
+import com.scamchickenwings.todoapp.ui.dataCall
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
@@ -94,7 +94,7 @@ constructor(
         busy.value = true
         viewModelScope.launch {
             val event = try {
-                dataWrite(failed = BackupEvent.Failed(null), block)
+                dataCall(failed = BackupEvent.Failed(null), block)
             } catch (e: BackupException) {
                 BackupEvent.Failed(e.error)
             } finally {
