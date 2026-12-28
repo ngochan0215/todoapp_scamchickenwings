@@ -181,6 +181,9 @@
     <string name="todo_overdue_since">Overdue, %1$s</string>
     <string name="todo_done_at">Done %1$s</string>
     <string name="todo_marked_done">%1$s done</string>
+    <!-- B13: %2$s is the next one's date, "Thu 17 Dec" -->
+    <string name="todo_marked_done_next">%1$s done. Next one: %2$s</string>
+    <string name="todo_next_added">Next one: %1$s</string>
     <string name="todo_marked_not_done">Marked not done</string>
     <!-- S04 filters, long lists and the Done history (Figma "S04 Todos · Proposal: long lists and history") -->
     <string name="todo_filter_all">All</string>
@@ -210,6 +213,38 @@
     <string name="todos_done_empty_body">Todos you finish show up here, newest first.</string>
     <string name="todos_day_empty_title">Nothing on %1$s</string>
     <string name="todos_day_empty_body">No todo was done or due that day.</string>
+
+    <!-- B08 Priority -->
+    <string name="todo_priority">Priority</string>
+    <string name="todo_priority_high">High</string>
+    <string name="todo_priority_medium">Medium</string>
+    <string name="todo_priority_low">Low</string>
+    <string name="todo_priority_spoken">%1$s priority</string>
+    <string name="todo_section_priority_high">High priority</string>
+    <string name="todo_section_priority_medium">Medium priority</string>
+    <string name="todo_section_priority_low">Low priority</string>
+
+    <!-- B11 Sort sheet (P08) -->
+    <string name="todo_sort">Sort by</string>
+    <string name="todo_sort_by">Sort. Now by %1$s</string>
+    <string name="todo_sort_deadline">Deadline</string>
+    <string name="todo_sort_deadline_support">Soonest first, no deadline last</string>
+    <string name="todo_sort_priority">Priority</string>
+    <string name="todo_sort_priority_support">High first, then by deadline</string>
+
+    <!-- B09 Search -->
+    <string name="todo_search">Search todos</string>
+    <string name="todo_search_hint">Search todos by title</string>
+    <string name="search_close">Close search</string>
+    <string name="todo_search_clear">Clear search</string>
+    <string name="todos_no_result_title">No match for “%1$s”</string>
+    <string name="todos_no_result_body">Check the spelling, or try a shorter word. Accents don’t matter.</string>
+    <string name="todos_no_result_filter_body">Try the All filter, or a shorter word. Accents don’t matter.</string>
+
+    <!-- B13 Repeat -->
+    <string name="todo_repeat_none">Pick days to repeat this todo every week.</string>
+    <string name="todo_repeat_hint">When you mark it done, the next one is added for you.</string>
+    <string name="todo_repeats_spoken">Repeats: %1$s</string>
 
     <!-- S10 Todo detail, P01 -->
     <string name="todo_deadline">Deadline</string>

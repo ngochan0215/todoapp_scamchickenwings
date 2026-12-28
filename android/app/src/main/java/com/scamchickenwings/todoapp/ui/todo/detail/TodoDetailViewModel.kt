@@ -44,6 +44,13 @@ sealed interface TodoDetailState {
     ) : TodoDetailState
 }
 
+/** What the snackbar says. */
+sealed interface TodoDetailEvent {
+    /** B13: the todo repeats, and its next one is due on [due]. */
+    data class NextAdded(val due: LocalDate) : TodoDetailEvent
+    data object Failed : TodoDetailEvent
+}
+
 /** S10 (B03): one todo, marking it done or not done (B06) and deleting it (B05). */
 @HiltViewModel
 class TodoDetailViewModel
@@ -75,12 +82,13 @@ constructor(
             .catch { emit(TodoDetailState.Failed) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodoDetailState.Loading)
 
-    private val _errors = Channel<Unit>(Channel.BUFFERED)
+    private val _events = Channel<TodoDetailEvent>(Channel.BUFFERED)
+    val events: Flow<TodoDetailEvent> = _events.receiveAsFlow()
 
-    /** A failed write, for the snackbar. */
-    val errors: Flow<Unit> = _errors.receiveAsFlow()
-
-    fun setDone(done: Boolean) = run { repository.setDone(todoId, done) }
+    fun setDone(done: Boolean) = run {
+        val next = repository.setDone(todoId, done)
+        if (next != null) _events.send(TodoDetailEvent.NextAdded(next))
+    }
 
     /** The todo Flow then emits null and the screen closes ([TodoDetailState.Gone]). */
     fun delete() = run { repository.delete(todoId) }
@@ -90,7 +98,7 @@ constructor(
             try {
                 block()
             } catch (e: TodoRuleException) {
-                _errors.send(Unit)
+                _events.send(TodoDetailEvent.Failed)
             }
         }
     }

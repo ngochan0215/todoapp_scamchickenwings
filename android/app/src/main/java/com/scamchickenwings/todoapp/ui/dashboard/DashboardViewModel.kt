@@ -65,7 +65,7 @@ sealed interface DashboardEvent {
     data class Skipped(val habitId: Long, val name: String) : DashboardEvent
     data object Undone : DashboardEvent
     data class Failed(val error: HabitError?) : DashboardEvent
-    data class TodoDone(val todoId: Long, val title: String) : DashboardEvent
+    data class TodoDone(val todoId: Long, val title: String, val next: LocalDate?) : DashboardEvent
     data object TodoReopened : DashboardEvent
     data object TodoFailed : DashboardEvent
     /** G01: [moved] maps each moved todo to its old due date; Undo needs it and [previousTorn]. */
@@ -215,8 +215,8 @@ constructor(
     /** The todo's box: done or not done (B06), as on S04. */
     fun toggleTodo(item: TodoListItem) = run {
         val done = item.status != TodoStatus.DONE
-        todos.setDone(item.todo.id, done)
-        if (done) DashboardEvent.TodoDone(item.todo.id, item.todo.title) else DashboardEvent.TodoReopened
+        val next = todos.setDone(item.todo.id, done)
+        if (done) DashboardEvent.TodoDone(item.todo.id, item.todo.title, next) else DashboardEvent.TodoReopened
     }
 
     /** The snackbar's Undo after marking a todo done (P11). */

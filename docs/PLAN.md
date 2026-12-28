@@ -112,7 +112,7 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 - [x] **B07** Deadline date and optional time (P06, P07). Time waits for a date; each picker can remove its value. An optional end time (database version 3) waits for the start time and must come after it on the same day; the todo is then overdue after its end
 - [x] **B04** Edit a todo (S11), from S10's ⋮ menu
 - [x] **B02** Todo list (S04), grouped Overdue, Today, each later day, No deadline. Todos done today stay struck through; older done todos wait for the Done filter (B10)
-- [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline, reminder and description; the Priority and Repeat rows come with B08 and B13
+- [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline, priority, repeat days, reminder and description
 - [x] **B05** Delete a todo after confirmation (P01)
 - [x] **B06** Mark done or not done (S04, S10). S04 offers Undo (P11); on S10 the button switches
 - [x] **C03** Dashboard: todos due today and overdue, overdue first. Todos done today stay, struck through, whatever their deadline
@@ -167,9 +167,9 @@ Habits and Dashboard
 
 Todos
 
-- [ ] **B08** Priority: high, medium, low
-- [ ] **B09** Search by title, ignoring diacritics
-- [x] **B10** Filters: all, today, overdue, done. Today and Overdue filter the default list in memory; combining them with search waits for B09
+- [x] **B08** Priority: high, medium, low (S11, S10). Rows on S04 and Today show a flag and the word for high and low; medium is the usual one and shows nothing
+- [x] **B09** Search by title, ignoring diacritics: the search icon on S04. It works together with the filters; on All it also finds todos done on earlier days
+- [x] **B10** Filters: all, today, overdue, done. Today and Overdue filter the default list in memory
 - [x] Long lists on S04, drafted in Figma as proposals ("S04 Todos · Proposal: long lists and history", [frames](https://www.figma.com/design/usbuKYOIalGInGnye3AzYh?node-id=59-4668)); agree on the frames before building:
   - [x] Groups beyond this week: Today, Tomorrow, each day up to 7 days ahead, then the rest of this month, then one group per month, then No deadline (`TodoSections`)
   - [x] Overdue shows its 3 oldest todos and "Show all N overdue"
@@ -177,7 +177,7 @@ Todos
   - [x] Done filter as history: newest first, one group per day the todos were done ("Today", "Yesterday", then dates). Loads one date range at a time, not the whole table (with B10)
   - [x] "Jump to a day" (calendar icon in place of Sort on Done): a month calendar sheet like S07's, marking days a todo was done. Picking a day shows the todos done that day and those due that day, with a "Back to latest" banner
 - [x] **B12** Overdue warning (S02, S04, S10): Overdue group and tag on S04, "Overdue since …" banner on S10, overdue rows first and "N overdue" in the Todos header on S02, all moving at the due minute
-- [x] **[test]** Searching "hoc" finds "Học tiếng Anh" (`TodoRepositoryTest`; the search UI is still B09)
+- [x] **[test]** Searching "hoc" finds "Học tiếng Anh" (`TodoRepositoryTest`)
 
 Reminders
 
@@ -212,8 +212,8 @@ Pick in any order.
 - [x] **A14** Note when checking in (P04), shown under today's banner on S07
 - [x] **A15** Reorder habits by dragging (S03), after a long press; TalkBack gets Move up and Move down
 - [x] **A16** Several times a day: target field (S08), +1 button and progress (S07); partial stamp "5/8" on S03 and "5 of 8" tile on S02. Undo takes one check-in back
-- [ ] **B11** Sort by deadline or priority (P08)
-- [ ] **B13** Repeating todos: completing one creates the next, with its reminder
+- [x] **B11** Sort by deadline or priority (P08). By priority the groups are High, Medium and Low; the Done history is always newest first
+- [x] **B13** Repeating todos: completing one creates the next, with its reminder. One finished late skips the days that have passed; marking it not done takes the next one away again, unless it was changed
 - [ ] **C07** Highlighted streak on the Dashboard
 - [x] **D09** Background check with WorkManager (L04), every 12 hours
 - [x] **D13** Notification buttons: complete (+1 on a counted habit), and snooze 10 minutes. "Complete" on yesterday's notification must not check in any day

@@ -48,11 +48,14 @@ import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SecondaryButton
 import com.scamchickenwings.todoapp.ui.components.detailCard
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
+import com.scamchickenwings.todoapp.ui.habit.daysText
 import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 import com.scamchickenwings.todoapp.ui.todo.formatDeadline
 import com.scamchickenwings.todoapp.ui.todo.formatDueDate
+import com.scamchickenwings.todoapp.ui.todo.label
+import java.time.LocalDate
 
 @Composable
 fun TodoDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: TodoDetailViewModel = hiltViewModel()) {
@@ -62,8 +65,15 @@ fun TodoDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: TodoD
     val context = LocalContext.current
 
     LaunchedEffect(viewModel) {
-        viewModel.errors.collect {
-            snackbar.showSnackbar(resources.getString(R.string.error_generic), duration = context.snackbarDuration())
+        viewModel.events.collect { event ->
+            val message = when (event) {
+                is TodoDetailEvent.NextAdded -> resources.getString(
+                    R.string.todo_next_added,
+                    formatDueDate(event.due, LocalDate.now(), resources.configuration.locales[0]),
+                )
+                TodoDetailEvent.Failed -> resources.getString(R.string.error_generic)
+            }
+            snackbar.showSnackbar(message, duration = context.snackbarDuration())
         }
     }
     // Deleted here, or gone while the screen was open: nothing left to show.
@@ -91,8 +101,7 @@ class TodoDetailActions(
 )
 
 /**
- * S10 Todo detail. The design's Priority (B08) and Repeat (B13) rows come with those steps; the card
- * holds the deadline, the reminder and the description for now.
+ * S10 Todo detail: the deadline, priority (B08), repeat days (B13), reminder and description in one card.
  */
 @Composable
 fun TodoDetailScreen(state: TodoDetailState, snackbar: SnackbarHostState, actions: TodoDetailActions) {
@@ -192,6 +201,12 @@ private fun DetailBody(state: TodoDetailState.Loaded) {
                 value = todo.dueDate?.let { formatDeadline(it, todo.dueTime, state.today, todo.endTime) }
                     ?: stringResource(R.string.todo_section_no_deadline),
             )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DetailRow(R.drawable.ic_flag, stringResource(R.string.todo_priority), stringResource(todo.priority.label))
+            todo.repeatDaysMask?.let {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DetailRow(R.drawable.ic_repeat, stringResource(R.string.habit_repeat_on), daysText(it))
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DetailRow(
                 icon = R.drawable.ic_bell,

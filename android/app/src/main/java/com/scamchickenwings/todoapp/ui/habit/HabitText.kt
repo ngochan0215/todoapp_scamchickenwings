@@ -29,13 +29,7 @@ private val WEEKEND = DaysMask.of(listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
  */
 @Composable
 fun scheduleText(habit: Habit, today: LocalDate, short: Boolean = true): String {
-    val weekdays = stringArrayResource(R.array.weekday_short)
-    val days = when (habit.daysMask) {
-        DaysMask.EVERY_DAY -> stringResource(R.string.schedule_every_day)
-        WEEKDAYS -> stringResource(R.string.schedule_weekdays)
-        WEEKEND -> stringResource(R.string.schedule_weekends)
-        else -> DaysMask.toDays(habit.daysMask).joinToString(", ") { weekdays[it.value - 1] }
-    }
+    val days = daysText(habit.daysMask)
     val target = when {
         habit.targetCount <= 1 -> null
         short -> pluralStringResource(R.plurals.schedule_n_a_day, habit.targetCount, habit.targetCount)
@@ -43,6 +37,18 @@ fun scheduleText(habit: Habit, today: LocalDate, short: Boolean = true): String 
     }
     val start = if (habit.startDate > today) stringResource(R.string.schedule_starts, formatDate(habit.startDate)) else null
     return listOfNotNull(days, target, start).joinToString(" · ")
+}
+
+/** "Every day", "Mon–Fri", "Sat and Sun" or "Mon, Wed, Fri". */
+@Composable
+fun daysText(mask: Int): String {
+    val weekdays = stringArrayResource(R.array.weekday_short)
+    return when (mask) {
+        DaysMask.EVERY_DAY -> stringResource(R.string.schedule_every_day)
+        WEEKDAYS -> stringResource(R.string.schedule_weekdays)
+        WEEKEND -> stringResource(R.string.schedule_weekends)
+        else -> DaysMask.toDays(mask).joinToString(", ") { weekdays[it.value - 1] }
+    }
 }
 
 /** A date as people read it, in the device's language, e.g. "Dec 14, 2026". */

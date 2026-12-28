@@ -1,6 +1,7 @@
 package com.scamchickenwings.todoapp.ui.todo.list
 
 import com.scamchickenwings.todoapp.domain.model.Todo
+import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -30,6 +31,9 @@ sealed interface TodoSectionKey {
     data class Month(val month: YearMonth) : TodoSectionKey
 
     data object NoDeadline : TodoSectionKey
+
+    /** Sorted by priority (B11). */
+    data class Priority(val priority: TodoPriority) : TodoSectionKey
 
     /** The Done filter: todos done on [date]. */
     data class DoneOn(val date: LocalDate) : TodoSectionKey
@@ -76,6 +80,17 @@ object TodoSections {
             .map { (key, list) -> TodoSection(key, list.sortedWith(ItemOrder)) }
             .sortedWith(compareBy<TodoSection> { rank(it.key) }.thenBy { firstDayOf(it.key) })
     }
+
+    /**
+     * B11: the same todos sorted by priority, highest first. Each group lists its todos by deadline,
+     * those without one last, then the done ones.
+     */
+    fun byPriority(sections: List<TodoSection>): List<TodoSection> =
+        sections
+            .flatMap { it.items }
+            .groupBy { it.todo.priority }
+            .toSortedMap(compareByDescending { it })
+            .map { (priority, list) -> TodoSection(TodoSectionKey.Priority(priority), list.sortedWith(ItemOrder)) }
 
     /** The Done filter (B10) as a history: one group per day a todo was done, newest first. */
     fun history(todos: List<Todo>, zone: ZoneId): List<TodoSection> =

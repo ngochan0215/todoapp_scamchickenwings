@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -46,9 +47,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.core.util.DaysMask
+import com.scamchickenwings.todoapp.ui.habit.weekdaysFrom
 import com.scamchickenwings.todoapp.ui.theme.Motion
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
+import java.time.DayOfWeek
 
 /**
  * Text field (Figma "Text field"): the label always shows above the box. Under it, the error in red
@@ -290,6 +294,46 @@ fun WeekdayToggle(
             color = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** "Repeat on" (S08, S11): seven [WeekdayToggle]s from [weekStart] on, then the [error] or a [hint]. */
+@Composable
+fun RepeatOnField(
+    mask: Int,
+    weekStart: DayOfWeek,
+    onToggle: (DayOfWeek) -> Unit,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+    hint: String? = null,
+) {
+    val letters = stringArrayResource(R.array.weekday_letters)
+    val names = stringArrayResource(R.array.weekday_names)
+    Column(modifier) {
+        Text(
+            stringResource(R.string.habit_repeat_on),
+            style = TodoTheme.type.labelDefault,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.height(Spacing.x8))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            weekdaysFrom(weekStart).forEach { day ->
+                WeekdayToggle(
+                    letter = letters[day.value - 1],
+                    name = names[day.value - 1],
+                    checked = DaysMask.contains(mask, day),
+                    onCheckedChange = { onToggle(day) },
+                    isError = error != null,
+                )
+            }
+        }
+        if (error != null) {
+            Spacer(Modifier.height(Spacing.x8))
+            FieldError(error)
+        } else if (hint != null) {
+            Spacer(Modifier.height(Spacing.x8))
+            Text(hint, style = TodoTheme.type.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

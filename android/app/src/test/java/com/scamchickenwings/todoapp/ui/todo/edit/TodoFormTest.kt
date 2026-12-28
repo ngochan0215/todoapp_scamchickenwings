@@ -1,9 +1,11 @@
 package com.scamchickenwings.todoapp.ui.todo.edit
 
+import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.Todo
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.domain.model.TodoReminder
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -140,5 +142,24 @@ class TodoFormTest {
         val evening = day.atTime(18, 1)
         assertEquals(setOf(TodoError.TIME_IN_PAST), draft.validate(evening))
         assertEquals(emptySet<TodoError>(), draft.validate(evening, savedDate = day, savedTime = five, savedEnd = LocalTime.of(18, 0)))
+    }
+
+    // B13. The 17th is a Thursday.
+
+    @Test fun `choosing a repeat day sets the first deadline when there is none`() {
+        val form = TodoForm(title = "Water plants").toggleRepeatDay(DayOfWeek.MONDAY, day)
+        assertEquals(LocalDate.of(2026, 12, 21), form.dueDate)
+        assertEquals(DaysMask.of(setOf(DayOfWeek.MONDAY)), form.toDraft().repeatDaysMask)
+        assertEquals(day, TodoForm().toggleRepeatDay(DayOfWeek.THURSDAY, day).dueDate)
+        val dated = TodoForm(dueDate = day.plusDays(1)).toggleRepeatDay(DayOfWeek.MONDAY, day)
+        assertEquals("a chosen deadline stays", day.plusDays(1), dated.dueDate)
+    }
+
+    @Test fun `no repeat day, or no date, means it does not repeat`() {
+        val form = TodoForm(title = "Water plants").toggleRepeatDay(DayOfWeek.MONDAY, day)
+        assertNull(form.toggleRepeatDay(DayOfWeek.MONDAY, day).toDraft().repeatDaysMask)
+        assertNull(form.withDate(null).toDraft().repeatDaysMask)
+        val broken = form.toDraft().copy(dueDate = null).validate(day.atTime(9, 0))
+        assertEquals(setOf(TodoError.REPEAT_WITHOUT_DATE), broken)
     }
 }

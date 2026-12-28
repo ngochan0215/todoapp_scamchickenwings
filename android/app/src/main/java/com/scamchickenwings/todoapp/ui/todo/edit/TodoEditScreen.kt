@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,18 +27,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.domain.model.TodoError
+import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.ui.components.ActionBar
 import com.scamchickenwings.todoapp.ui.components.CloseTopBar
 import com.scamchickenwings.todoapp.ui.components.DiscardDialog
 import com.scamchickenwings.todoapp.ui.components.PickerField
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
+import com.scamchickenwings.todoapp.ui.components.RepeatOnField
+import com.scamchickenwings.todoapp.ui.components.SegmentedChoice
 import com.scamchickenwings.todoapp.ui.components.TodoDatePickerDialog
 import com.scamchickenwings.todoapp.ui.components.TodoTextField
 import com.scamchickenwings.todoapp.ui.components.TodoTimePickerDialog
 import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.reminder.ReminderFields
 import com.scamchickenwings.todoapp.ui.theme.Spacing
+import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 import com.scamchickenwings.todoapp.ui.todo.formatDueDate
+import com.scamchickenwings.todoapp.ui.todo.label
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -61,6 +68,8 @@ fun TodoEditRoute(onClose: () -> Unit, viewModel: TodoEditViewModel = hiltViewMo
             date = viewModel::setDate,
             time = viewModel::setTime,
             endTime = viewModel::setEndTime,
+            priority = viewModel::setPriority,
+            toggleRepeatDay = viewModel::toggleRepeatDay,
             reminderOn = viewModel::setReminderOn,
             reminderAt = viewModel::setReminderAt,
             save = viewModel::save,
@@ -74,15 +83,14 @@ class TodoEditActions(
     val date: (LocalDate?) -> Unit,
     val time: (LocalTime?) -> Unit,
     val endTime: (LocalTime?) -> Unit,
+    val priority: (TodoPriority) -> Unit,
+    val toggleRepeatDay: (DayOfWeek) -> Unit,
     val reminderOn: (Boolean) -> Unit,
     val reminderAt: (LocalDateTime) -> Unit,
     val save: () -> Unit,
 )
 
-/**
- * S11. The design also shows Priority (B08) and Repeat on (B13); they come with those functions in
- * later steps. End time is not in the design; it follows the Time field.
- */
+/** S11. End time is not in the design; it follows the Time field. */
 @Composable
 fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditActions) {
     var askDiscard by rememberSaveable { mutableStateOf(false) }
@@ -215,6 +223,7 @@ private fun FormBody(
             placeholder = stringResource(R.string.todo_description_hint),
             singleLine = false,
         )
+        PriorityChoice(form.priority, actions.priority)
         PickerField(
             icon = R.drawable.ic_calendar,
             label = stringResource(R.string.todo_date),
@@ -239,6 +248,12 @@ private fun FormBody(
             enabled = form.dueTime != null,
             error = errors[TodoFormField.EndTime]?.let { stringResource(it.message) },
         )
+        RepeatOnField(
+            mask = form.repeatDays,
+            weekStart = state.weekStart,
+            onToggle = actions.toggleRepeatDay,
+            hint = stringResource(if (form.repeatDays == 0) R.string.todo_repeat_none else R.string.todo_repeat_hint),
+        )
         ReminderFields(on = form.reminder?.enabled == true, onChange = actions.reminderOn) {
             val at = form.reminder?.at ?: return@ReminderFields
             PickerField(
@@ -259,6 +274,25 @@ private fun FormBody(
     }
 }
 
+/** B08 */
+@Composable
+private fun PriorityChoice(selected: TodoPriority, onSelect: (TodoPriority) -> Unit) {
+    // Highest first, as the list is sorted.
+    val levels = TodoPriority.entries.reversed()
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
+        Text(
+            stringResource(R.string.todo_priority),
+            style = TodoTheme.type.labelDefault,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        SegmentedChoice(
+            options = levels.map { stringResource(it.label) },
+            selectedIndex = levels.indexOf(selected),
+            onSelect = { onSelect(levels[it]) },
+        )
+    }
+}
+
 private val TodoError.message: Int
     get() = when (this) {
         TodoError.TITLE_EMPTY -> R.string.todo_error_title_empty
@@ -268,6 +302,7 @@ private val TodoError.message: Int
         TodoError.TIME_WITHOUT_DATE -> R.string.todo_error_time_without_date
         TodoError.END_WITHOUT_TIME -> R.string.todo_error_end_without_time
         TodoError.END_NOT_AFTER_START -> R.string.todo_error_end_not_after_start
+        TodoError.REPEAT_WITHOUT_DATE -> R.string.todo_error_time_without_date
         TodoError.REMINDER_IN_PAST -> R.string.todo_error_reminder_in_past
         TodoError.REMINDER_AFTER_DEADLINE -> R.string.todo_error_reminder_after_deadline
         TodoError.NOT_FOUND -> R.string.error_generic

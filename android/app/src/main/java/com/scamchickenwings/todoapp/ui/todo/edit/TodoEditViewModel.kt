@@ -10,9 +10,11 @@ import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.TodoError
+import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
 import com.scamchickenwings.todoapp.ui.navigation.TodoEditRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -38,6 +40,8 @@ data class TodoEditState(
     val notFound: Boolean = false,
     /** D02: the time of day a new reminder starts with. */
     val defaultRemindTime: LocalTime = Settings.FALLBACK_REMIND_TIME,
+    /** The first weekday of "Repeat on", from the week start setting. */
+    val weekStart: DayOfWeek = DayOfWeek.MONDAY,
 ) {
     /** Where the date picker opens when there is no date yet, and how dates are written. */
     val today: LocalDate get() = now.toLocalDate()
@@ -77,8 +81,8 @@ constructor(
     init {
         if (todoId != null) load(todoId)
         viewModelScope.launch {
-            val time = settings.settings.first().remindTimeOrDefault
-            _state.update { it.copy(defaultRemindTime = time) }
+            val saved = settings.settings.first()
+            _state.update { it.copy(defaultRemindTime = saved.remindTimeOrDefault, weekStart = saved.weekStartDay) }
         }
     }
 
@@ -98,6 +102,8 @@ constructor(
     fun setDescription(value: String) = edit { copy(description = value) }
     fun setDate(value: LocalDate?) = edit { withDate(value) }
     fun setTime(value: LocalTime?) = edit { withTime(value) }
+    fun setPriority(value: TodoPriority) = edit { copy(priority = value) }
+    fun toggleRepeatDay(day: DayOfWeek) = edit { toggleRepeatDay(day, todayProvider.today()) }
     fun setEndTime(value: LocalTime?) = edit { copy(endTime = value) }
 
     fun setReminderOn(value: Boolean) {

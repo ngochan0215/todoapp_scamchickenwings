@@ -1,10 +1,12 @@
 package com.scamchickenwings.todoapp.ui.todo
 
+import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.ui.components.DeadlineTone
 import com.scamchickenwings.todoapp.ui.habit.currentLocale
 import com.scamchickenwings.todoapp.ui.habit.formatTime
@@ -16,11 +18,14 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** A deadline as the design writes it, "Thu 17 Dec", in the phone's language; with the year when it is not this year. */
 @Composable
-fun formatDueDate(date: LocalDate, today: LocalDate): String {
-    val locale = currentLocale()
+fun formatDueDate(date: LocalDate, today: LocalDate): String = formatDueDate(date, today, currentLocale())
+
+/** The same outside composition, for snackbars. */
+fun formatDueDate(date: LocalDate, today: LocalDate, locale: Locale): String {
     val skeleton = if (date.year == today.year) "EEEdMMM" else "EEEdMMMyyyy"
     return date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale))
 }
@@ -44,6 +49,19 @@ fun formatDue(date: LocalDate, time: LocalTime?, today: LocalDate, end: LocalTim
 fun formatDeadline(date: LocalDate, time: LocalTime?, today: LocalDate, end: LocalTime? = null): String =
     if (time == null) formatDueDate(date, today)
     else stringResource(R.string.todo_due_on_at, formatDueDate(date, today), formatTimes(time, end))
+
+/** B08 */
+val TodoPriority.label: Int
+    get() = when (this) {
+        TodoPriority.LOW -> R.string.todo_priority_low
+        TodoPriority.MEDIUM -> R.string.todo_priority_medium
+        TodoPriority.HIGH -> R.string.todo_priority_high
+    }
+
+/** After ticking a todo: "Water plants done", with the next date when it repeats (B13). */
+fun Resources.todoDoneMessage(title: String, next: LocalDate?): String =
+    if (next == null) getString(R.string.todo_marked_done, title)
+    else getString(R.string.todo_marked_done_next, title, formatDueDate(next, LocalDate.now(), configuration.locales[0]))
 
 /** The row's deadline tag (Figma "Deadline tag"), or null for an open todo with no deadline. */
 @Composable
@@ -76,6 +94,13 @@ fun sectionTitle(key: TodoSectionKey, today: LocalDate): String = when (key) {
     is TodoSectionKey.Month ->
         if (key.month == YearMonth.from(today)) stringResource(R.string.todo_section_later_in, monthName(key.month, today, withYear = false))
         else monthName(key.month, today, withYear = key.month.year != today.year)
+    is TodoSectionKey.Priority -> stringResource(
+        when (key.priority) {
+            TodoPriority.HIGH -> R.string.todo_section_priority_high
+            TodoPriority.MEDIUM -> R.string.todo_section_priority_medium
+            TodoPriority.LOW -> R.string.todo_section_priority_low
+        },
+    )
     is TodoSectionKey.JumpDone -> stringResource(R.string.todo_section_done_on, formatDueDate(key.date, today))
     is TodoSectionKey.JumpDue -> stringResource(R.string.todo_section_due_on, formatDueDate(key.date, today))
 }

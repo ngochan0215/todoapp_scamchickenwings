@@ -3,11 +3,9 @@ package com.scamchickenwings.todoapp.ui.habit.edit
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -16,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,13 +22,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
-import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.ui.components.ActionBar
@@ -40,17 +35,15 @@ import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.CloseTopBar
 import com.scamchickenwings.todoapp.ui.components.CountStepper
 import com.scamchickenwings.todoapp.ui.components.DiscardDialog
-import com.scamchickenwings.todoapp.ui.components.FieldError
 import com.scamchickenwings.todoapp.ui.components.IconTile
 import com.scamchickenwings.todoapp.ui.components.PickerField
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
+import com.scamchickenwings.todoapp.ui.components.RepeatOnField
 import com.scamchickenwings.todoapp.ui.components.SegmentedChoice
 import com.scamchickenwings.todoapp.ui.components.TodoDatePickerDialog
 import com.scamchickenwings.todoapp.ui.components.TodoTextField
 import com.scamchickenwings.todoapp.ui.components.TodoTimePickerDialog
-import com.scamchickenwings.todoapp.ui.components.WeekdayToggle
 import com.scamchickenwings.todoapp.ui.components.label
-import com.scamchickenwings.todoapp.ui.habit.weekdaysFrom
 import com.scamchickenwings.todoapp.ui.habit.formatDate
 import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.reminder.ReminderFields
@@ -215,7 +208,12 @@ private fun FormBody(
             onSelect = { actions.everyDay(it == 0) },
         )
         if (!form.everyDay) {
-            RepeatOn(form.chosenDays, state.weekStart, errors[FormField.Days], actions.toggleDay)
+            RepeatOnField(
+                mask = form.chosenDays,
+                weekStart = state.weekStart,
+                onToggle = actions.toggleDay,
+                error = errors[FormField.Days]?.let { stringResource(it.message) },
+            )
         }
         CountStepper(
             label = stringResource(R.string.habit_times_a_day),
@@ -240,32 +238,6 @@ private fun FormBody(
             )
         }
         Spacer(Modifier.height(Spacing.x8))
-    }
-}
-
-@Composable
-private fun RepeatOn(mask: Int, weekStart: DayOfWeek, error: HabitError?, onToggle: (DayOfWeek) -> Unit) {
-    val letters = stringArrayResource(R.array.weekday_letters)
-    val names = stringArrayResource(R.array.weekday_names)
-    Column {
-        Text(stringResource(R.string.habit_repeat_on), style = com.scamchickenwings.todoapp.ui.theme.TodoTheme.type.labelDefault, color = MaterialTheme.colorScheme.onBackground)
-        Spacer(Modifier.height(Spacing.x8))
-        // Starts on the week start setting, like every week row in the app.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            weekdaysFrom(weekStart).forEach { day ->
-                WeekdayToggle(
-                    letter = letters[day.value - 1],
-                    name = names[day.value - 1],
-                    checked = DaysMask.contains(mask, day),
-                    onCheckedChange = { onToggle(day) },
-                    isError = error != null,
-                )
-            }
-        }
-        if (error != null) {
-            Spacer(Modifier.height(Spacing.x8))
-            FieldError(stringResource(error.message))
-        }
     }
 }
 

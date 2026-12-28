@@ -23,11 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -40,6 +40,7 @@ import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.ui.components.AddButton
 import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.EmptyState
@@ -49,16 +50,16 @@ import com.scamchickenwings.todoapp.ui.components.HabitStickerTilePlaceholder
 import com.scamchickenwings.todoapp.ui.components.SectionHeader
 import com.scamchickenwings.todoapp.ui.components.TodayHeader
 import com.scamchickenwings.todoapp.ui.components.TodoRowPlaceholder
-import com.scamchickenwings.todoapp.ui.components.AddButton
-import com.scamchickenwings.todoapp.ui.todo.TodoItemRow
-import com.scamchickenwings.todoapp.ui.todo.list.TodoListItem
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
 import com.scamchickenwings.todoapp.ui.habit.CheckInSheet
 import com.scamchickenwings.todoapp.ui.habit.checkInMessage
-import com.scamchickenwings.todoapp.ui.todo.formatDueDate
 import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
+import com.scamchickenwings.todoapp.ui.todo.TodoItemRow
+import com.scamchickenwings.todoapp.ui.todo.formatDueDate
+import com.scamchickenwings.todoapp.ui.todo.list.TodoListItem
+import com.scamchickenwings.todoapp.ui.todo.todoDoneMessage
 import java.time.LocalDate
 
 /** Room for the add button over the last card (design-system.md §8). */
@@ -111,7 +112,7 @@ fun DashboardRoute(
                     snackbar.showSnackbar(resources.getString(event.error.checkInMessage), duration = duration)
                 is DashboardEvent.TodoDone -> {
                     val result = snackbar.showSnackbar(
-                        message = resources.getString(R.string.todo_marked_done, event.title),
+                        message = resources.todoDoneMessage(event.title, event.next),
                         actionLabel = resources.getString(R.string.action_undo),
                         duration = duration,
                     )
