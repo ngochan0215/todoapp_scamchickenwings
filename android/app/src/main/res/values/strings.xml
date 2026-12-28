@@ -414,6 +414,8 @@
         <item quantity="one">%d left</item>
         <item quantity="other">%d left</item>
     </plurals>
+    <!-- C07, under "9-day streak": %1$s is the habit -->
+    <string name="today_streak_open">%1$s · check in today to keep it</string>
     <string name="today_all_done">All done</string>
     <string name="today_greeting_morning">Good morning</string>
     <string name="today_greeting_afternoon">Good afternoon</string>
@@ -729,4 +731,11 @@
     <string name="demo_todo_electricity">Pay the electricity bill</string>
     <string name="demo_todo_course">Register for next term’s courses</string>
     <string name="demo_todo_bike">Get the bike fixed</string>
+
+    <!-- W01 home screen widget -->
+    <string name="widget_name">Today’s habits</string>
+    <string name="widget_description">Check in your habits from the home screen</string>
+    <string name="widget_progress">%1$d of %2$d done</string>
+    <string name="widget_empty">No habits today</string>
+    <string name="widget_failed">This didn’t load. Tap to open the app.</string>
 </resources>

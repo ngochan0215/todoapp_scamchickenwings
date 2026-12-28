@@ -183,8 +183,8 @@ fun PickerField(
             )
             Text(
                 value,
-                // At most half the row, so a long category name or a large font leaves room for the label.
-                modifier = Modifier.weight(1f, fill = false),
+                // Half the row, so a long category name or a large font leaves room for the label.
+                modifier = Modifier.weight(1f),
                 textAlign = TextAlign.End,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

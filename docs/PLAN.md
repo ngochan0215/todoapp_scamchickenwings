@@ -5,7 +5,7 @@ Tracks progress only. Two sources define what to build:
 - [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to H06) and screens (S, P, N, W, L), with priorities.
 - [Design doc](https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit): schema, business rules and architecture. "Section" below refers to this doc.
 
-**Current step: 6** (steps 1 to 5 are done)
+**Current step: 9** (steps 1 to 8 are done)
 
 | Milestone | Step | Work | Status |
 |---|---|---|---|
@@ -15,9 +15,9 @@ Tracks progress only. Two sources define what to build:
 | | 4 | App shell, habit screens, Dashboard habits | Done |
 | | 5 | Todo screens, Dashboard todos | Done |
 | | 6 | Reminders | Done |
-| | 7 | Reports, settings, demo data | In progress: E01 to E03 done, F09, F10 and F16 left |
-| Should have (priority 1) | 8 | 19 functions | In progress: 13 done (habits, filters, Today, reminders, report) |
-| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G11 | In progress: 16 done (A12 to A16, D09, D13, E07, E08, G01, G02, G06, G07, G09 to G11) |
+| | 7 | Reports, settings, demo data | Done |
+| Should have (priority 1) | 8 | 19 functions | Done |
+| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G11 | In progress: the 14, B14 and B15 done, G03 to G05 and G08 left |
 | Phase 2 (needs the server) | 10 | AI planner, H01 to H06 | Not started |
 
 ## How to use this file
@@ -147,7 +147,7 @@ Rules are in section 6.
 - [x] **E02** Weekly habit completion rate
 - [x] **E03** 7-day habit chart
 - [x] **F10** Settings (S06): theme choice, week start day (Monday by default), default reminder time, links to S09, S13, S14 and S17, demo data, delete all data (P10, which offers a backup first), app version
-- [ ] **F16** Unit tests for streaks, weekly rate and reminder scheduling: confirm those from steps 2 and 6 are complete
+- [x] **F16** Unit tests for streaks, weekly rate and reminder scheduling: confirm those from steps 2 and 6 are complete
 
 Priority 0 is complete here: the app can be demonstrated and handed over.
 
@@ -214,14 +214,14 @@ Pick in any order.
 - [x] **A16** Several times a day: target field (S08), +1 button and progress (S07); partial stamp "5/8" on S03 and "5 of 8" tile on S02. Undo takes one check-in back
 - [x] **B11** Sort by deadline or priority (P08). By priority the groups are High, Medium and Low; the Done history is always newest first
 - [x] **B13** Repeating todos: completing one creates the next, with its reminder. One finished late skips the days that have passed; marking it not done takes the next one away again, unless it was changed
-- [ ] **C07** Highlighted streak on the Dashboard
+- [x] **C07** Highlighted streak on the Dashboard: the longest one running now, from 3 days. Tapping it opens the habit
 - [x] **D09** Background check with WorkManager (L04), every 12 hours
 - [x] **D13** Notification buttons: complete (+1 on a counted habit), and snooze 10 minutes. "Complete" on yesterday's notification must not check in any day
 - [x] **[test]** Snoozing does not lose the next scheduled reminder (`ReminderSchedulerTest`)
 - [x] **E07** Best performing habit (S05)
 - [x] **E08** Monthly heatmap (S12). The sticker page (G09) shows the same month as stickers; both open from S05
 - [x] **F08** Export to JSON or CSV (S14). JSON holds every table and the settings, without the Google Calendar connection; CSV is a zip with one file per table
-- [ ] **F14** Home screen widget with quick check-in (W01). Needs the Jetpack Glance library
+- [x] **F14** Home screen widget with quick check-in (W01), with Jetpack Glance: today's habits; tapping a sticker checks in or takes it back, tapping a name opens the habit (`ui/widget`)
 
 ### Extra features (G, added by the team)
 

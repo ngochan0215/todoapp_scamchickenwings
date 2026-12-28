@@ -90,6 +90,7 @@ fun AppNavHost(
                     topInset = topInset,
                     onAddTodo = { navController.navigate(TodoEditRoute()) },
                     onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
+                    onOpenHabit = { id -> navController.navigate(HabitDetailRoute(id)) },
                 )
             }
             composable<HabitListRoute> {

@@ -11,6 +11,8 @@ import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
 import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
+import com.scamchickenwings.todoapp.domain.stats.StreakHighlight
+import com.scamchickenwings.todoapp.domain.stats.historiesOf
 import com.scamchickenwings.todoapp.ui.DataLoader
 import com.scamchickenwings.todoapp.ui.dataCall
 import com.scamchickenwings.todoapp.ui.habit.weekOf
@@ -50,6 +52,8 @@ sealed interface DashboardState {
         val todos: List<TodoListItem> = emptyList(),
         val todoProgress: DayProgress = DayProgress(done = 0, left = 0),
         val overdue: Int = 0,
+        /** C07: null while no streak is long enough to show. */
+        val streak: StreakHighlight? = null,
     ) : DashboardState {
         /** Nothing due today and nothing done: the clear page. */
         val isEmpty: Boolean get() = habits.isEmpty() && todos.isEmpty()
@@ -144,7 +148,8 @@ constructor(
         val week = weekOf(day, weekStart)
         return combine(
             repository.observeHabits(),
-            repository.observeLogsBetween(week.first(), week.last()),
+            // Every log up to today, not only the week: a streak looks back to the start date (C07).
+            repository.observeLogsUpTo(day),
             repository.observeSchedules(),
             todos.observeOpenAndDoneOn(day),
             now,
@@ -161,6 +166,7 @@ constructor(
                     left = items.count { it.status != TodoStatus.DONE },
                 ),
                 overdue = items.count { it.status == TodoStatus.OVERDUE },
+                streak = StreakHighlight.of(historiesOf(habits, schedules, logs), day),
             )
         }
     }

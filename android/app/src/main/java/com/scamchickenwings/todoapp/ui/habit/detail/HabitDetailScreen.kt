@@ -424,7 +424,12 @@ private fun Stat(value: String, label: String, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(Spacing.x4),
     ) {
         Text(value, style = TodoTheme.type.displayStat, color = MaterialTheme.colorScheme.onSurface)
-        Text(label, style = TodoTheme.type.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            label,
+            style = TodoTheme.type.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
