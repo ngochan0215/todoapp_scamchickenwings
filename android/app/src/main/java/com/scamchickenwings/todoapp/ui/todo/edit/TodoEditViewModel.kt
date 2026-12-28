@@ -15,6 +15,7 @@ import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
 import com.scamchickenwings.todoapp.ui.dataCall
+import com.scamchickenwings.todoapp.ui.keepForm
 import com.scamchickenwings.todoapp.ui.navigation.TodoEditRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.DayOfWeek
@@ -91,12 +92,16 @@ constructor(
     /** A new todo added from a category's screen starts in it. */
     private val emptyForm = TodoForm(categoryId = route.categoryId)
 
+    /** What was typed before Android stopped the app in the background. */
+    private val kept: TodoForm? =
+        savedStateHandle.keepForm(TodoForm::class.java) { state.value.let { if (it.dirty) it.form else null } }
+
     private val _state = MutableStateFlow(
         TodoEditState(
             isNew = todoId == null,
             now = todayProvider.now(),
             loading = todoId != null,
-            form = emptyForm,
+            form = kept ?: emptyForm,
             initial = emptyForm,
         ),
     )
@@ -128,7 +133,7 @@ constructor(
                     return@dataCall true
                 }
                 val form = TodoForm.from(todo, reminders.observeForTodo(id).first())
-                _state.update { it.copy(loading = false, form = form, initial = form) }
+                _state.update { it.copy(loading = false, form = kept ?: form, initial = form) }
                 true
             }
             if (!read) _state.update { it.copy(loadFailed = true) }
@@ -182,9 +187,9 @@ constructor(
                 _state.update { it.copy(saving = false, saved = saved, saveFailed = !saved) }
             } catch (e: TodoRuleException) {
                 // The form checks the same rules first, so only a todo deleted meanwhile, or a time
-                // that passed in the moment between, gets here.
+                // that passed in the moment between, gets here. The new time makes the form show that error.
                 _state.update {
-                    it.copy(saving = false, showErrors = true, notFound = TodoError.NOT_FOUND in e.errors)
+                    it.copy(now = todayProvider.now(), saving = false, showErrors = true, notFound = TodoError.NOT_FOUND in e.errors)
                 }
             }
         }

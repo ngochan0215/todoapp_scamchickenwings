@@ -193,7 +193,7 @@ private fun HeatCell(day: HeatDay, today: LocalDate, selected: Boolean, onSelect
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(day.date.dayOfMonth.toString(), style = TodoTheme.type.labelDefault, color = content)
+        Text(day.date.dayOfMonth.toString(), style = TodoTheme.type.labelDefault, color = content, softWrap = false)
         if (day.allDone) {
             Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = content, modifier = Modifier.size(14.dp))
         } else if (due > 0) {

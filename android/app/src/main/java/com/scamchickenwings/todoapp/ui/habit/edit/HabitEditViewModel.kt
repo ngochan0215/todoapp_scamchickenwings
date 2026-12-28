@@ -16,6 +16,7 @@ import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.dataCall
+import com.scamchickenwings.todoapp.ui.keepForm
 import com.scamchickenwings.todoapp.ui.navigation.HabitEditRoute
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -69,6 +70,14 @@ data class HabitEditState(
         get() = todayCheckedIn && !DaysMask.contains(form.daysMask, today.dayOfWeek)
 }
 
+/** The form may have been open past midnight: a new habit nobody picked a start date for starts on [day]. */
+private fun HabitEditState.onDay(day: LocalDate): HabitEditState = when {
+    day == today -> this
+    isNew && form.startDate == initial.startDate ->
+        copy(today = day, form = form.copy(startDate = day), initial = initial.copy(startDate = day))
+    else -> copy(today = day)
+}
+
 /** S08 for A01 (new habit) and A04 (edit), with A06 days, the D01 reminder and F06 field errors. */
 @HiltViewModel
 class HabitEditViewModel
@@ -82,14 +91,20 @@ constructor(
 ) : ViewModel() {
     private val habitId: Long? = savedStateHandle.toRoute<HabitEditRoute>().habitId
 
+    /** What was typed before Android stopped the app in the background. */
+    private val kept: HabitForm? =
+        savedStateHandle.keepForm(HabitForm::class.java) { state.value.let { if (it.dirty) it.form else null } }
+
     private val _state: MutableStateFlow<HabitEditState>
     val state: StateFlow<HabitEditState>
 
     init {
         val today = todayProvider.today()
         val blank = HabitForm(startDate = today)
+        // Kept overnight, a new habit can no longer start on the day it was typed.
+        val form = kept?.let { it.copy(startDate = maxOf(it.startDate, today)) } ?: blank
         _state = MutableStateFlow(
-            HabitEditState(isNew = habitId == null, today = today, loading = habitId != null, form = blank, initial = blank),
+            HabitEditState(isNew = habitId == null, today = today, loading = habitId != null, form = form, initial = blank),
         )
         state = _state.asStateFlow()
         if (habitId != null) load(habitId, today)
@@ -112,7 +127,7 @@ constructor(
                 val form = HabitForm.from(habit, reminders.observeForHabit(id).first())
                 _state.update {
                     it.copy(
-                        loading = false, form = form, initial = form,
+                        loading = false, form = kept ?: form, initial = form,
                         savedStartDate = habit.startDate, todayCheckedIn = checkedIn,
                     )
                 }
@@ -150,8 +165,9 @@ constructor(
     }
 
     fun save() {
+        if (_state.value.let { it.saving || it.loading }) return
+        _state.update { it.onDay(todayProvider.today()) }
         val current = _state.value
-        if (current.saving || current.loading) return
         if (current.errors.isNotEmpty()) {
             _state.update { it.copy(showErrors = true) }
             return

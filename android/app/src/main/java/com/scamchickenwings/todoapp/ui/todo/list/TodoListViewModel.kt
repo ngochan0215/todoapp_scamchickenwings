@@ -158,11 +158,9 @@ constructor(
                         canGoBack = month > YearMonth.from(firstDone ?: day),
                         canGoForward = month < YearMonth.from(day),
                     )
-                }
+                    // F12: the sheet closes and can be opened again; the list behind it says what is wrong.
+                }.catch { pickerMonth.value = null }
             }
-            .catch { emit(null) }
-            // F12: the sheet closes; the list behind it says what is wrong.
-            .catch { emit(null) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun load(q: Query): Flow<TodoListState> = when {

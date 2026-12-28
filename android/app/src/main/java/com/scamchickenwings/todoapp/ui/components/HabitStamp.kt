@@ -253,7 +253,7 @@ fun DayCell(day: Int, state: WeekMarkState, color: Color, label: String, modifie
         WeekMarkState.Off -> Triple(box, TodoTheme.colors.textDisabled, null)
     }
     Column(styled, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(day.toString(), style = TodoTheme.type.labelDefault, color = numeral)
+        Text(day.toString(), style = TodoTheme.type.labelDefault, color = numeral, softWrap = false)
         if (mark != null) Tick(numeral, 14.dp, mark)
     }
 }

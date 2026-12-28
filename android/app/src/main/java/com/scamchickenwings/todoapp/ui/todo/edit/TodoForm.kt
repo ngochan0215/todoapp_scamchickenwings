@@ -6,6 +6,7 @@ import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.domain.model.TodoReminder
+import java.io.Serializable
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
@@ -31,7 +32,7 @@ data class TodoForm(
     val categoryId: Long? = null,
     /** D02: null when the todo has none; one that is off keeps its time. */
     val reminder: TodoReminder? = null,
-) {
+) : Serializable {
     fun withDate(date: LocalDate?): TodoForm =
         if (date == null) copy(dueDate = null, dueTime = null, endTime = null, repeatDays = 0) else copy(dueDate = date)
 

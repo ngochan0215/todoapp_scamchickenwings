@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -77,7 +78,7 @@ fun TodoTextField(
         OutlinedTextField(
             value = value,
             // Stops at the limit: the counter shows why nothing more goes in.
-            onValueChange = { onValueChange(if (maxLength == null) it else it.take(maxLength)) },
+            onValueChange = { onValueChange(if (maxLength == null) it else it.takeWhole(maxLength)) },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
@@ -114,6 +115,10 @@ fun TodoTextField(
         }
     }
 }
+
+/** The first [length] chars, or one fewer when that would cut an emoji in half. */
+internal fun String.takeWhole(length: Int): String =
+    if (this.length > length && this[length - 1].isHighSurrogate()) take(length - 1) else take(length)
 
 /** An error under a field: red, with an icon, in plain words. Read out when it appears. */
 @Composable
@@ -235,15 +240,17 @@ fun SegmentedChoice(
                 label = "segment",
             )
             val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-            Row(
+            // With large text the tick goes above the word, instead of breaking it.
+            FlowRow(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 44.dp)
                     .clip(TodoTheme.shapes.control)
                     .background(fill)
                     .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(index) }),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.x4, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.Center,
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 if (selected) {
                     Icon(
@@ -252,11 +259,9 @@ fun SegmentedChoice(
                         tint = content,
                         modifier = Modifier.size(16.dp),
                     )
-                    Spacer(Modifier.width(Spacing.x4))
                 }
                 Text(
                     option,
-                    modifier = Modifier.weight(1f, fill = false),
                     style = TodoTheme.type.labelDefault,
                     color = content,
                     textAlign = TextAlign.Center,

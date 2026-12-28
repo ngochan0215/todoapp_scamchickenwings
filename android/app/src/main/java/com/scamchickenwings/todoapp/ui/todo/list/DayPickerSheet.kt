@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -51,7 +53,13 @@ fun DayPickerSheet(
         // The M3 default (surfaceContainerLow) is the sunken tone here: sheets sit above the page.
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        Column(Modifier.padding(horizontal = Spacing.screenMargin).padding(bottom = Spacing.x32)) {
+        Column(
+            // Higher than the screen when the phone is on its side.
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.screenMargin)
+                .padding(bottom = Spacing.x32),
+        ) {
             Text(
                 stringResource(R.string.todo_jump_to_day),
                 modifier = Modifier.semantics { heading() },

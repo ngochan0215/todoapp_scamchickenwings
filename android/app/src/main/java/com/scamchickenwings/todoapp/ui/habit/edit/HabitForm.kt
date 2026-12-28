@@ -7,6 +7,7 @@ import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitReminder
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
+import java.io.Serializable
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -27,7 +28,7 @@ data class HabitForm(
     val targetCount: Int = 1,
     /** D01: null when the habit has none; one that is off keeps its time. */
     val reminder: HabitReminder? = null,
-) {
+) : Serializable {
     val daysMask: Int get() = if (everyDay) DaysMask.EVERY_DAY else chosenDays
 
     fun toggleDay(day: DayOfWeek): HabitForm = copy(chosenDays = chosenDays xor DaysMask.bitOf(day))

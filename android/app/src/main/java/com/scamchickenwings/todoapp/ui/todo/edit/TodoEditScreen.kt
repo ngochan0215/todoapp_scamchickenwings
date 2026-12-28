@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -17,7 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -109,10 +113,13 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
     var showCategories by rememberSaveable { mutableStateOf(false) }
     var showNewCategory by rememberSaveable { mutableStateOf(false) }
     var showReminderTime by rememberSaveable { mutableStateOf(false) }
+    var saveTaps by remember { mutableIntStateOf(0) }
     val close = { if (state.dirty) askDiscard = true else onClose() }
     BackHandler(enabled = state.dirty) { askDiscard = true }
 
     Scaffold(
+        // Around all of it, so Save stays above the keyboard as well.
+        modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
         // The app's Scaffold already pads for the system bars.
         contentWindowInsets = WindowInsets(0),
@@ -127,7 +134,7 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
                 if (state.saveFailed) FieldError(stringResource(R.string.error_not_saved), Modifier.padding(bottom = Spacing.x8))
                 PrimaryButton(
                     text = stringResource(R.string.todo_save),
-                    onClick = actions.save,
+                    onClick = { saveTaps++; actions.save() },
                     enabled = !state.loading && !state.saving,
                 )
             }
@@ -138,6 +145,7 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
         } else if (!state.loading) {
             FormBody(
                 state = state,
+                saveTaps = saveTaps,
                 actions = actions,
                 onOpenDatePicker = { showDatePicker = true },
                 onOpenTimePicker = { showTimePicker = true },
@@ -219,6 +227,7 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
 @Composable
 private fun FormBody(
     state: TodoEditState,
+    saveTaps: Int,
     actions: TodoEditActions,
     onOpenDatePicker: () -> Unit,
     onOpenTimePicker: () -> Unit,
@@ -230,11 +239,17 @@ private fun FormBody(
 ) {
     val form = state.form
     val errors = state.fieldErrors
+    // Save sits below the form, so the first error may be scrolled out of view.
+    val firstError = remember { BringIntoViewRequester() }
+    fun Modifier.showIfFirst(field: TodoFormField) =
+        if (errors.keys.minOrNull() == field) bringIntoViewRequester(firstError) else this
+    LaunchedEffect(saveTaps) {
+        if (saveTaps > 0 && errors.isNotEmpty()) firstError.bringIntoView()
+    }
     Column(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .imePadding()
             .padding(horizontal = Spacing.screenMargin, vertical = Spacing.x8),
         verticalArrangement = Arrangement.spacedBy(Spacing.x16),
     ) {
@@ -245,6 +260,7 @@ private fun FormBody(
             maxLength = TodoDraft.MAX_TITLE_LENGTH,
             placeholder = stringResource(R.string.todo_title_hint),
             error = errors[TodoFormField.Title]?.let { stringResource(it.message) },
+            modifier = Modifier.showIfFirst(TodoFormField.Title),
         )
         TodoTextField(
             value = form.description,
@@ -267,6 +283,7 @@ private fun FormBody(
             value = form.dueDate?.let { formatDueDate(it, state.today) } ?: stringResource(R.string.todo_no_date),
             onClick = onOpenDatePicker,
             error = errors[TodoFormField.Date]?.let { stringResource(it.message) },
+            modifier = Modifier.showIfFirst(TodoFormField.Date),
         )
         // A time only makes sense on a day, so the field waits for a date (Figma "Picker field / Disabled").
         PickerField(
@@ -276,6 +293,7 @@ private fun FormBody(
             onClick = onOpenTimePicker,
             enabled = form.dueDate != null,
             error = errors[TodoFormField.Time]?.let { stringResource(it.message) },
+            modifier = Modifier.showIfFirst(TodoFormField.Time),
         )
         PickerField(
             icon = R.drawable.ic_clock,
@@ -284,6 +302,7 @@ private fun FormBody(
             onClick = onOpenEndPicker,
             enabled = form.dueTime != null,
             error = errors[TodoFormField.EndTime]?.let { stringResource(it.message) },
+            modifier = Modifier.showIfFirst(TodoFormField.EndTime),
         )
         RepeatOnField(
             mask = form.repeatDays,
@@ -305,6 +324,7 @@ private fun FormBody(
                 value = formatTime(at.toLocalTime()),
                 onClick = onOpenReminderTime,
                 error = errors[TodoFormField.Reminder]?.let { stringResource(it.message) },
+                modifier = Modifier.showIfFirst(TodoFormField.Reminder),
             )
         }
         Spacer(Modifier.height(Spacing.x8))

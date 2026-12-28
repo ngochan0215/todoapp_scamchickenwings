@@ -5,16 +5,18 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +65,13 @@ fun IconColourSheet(
         // The M3 default (surfaceContainerLow) is the sunken tone here: sheets sit above the page.
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        Column(Modifier.padding(horizontal = Spacing.screenMargin).padding(bottom = Spacing.x16)) {
+        Column(
+            // Higher than the screen when the phone is on its side.
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.screenMargin)
+                .padding(bottom = Spacing.x16),
+        ) {
             Text(
                 stringResource(R.string.habit_icon_colour),
                 modifier = Modifier.semantics { heading() },
@@ -72,7 +80,8 @@ fun IconColourSheet(
             )
             Spacer(Modifier.height(Spacing.x16))
             SectionLabel(stringResource(R.string.colour))
-            Row(
+            // Eight do not fit side by side on a 360 dp phone.
+            FlowRow(
                 Modifier.fillMaxWidth().selectableGroup(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {

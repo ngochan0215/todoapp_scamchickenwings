@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,11 +36,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.scamchickenwings.todoapp.ui.theme.Motion
 import com.scamchickenwings.todoapp.ui.theme.Spacing
@@ -55,6 +58,7 @@ private val ItemMinWidth = 64.dp
 private val RuleWidth = 1.dp
 private val FocusRingWidth = 2.dp
 private const val PressedScale = 0.95f
+private const val MaxLabelScale = 1.3f
 
 /** Bottom navigation bar of the top-level screens (S01). It pads itself for the system navigation bar. */
 @Composable
@@ -131,15 +135,21 @@ fun RowScope.TodoBottomBarItem(
         ) {
             Icon(painterResource(icon), contentDescription = null, tint = iconColor)
         }
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = Spacing.x4),
-            style = TodoTheme.type.labelSmall,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // Five words side by side: any larger and "Today" and "Todos" are both cut to "To…".
+        val density = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MaxLabelScale)),
+        ) {
+            Text(
+                text = label,
+                modifier = Modifier.padding(horizontal = Spacing.x4),
+                style = TodoTheme.type.labelSmall,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

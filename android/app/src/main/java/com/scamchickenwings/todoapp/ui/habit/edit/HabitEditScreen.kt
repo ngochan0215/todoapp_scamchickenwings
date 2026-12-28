@@ -1,6 +1,7 @@
 package com.scamchickenwings.todoapp.ui.habit.edit
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +18,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -102,10 +105,18 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
     var showSheet by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    var saveTaps by remember { mutableIntStateOf(0) }
+    // Save sits below the form, so the banner that says what is wrong may be scrolled out of view.
+    LaunchedEffect(saveTaps) {
+        if (saveTaps > 0 && state.fieldErrors.isNotEmpty()) scroll.animateScrollTo(0)
+    }
     val close = { if (state.dirty) askDiscard = true else onClose() }
     BackHandler(enabled = state.dirty) { askDiscard = true }
 
     Scaffold(
+        // Around all of it, so Save stays above the keyboard as well.
+        modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
         // The app's Scaffold already pads for the system bars.
         contentWindowInsets = WindowInsets(0),
@@ -115,13 +126,14 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
                 onClose = close,
             )
         },
-        bottomBar = { SaveBar(enabled = !state.loading && !state.saving, failed = state.saveFailed, onSave = actions.save) },
+        bottomBar = { SaveBar(enabled = !state.loading && !state.saving, failed = state.saveFailed, onSave = { saveTaps++; actions.save() }) },
     ) { padding ->
         if (state.loadFailed) {
             LoadFailedBanner(actions.retry, Modifier.padding(padding).padding(horizontal = Spacing.screenMargin))
         } else if (!state.loading) {
             FormBody(
                 state = state,
+                scroll = scroll,
                 actions = actions,
                 onOpenSheet = { showSheet = true },
                 onOpenDatePicker = { showDatePicker = true },
@@ -163,6 +175,7 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
 @Composable
 private fun FormBody(
     state: HabitEditState,
+    scroll: ScrollState,
     actions: HabitEditActions,
     onOpenSheet: () -> Unit,
     onOpenDatePicker: () -> Unit,
@@ -174,8 +187,7 @@ private fun FormBody(
     Column(
         modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .imePadding()
+            .verticalScroll(scroll)
             .padding(horizontal = Spacing.screenMargin, vertical = Spacing.x8),
         verticalArrangement = Arrangement.spacedBy(Spacing.x16),
     ) {
