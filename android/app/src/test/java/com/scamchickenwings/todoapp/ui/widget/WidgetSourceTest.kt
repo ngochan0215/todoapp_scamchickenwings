@@ -82,4 +82,14 @@ class WidgetSourceTest {
         source.toggle(99, monday, done = false)
         assertEquals(TileState.Due, shown().habits.single().state)
     }
+
+    @Test fun `a database error shows as failed, and a tap then changes nothing`() = runBlocking {
+        val id = create("Read")
+        db.openHelper.writableDatabase.run {
+            execSQL("PRAGMA legacy_alter_table = ON")
+            execSQL("ALTER TABLE habit_logs RENAME TO gone")
+        }
+        assertEquals(WidgetState.Failed, source.observe().first())
+        source.toggle(id, monday, done = false)
+    }
 }

@@ -59,4 +59,36 @@ class LunarCalendarTest {
         assertEquals(LunarDate(15, 11, 2026), lunar(2026, 12, 23))
         assertEquals(LunarDate(1, 12, 2026), lunar(2027, 1, 8))
     }
+
+    @Test fun `month 12 can start in December, and month 11 can be a leap month`() {
+        assertEquals(LunarDate(1, 12, 2024), lunar(2024, 12, 31))
+        assertEquals(LunarDate(1, 11, 2033, isLeapMonth = true), lunar(2033, 12, 22))
+        assertEquals(LunarDate(1, 12, 2033), lunar(2034, 1, 20))
+        assertEquals(LunarDate(1, 1, 2034), lunar(2034, 2, 19))
+    }
+
+    @Test fun `every day from 1900 to 2199 follows the one before it`() {
+        var date = LocalDate.of(1900, 1, 31)
+        var before = LunarCalendar.fromSolar(date)
+        var monthsInYear = 1
+        while (date.year < 2200) {
+            date = date.plusDays(1)
+            val now = LunarCalendar.fromSolar(date)
+            if (now.day != 1) {
+                assertEquals("$date", before.copy(day = before.day + 1), now)
+            } else {
+                assertTrue("$date after $before", before.day in 29..30)
+                if (now.year == before.year) {
+                    monthsInYear++
+                    assertEquals("$date", if (now.isLeapMonth) before.month else before.month + 1, now.month)
+                } else {
+                    assertEquals("$date", LunarDate(1, 1, before.year + 1), now)
+                    assertEquals("$date", 12, before.month)
+                    assertTrue("$date", monthsInYear in 12..13)
+                    monthsInYear = 1
+                }
+            }
+            before = now
+        }
+    }
 }
