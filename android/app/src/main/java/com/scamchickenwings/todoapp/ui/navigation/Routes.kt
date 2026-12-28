@@ -10,7 +10,9 @@ import kotlinx.serialization.Serializable
 @Serializable object ArchivedHabitsRoute
 @Serializable object TodoListRoute
 @Serializable data class TodoDetailRoute(val todoId: Long)
-@Serializable data class TodoEditRoute(val todoId: Long? = null)
+@Serializable data class TodoEditRoute(val todoId: Long? = null, val categoryId: Long? = null)
+@Serializable object CategoryListRoute
+@Serializable data class CategoryDetailRoute(val categoryId: Long)
 @Serializable object StatsRoute
 @Serializable object MonthHeatRoute
 @Serializable object StickerPageRoute

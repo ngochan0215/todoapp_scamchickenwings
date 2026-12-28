@@ -15,6 +15,7 @@ internal fun TodoEntity.toModel() = Todo(
     repeatDaysMask = repeatDaysMask,
     isDone = isDone,
     doneAt = doneAt,
+    categoryId = categoryId,
 )
 
 internal fun TodoPriority.toColumn(): Int = when (this) {

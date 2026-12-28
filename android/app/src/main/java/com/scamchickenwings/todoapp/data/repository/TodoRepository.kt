@@ -68,6 +68,10 @@ constructor(
     fun observeDueBy(today: LocalDate): Flow<List<Todo>> =
         todoDao.observeDueBy(today).map { list -> list.map { it.toModel() } }
 
+    /** B15: every todo in a category, done or not, by deadline. */
+    fun observeInCategory(categoryId: Long): Flow<List<Todo>> =
+        todoDao.observeInCategory(categoryId).map { list -> list.map { it.toModel() } }
+
     /** B09: [query] is normalized like title_search, so diacritics and case do not matter. */
     fun search(query: String, done: Boolean? = null): Flow<List<Todo>> =
         todoDao.search(TextNormalizer.normalize(query), done).map { list -> list.map { it.toModel() } }
@@ -95,6 +99,7 @@ constructor(
                     dueTime = draft.dueTime,
                     endTime = draft.endTime,
                     repeatDaysMask = draft.repeatDaysMask,
+                    categoryId = existingCategory(draft.categoryId),
                     createdAt = now,
                     updatedAt = now,
                 ),
@@ -129,6 +134,7 @@ constructor(
                     dueTime = draft.dueTime,
                     endTime = draft.endTime,
                     repeatDaysMask = draft.repeatDaysMask,
+                    categoryId = existingCategory(draft.categoryId),
                     updatedAt = clock.millis(),
                 ),
             )
@@ -170,6 +176,9 @@ constructor(
         calendarSync.requestSync()
         return next?.second
     }
+
+    /** The category may have been deleted while the form was open; the todo is then saved without one. */
+    private suspend fun existingCategory(id: Long?): Long? = id?.takeIf { db.categoryDao().getById(it) != null }
 
     /** The same todo on its next repeat day. Its reminder keeps its time and its distance to the deadline. */
     private suspend fun addNextRepeat(todo: TodoEntity, now: Long): Pair<Long, LocalDate>? {

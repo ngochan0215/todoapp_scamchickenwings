@@ -101,6 +101,7 @@ fun sectionTitle(key: TodoSectionKey, today: LocalDate): String = when (key) {
             TodoPriority.LOW -> R.string.todo_section_priority_low
         },
     )
+    TodoSectionKey.Done -> stringResource(R.string.todo_filter_done)
     is TodoSectionKey.JumpDone -> stringResource(R.string.todo_section_done_on, formatDueDate(key.date, today))
     is TodoSectionKey.JumpDue -> stringResource(R.string.todo_section_due_on, formatDueDate(key.date, today))
 }
@@ -128,7 +129,7 @@ fun monthName(month: YearMonth, today: LocalDate, withYear: Boolean = month.year
 @Composable
 fun sectionTrailing(section: TodoSection, today: LocalDate): String? {
     val count = when (section.key) {
-        is TodoSectionKey.DoneOn, is TodoSectionKey.JumpDone, is TodoSectionKey.JumpDue -> section.items.size
+        TodoSectionKey.Done, is TodoSectionKey.DoneOn, is TodoSectionKey.JumpDone, is TodoSectionKey.JumpDue -> section.items.size
         else -> section.openCount
     }
     if (count == 0) return null

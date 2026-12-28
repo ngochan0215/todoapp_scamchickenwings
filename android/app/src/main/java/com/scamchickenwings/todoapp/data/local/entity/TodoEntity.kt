@@ -2,6 +2,7 @@ package com.scamchickenwings.todoapp.data.local.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.LocalDate
@@ -13,7 +14,15 @@ import java.time.LocalTime
  */
 @Entity(
     tableName = "todos",
-    indices = [Index(value = ["is_done", "due_date"])],
+    foreignKeys = [
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["category_id"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [Index(value = ["is_done", "due_date"]), Index(value = ["category_id"])],
 )
 data class TodoEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -25,6 +34,7 @@ data class TodoEntity(
     @ColumnInfo(name = "due_time") val dueTime: LocalTime? = null,
     @ColumnInfo(name = "end_time") val endTime: LocalTime? = null,
     @ColumnInfo(name = "repeat_days_mask") val repeatDaysMask: Int? = null,
+    @ColumnInfo(name = "category_id") val categoryId: Long? = null,
     @ColumnInfo(name = "is_done", defaultValue = "0") val isDone: Boolean = false,
     @ColumnInfo(name = "done_at") val doneAt: Long? = null,
     @ColumnInfo(name = "created_at") val createdAt: Long,

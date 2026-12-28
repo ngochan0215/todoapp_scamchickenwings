@@ -43,6 +43,7 @@ import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.DangerDialog
 import com.scamchickenwings.todoapp.ui.components.EmptyState
+import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.MoreMenu
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SecondaryButton
@@ -101,7 +102,8 @@ class TodoDetailActions(
 )
 
 /**
- * S10 Todo detail: the deadline, priority (B08), repeat days (B13), reminder and description in one card.
+ * S10 Todo detail: the deadline, priority (B08), category (B15), repeat days (B13), reminder and
+ * description in one card.
  */
 @Composable
 fun TodoDetailScreen(state: TodoDetailState, snackbar: SnackbarHostState, actions: TodoDetailActions) {
@@ -203,6 +205,10 @@ private fun DetailBody(state: TodoDetailState.Loaded) {
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DetailRow(R.drawable.ic_flag, stringResource(R.string.todo_priority), stringResource(todo.priority.label))
+            state.category?.let {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DetailRow(HabitIcon.fromKey(it.icon).drawable, stringResource(R.string.category), it.name)
+            }
             todo.repeatDaysMask?.let {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 DetailRow(R.drawable.ic_repeat, stringResource(R.string.habit_repeat_on), daysText(it))

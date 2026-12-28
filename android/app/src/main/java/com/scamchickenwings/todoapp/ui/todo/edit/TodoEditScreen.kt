@@ -28,6 +28,8 @@ import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
+import com.scamchickenwings.todoapp.ui.category.CategoryEditSheet
+import com.scamchickenwings.todoapp.ui.category.CategoryPickerSheet
 import com.scamchickenwings.todoapp.ui.components.ActionBar
 import com.scamchickenwings.todoapp.ui.components.CloseTopBar
 import com.scamchickenwings.todoapp.ui.components.DiscardDialog
@@ -69,6 +71,7 @@ fun TodoEditRoute(onClose: () -> Unit, viewModel: TodoEditViewModel = hiltViewMo
             time = viewModel::setTime,
             endTime = viewModel::setEndTime,
             priority = viewModel::setPriority,
+            category = viewModel::setCategory,
             toggleRepeatDay = viewModel::toggleRepeatDay,
             reminderOn = viewModel::setReminderOn,
             reminderAt = viewModel::setReminderAt,
@@ -84,6 +87,7 @@ class TodoEditActions(
     val time: (LocalTime?) -> Unit,
     val endTime: (LocalTime?) -> Unit,
     val priority: (TodoPriority) -> Unit,
+    val category: (Long?) -> Unit,
     val toggleRepeatDay: (DayOfWeek) -> Unit,
     val reminderOn: (Boolean) -> Unit,
     val reminderAt: (LocalDateTime) -> Unit,
@@ -98,6 +102,8 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     var showEndPicker by rememberSaveable { mutableStateOf(false) }
     var showReminderDate by rememberSaveable { mutableStateOf(false) }
+    var showCategories by rememberSaveable { mutableStateOf(false) }
+    var showNewCategory by rememberSaveable { mutableStateOf(false) }
     var showReminderTime by rememberSaveable { mutableStateOf(false) }
     val close = { if (state.dirty) askDiscard = true else onClose() }
     BackHandler(enabled = state.dirty) { askDiscard = true }
@@ -129,6 +135,7 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
                 onOpenDatePicker = { showDatePicker = true },
                 onOpenTimePicker = { showTimePicker = true },
                 onOpenEndPicker = { showEndPicker = true },
+                onOpenCategories = { showCategories = true },
                 onOpenReminderDate = { showReminderDate = true },
                 onOpenReminderTime = { showReminderTime = true },
                 modifier = Modifier.padding(padding),
@@ -165,6 +172,22 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
             onClear = state.form.endTime?.let { { actions.endTime(null); showEndPicker = false } },
         )
     }
+    if (showCategories) {
+        CategoryPickerSheet(
+            categories = state.categories,
+            selected = state.form.categoryId,
+            onPick = { actions.category(it); showCategories = false },
+            onNew = { showCategories = false; showNewCategory = true },
+            onDismiss = { showCategories = false },
+        )
+    }
+    if (showNewCategory) {
+        CategoryEditSheet(
+            category = null,
+            onSaved = { actions.category(it); showNewCategory = false },
+            onDismiss = { showNewCategory = false },
+        )
+    }
     val reminderAt = state.form.reminder?.at
     if (showReminderDate && reminderAt != null) {
         TodoDatePickerDialog(
@@ -193,6 +216,7 @@ private fun FormBody(
     onOpenDatePicker: () -> Unit,
     onOpenTimePicker: () -> Unit,
     onOpenEndPicker: () -> Unit,
+    onOpenCategories: () -> Unit,
     onOpenReminderDate: () -> Unit,
     onOpenReminderTime: () -> Unit,
     modifier: Modifier = Modifier,
@@ -224,6 +248,12 @@ private fun FormBody(
             singleLine = false,
         )
         PriorityChoice(form.priority, actions.priority)
+        PickerField(
+            icon = R.drawable.ic_folder,
+            label = stringResource(R.string.category),
+            value = state.category?.name ?: stringResource(R.string.category_none),
+            onClick = onOpenCategories,
+        )
         PickerField(
             icon = R.drawable.ic_calendar,
             label = stringResource(R.string.todo_date),

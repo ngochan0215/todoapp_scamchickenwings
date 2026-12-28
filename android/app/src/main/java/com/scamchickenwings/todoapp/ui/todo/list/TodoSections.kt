@@ -35,6 +35,9 @@ sealed interface TodoSectionKey {
     /** Sorted by priority (B11). */
     data class Priority(val priority: TodoPriority) : TodoSectionKey
 
+    /** One category's screen (B15): every done todo in it, whenever that was. */
+    data object Done : TodoSectionKey
+
     /** The Done filter: todos done on [date]. */
     data class DoneOn(val date: LocalDate) : TodoSectionKey
 
@@ -102,6 +105,15 @@ object TodoSections {
             .sortedWith(compareByDescending<TodoListItem> { it.doneAt }.thenByDescending { it.todo.id })
             .groupBy { checkNotNull(it.doneAt).toLocalDate() }
             .map { (date, list) -> TodoSection(TodoSectionKey.DoneOn(date), list) }
+
+    /** One category (B15): its open todos in the groups of [group], then all its done ones, newest first. */
+    fun category(todos: List<Todo>, now: LocalDateTime, zone: ZoneId): List<TodoSection> {
+        val today = now.toLocalDate()
+        val done = history(todos, zone).flatMap { it.items }
+            .map { it.copy(showDoneDate = it.doneAt?.toLocalDate() != today) }
+        return group(todos.filterNot { it.isDone }, now, zone) +
+            listOfNotNull(done.takeIf { it.isNotEmpty() }?.let { TodoSection(TodoSectionKey.Done, it) })
+    }
 
     /**
      * A day picked on the calendar: what was done that day, then what was due that day, whatever

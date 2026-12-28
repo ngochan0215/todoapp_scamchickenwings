@@ -107,6 +107,10 @@ interface TodoDao {
     )
     suspend fun getUntouchedRepeat(id: Long, title: String, repeatDaysMask: Int, createdAt: Long): TodoEntity?
 
+    /** B15 */
+    @Query("SELECT * FROM todos WHERE category_id = :categoryId ORDER BY " + ORDER_BY_DEADLINE)
+    fun observeInCategory(categoryId: Long): Flow<List<TodoEntity>>
+
     @Query("SELECT * FROM todos")
     suspend fun getAll(): List<TodoEntity>
 }

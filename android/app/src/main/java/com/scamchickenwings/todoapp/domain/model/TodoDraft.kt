@@ -15,6 +15,8 @@ data class TodoDraft(
     val endTime: LocalTime? = null,
     /** B13: weekdays to repeat on ([DaysMask]), or null for once. */
     val repeatDaysMask: Int? = null,
+    /** B15: null for no category. */
+    val categoryId: Long? = null,
     /** D02: null for no reminder. */
     val reminder: TodoReminder? = null,
 ) {

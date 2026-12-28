@@ -23,6 +23,8 @@ data class Todo(
     val repeatDaysMask: Int?,
     val isDone: Boolean,
     val doneAt: Long?,
+    /** B15: the category it is in, or null. */
+    val categoryId: Long? = null,
 ) {
     /** The moment the todo has to be done by: its end, or its only time. */
     val deadlineTime: LocalTime? get() = endTime ?: dueTime

@@ -27,6 +27,8 @@ data class TodoForm(
     val priority: TodoPriority = TodoPriority.MEDIUM,
     /** B13: the chosen weekdays ([DaysMask]); 0 for a todo that does not repeat. */
     val repeatDays: Int = 0,
+    /** B15: null for no category. */
+    val categoryId: Long? = null,
     /** D02: null when the todo has none; one that is off keeps its time. */
     val reminder: TodoReminder? = null,
 ) {
@@ -97,6 +99,7 @@ data class TodoForm(
         dueTime = dueTime,
         endTime = endTime,
         repeatDaysMask = repeatDays.takeIf { it != 0 },
+        categoryId = categoryId,
         reminder = reminder,
     )
 
@@ -111,6 +114,7 @@ data class TodoForm(
             endTime = todo.endTime,
             priority = todo.priority,
             repeatDays = todo.repeatDaysMask ?: 0,
+            categoryId = todo.categoryId,
             reminder = reminder,
         )
     }

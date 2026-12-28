@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
+import com.scamchickenwings.todoapp.ui.components.IconGrid
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.label
 import com.scamchickenwings.todoapp.ui.theme.Spacing
@@ -81,23 +82,7 @@ fun IconColourSheet(
             }
             Spacer(Modifier.height(Spacing.x16))
             SectionLabel(stringResource(R.string.icon))
-            // Five columns spread over the width, so the last row lines up with the ones above.
-            Column(
-                Modifier.fillMaxWidth().selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(Spacing.x12),
-            ) {
-                HabitIcon.entries.chunked(ICONS_PER_ROW).forEach { row ->
-                    Row(Modifier.fillMaxWidth()) {
-                        repeat(ICONS_PER_ROW) { i ->
-                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                row.getOrNull(i)?.let { option ->
-                                    IconTileChoice(option, color, selected = option == icon, onClick = { onIcon(option) })
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            IconGrid(selected = icon, onSelect = onIcon, selectedFill = color.color)
             Spacer(Modifier.height(Spacing.x16))
             PrimaryButton(
                 text = stringResource(R.string.action_done),
@@ -108,7 +93,6 @@ fun IconColourSheet(
 }
 
 private val ZeroCorner = CornerSize(0.dp)
-private const val ICONS_PER_ROW = 5
 
 @Composable
 private fun SectionLabel(text: String) {
@@ -139,29 +123,5 @@ private fun ColourDot(option: StickerColor, selected: Boolean, onClick: () -> Un
                 modifier = Modifier.size(20.dp),
             )
         }
-    }
-}
-
-@Composable
-private fun IconTileChoice(option: HabitIcon, color: StickerColor, selected: Boolean, onClick: () -> Unit) {
-    val name = stringResource(option.label)
-    val shape = TodoTheme.shapes.control
-    Box(
-        Modifier
-            .size(56.dp)
-            .clip(shape)
-            .background(if (selected) color.color else TodoTheme.colors.sunken)
-            .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .clearAndSetSemantics { contentDescription = name },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painterResource(option.drawable),
-            contentDescription = null,
-            // Ink on a sticker colour in both modes; the page text colour on the sunken tile.
-            tint = if (selected) TodoTheme.colors.stickerOn else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(24.dp),
-        )
     }
 }

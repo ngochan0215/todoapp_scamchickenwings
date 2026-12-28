@@ -246,6 +246,31 @@
     <string name="todo_repeat_hint">When you mark it done, the next one is added for you.</string>
     <string name="todo_repeats_spoken">Repeats: %1$s</string>
 
+    <!-- B14, B15 Categories (S15, P14) -->
+    <string name="category">Category</string>
+    <string name="categories">Categories</string>
+    <string name="category_none">No category</string>
+    <string name="category_new">New category</string>
+    <string name="category_edit">Edit category</string>
+    <string name="category_add_description">Add a category</string>
+    <string name="category_name">Name</string>
+    <string name="category_name_hint">Phu Quoc trip</string>
+    <string name="category_save">Save category</string>
+    <string name="category_error_name_empty">Give the category a name.</string>
+    <string name="category_error_name_too_long">Use 50 characters or fewer.</string>
+    <string name="category_error_name_taken">You already have a category with this name.</string>
+    <string name="category_error_gone">This category was deleted.</string>
+    <string name="category_no_todos">No todos yet</string>
+    <string name="category_progress">%1$d of %2$d done</string>
+    <string name="category_all_done">All %1$d done</string>
+    <string name="category_empty_title">Nothing in here yet</string>
+    <string name="category_empty_body">Add a todo here, or pick this category on a todo you already have.</string>
+    <string name="categories_empty_title">No categories yet</string>
+    <string name="categories_empty_body">Group todos that belong together, such as a trip or a course, and see how far along you are.</string>
+    <string name="category_delete_title">Delete this category?</string>
+    <string name="category_delete_body">“%1$s” will be removed. Its todos stay, without a category.</string>
+    <string name="category_delete_confirm">Delete category</string>
+
     <!-- S10 Todo detail, P01 -->
     <string name="todo_deadline">Deadline</string>
     <string name="todo_details_description">Description</string>
@@ -346,6 +371,7 @@
     <string name="today_loading_status">Loading your day…</string>
     <string name="today_failed_status">Something went wrong</string>
     <string name="today_load_failed">Your list didn’t load. Your data is still on this phone.</string>
+    <string name="load_failed">This didn’t load. Your data is still on this phone.</string>
     <string name="action_try_again">Try again</string>
     <string name="today_fresh_title">A fresh page</string>
     <string name="today_fresh_status">Nothing planned for today yet</string>

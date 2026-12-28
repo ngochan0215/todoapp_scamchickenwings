@@ -74,6 +74,7 @@ private const val LOAD_AHEAD = 4
 class TodoListActions(
     val onAddTodo: () -> Unit,
     val onOpenTodo: (Long) -> Unit,
+    val onOpenCategories: () -> Unit,
     val onToggleDone: (TodoListItem) -> Unit,
     val onFilter: (TodoFilter) -> Unit,
     val onLoadEarlier: () -> Unit,
@@ -88,6 +89,7 @@ class TodoListActions(
 fun TodoListRoute(
     onAddTodo: () -> Unit,
     onOpenTodo: (Long) -> Unit,
+    onOpenCategories: () -> Unit,
     viewModel: TodoListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -124,6 +126,7 @@ fun TodoListRoute(
         actions = TodoListActions(
             onAddTodo = onAddTodo,
             onOpenTodo = onOpenTodo,
+            onOpenCategories = onOpenCategories,
             onToggleDone = viewModel::toggleDone,
             onFilter = viewModel::selectFilter,
             onLoadEarlier = viewModel::loadEarlier,
@@ -195,6 +198,13 @@ fun TodoListScreen(state: TodoListState, query: String?, snackbar: SnackbarHostS
             item(key = "title") {
                 if (query == null) {
                     RootTopBar(title = stringResource(R.string.nav_todos)) {
+                        IconButton(onClick = actions.onOpenCategories) {
+                            Icon(
+                                painterResource(R.drawable.ic_folder),
+                                contentDescription = stringResource(R.string.categories),
+                                tint = MaterialTheme.colorScheme.onBackground,
+                            )
+                        }
                         IconButton(onClick = { actions.onSearch("") }) {
                             Icon(
                                 painterResource(R.drawable.ic_search),

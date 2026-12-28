@@ -23,6 +23,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.reminder.ReminderLink
+import com.scamchickenwings.todoapp.ui.category.CategoryDetailRoute as CategoryDetailScreenRoute
+import com.scamchickenwings.todoapp.ui.category.CategoryListRoute as CategoryListScreenRoute
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
 import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScreenRoute
@@ -119,6 +121,24 @@ fun AppNavHost(
                 Box(belowStatusBar) {
                     TodoListScreenRoute(
                         onAddTodo = { navController.navigate(TodoEditRoute()) },
+                        onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
+                        onOpenCategories = { navController.navigate(CategoryListRoute) },
+                    )
+                }
+            }
+            composable<CategoryListRoute> {
+                Box(belowStatusBar) {
+                    CategoryListScreenRoute(
+                        onBack = { navController.popBackStack() },
+                        onOpenCategory = { id -> navController.navigate(CategoryDetailRoute(id)) },
+                    )
+                }
+            }
+            composable<CategoryDetailRoute> {
+                Box(belowStatusBar) {
+                    CategoryDetailScreenRoute(
+                        onBack = { navController.popBackStack() },
+                        onAddTodo = { id -> navController.navigate(TodoEditRoute(categoryId = id)) },
                         onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
                     )
                 }

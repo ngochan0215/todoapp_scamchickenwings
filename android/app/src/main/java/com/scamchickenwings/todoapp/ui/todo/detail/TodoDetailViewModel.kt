@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayTicker
+import com.scamchickenwings.todoapp.data.repository.CategoryRepository
 import com.scamchickenwings.todoapp.data.repository.ReminderRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
+import com.scamchickenwings.todoapp.domain.model.Category
 import com.scamchickenwings.todoapp.domain.model.Todo
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
 import com.scamchickenwings.todoapp.ui.navigation.TodoDetailRoute
@@ -41,6 +43,8 @@ sealed interface TodoDetailState {
         val doneAt: LocalDateTime?,
         /** D02: null when there is none or it is off. */
         val remindAt: LocalDateTime?,
+        /** B15 */
+        val category: Category?,
     ) : TodoDetailState
 }
 
@@ -59,6 +63,7 @@ constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: TodoRepository,
     reminders: ReminderRepository,
+    categories: CategoryRepository,
     private val clock: Clock,
     ticker: TodayTicker,
 ) : ViewModel() {
@@ -69,7 +74,8 @@ constructor(
             ticker.observeNow(),
             repository.observeTodo(todoId),
             reminders.observeForTodo(todoId),
-        ) { now, todo, reminder ->
+            categories.observeCategories(),
+        ) { now, todo, reminder, categoryList ->
             if (todo == null) return@combine TodoDetailState.Gone
             TodoDetailState.Loaded(
                 todo = todo,
@@ -77,6 +83,7 @@ constructor(
                 overdue = todo.isOverdue(now.toLocalDate(), now.toLocalTime()),
                 doneAt = todo.doneAt?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDateTime() },
                 remindAt = reminder?.takeIf { it.enabled }?.at,
+                category = categoryList.firstOrNull { it.id == todo.categoryId },
             )
         }
             .catch { emit(TodoDetailState.Failed) }

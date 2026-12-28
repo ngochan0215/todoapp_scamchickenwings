@@ -259,4 +259,27 @@ class TodoSectionsTest {
             sections.shape(),
         )
     }
+
+    @Test
+    fun `a category lists open todos by group, then all done ones, newest first`() {
+        val sections = TodoSections.category(
+            listOf(
+                todo(1, doneAt = now.minusDays(9)),
+                todo(2, doneAt = now.withHour(8)),
+                todo(3, today),
+                todo(4),
+            ),
+            now,
+            zone,
+        )
+        assertEquals(
+            listOf(
+                TodoSectionKey.Day(today) to listOf(3L),
+                TodoSectionKey.NoDeadline to listOf(4L),
+                TodoSectionKey.Done to listOf(2L, 1L),
+            ),
+            sections.shape(),
+        )
+        assertEquals(listOf(false, true), sections.last().items.map { it.showDoneDate })
+    }
 }

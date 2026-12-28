@@ -244,9 +244,9 @@ Light rewards for habits, built on the stickers and streaks the app already has.
 
 A category groups todos under one topic, such as "Live healthier" or "Phu Quoc trip". Useful without AI, and the AI planner (step 10) needs it.
 
-- [ ] Table `categories` (`id`, `name` of 1 to 50 characters, `icon`, `sort_order`, `created_at`, `updated_at`) and a nullable `todos.category_id` (foreign key, ON DELETE SET NULL, indexed). Bump the DB version, add a Migration and put the CHECK in `CheckConstraints`
-- [ ] **B14** Create, rename and delete categories (S15). Deleting one keeps its todos, without a category
-- [ ] **B15** Put a todo in a category (S11, P14); see a category's todos and progress, such as "3 of 8" (S15). A todo has at most one category
+- [x] Table `categories` (`id`, `name` of 1 to 50 characters, `icon`, `sort_order`, `created_at`, `updated_at`) and a nullable `todos.category_id` (foreign key, ON DELETE SET NULL, indexed). Database version 4
+- [x] **B14** Create, rename and delete categories (S15, from the folder icon on S04). Deleting one keeps its todos, without a category. Names are unique, ignoring case
+- [x] **B15** Put a todo in a category (S11, P14); see a category's todos and progress, such as "3 of 8" (S15). A todo has at most one category
 - [ ] Include categories in the JSON export and import (F08, F13), and in "delete all data" (P10)
 
 ### Google Calendar (G06 to G08, no server needed)

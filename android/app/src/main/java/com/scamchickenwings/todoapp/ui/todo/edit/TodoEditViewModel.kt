@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayProvider
+import com.scamchickenwings.todoapp.data.repository.CategoryRepository
 import com.scamchickenwings.todoapp.data.repository.ReminderRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
+import com.scamchickenwings.todoapp.domain.model.Category
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
@@ -22,6 +24,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,11 +43,16 @@ data class TodoEditState(
     val notFound: Boolean = false,
     /** D02: the time of day a new reminder starts with. */
     val defaultRemindTime: LocalTime = Settings.FALLBACK_REMIND_TIME,
+    /** B15: what the category picker (P14) offers. */
+    val categories: List<Category> = emptyList(),
     /** The first weekday of "Repeat on", from the week start setting. */
     val weekStart: DayOfWeek = DayOfWeek.MONDAY,
 ) {
     /** Where the date picker opens when there is no date yet, and how dates are written. */
     val today: LocalDate get() = now.toLocalDate()
+
+    /** Null as well when the chosen one was deleted in the meantime. */
+    val category: Category? get() = categories.firstOrNull { it.id == form.categoryId }
 
     val dirty: Boolean get() = form != initial
 
@@ -68,13 +76,24 @@ constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: TodoRepository,
     private val reminders: ReminderRepository,
+    categories: CategoryRepository,
     settings: SettingsRepository,
     private val todayProvider: TodayProvider,
 ) : ViewModel() {
-    private val todoId: Long? = savedStateHandle.toRoute<TodoEditRoute>().todoId
+    private val route = savedStateHandle.toRoute<TodoEditRoute>()
+    private val todoId: Long? = route.todoId
+
+    /** A new todo added from a category's screen starts in it. */
+    private val emptyForm = TodoForm(categoryId = route.categoryId)
 
     private val _state = MutableStateFlow(
-        TodoEditState(isNew = todoId == null, now = todayProvider.now(), loading = todoId != null),
+        TodoEditState(
+            isNew = todoId == null,
+            now = todayProvider.now(),
+            loading = todoId != null,
+            form = emptyForm,
+            initial = emptyForm,
+        ),
     )
     val state: StateFlow<TodoEditState> = _state.asStateFlow()
 
@@ -83,6 +102,15 @@ constructor(
         viewModelScope.launch {
             val saved = settings.settings.first()
             _state.update { it.copy(defaultRemindTime = saved.remindTimeOrDefault, weekStart = saved.weekStartDay) }
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            // Without the list the form still works; only the picker is empty.
+            categories.observeCategories().catch { emit(emptyList()) }.collect { list ->
+                _state.update { it.copy(categories = list) }
+            }
         }
     }
 
@@ -104,6 +132,7 @@ constructor(
     fun setTime(value: LocalTime?) = edit { withTime(value) }
     fun setPriority(value: TodoPriority) = edit { copy(priority = value) }
     fun toggleRepeatDay(day: DayOfWeek) = edit { toggleRepeatDay(day, todayProvider.today()) }
+    fun setCategory(id: Long?) = edit { copy(categoryId = id) }
     fun setEndTime(value: LocalTime?) = edit { copy(endTime = value) }
 
     fun setReminderOn(value: Boolean) {

@@ -29,5 +29,22 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3)
+    /** Adds categories and todos.category_id (B14, B15). The CHECK on todos stays the same. */
+    private val FROM_3_TO_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `categories` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `icon` TEXT NOT NULL DEFAULT 'star', `sort_order` INTEGER NOT NULL DEFAULT 0, " +
+                    "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)",
+            )
+            CheckConstraints.statementsFor("categories").forEach(db::execSQL)
+            db.execSQL(
+                "ALTER TABLE `todos` ADD COLUMN `category_id` INTEGER " +
+                    "REFERENCES `categories`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_todos_category_id` ON `todos` (`category_id`)")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3, FROM_3_TO_4)
 }
