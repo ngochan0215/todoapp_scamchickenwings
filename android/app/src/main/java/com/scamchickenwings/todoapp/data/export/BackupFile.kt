@@ -83,6 +83,8 @@ data class BackupSettings(
     @SerialName("notifications_enabled") val notificationsEnabled: Boolean? = null,
     @SerialName("default_remind_time") val defaultRemindTime: String? = null,
     @SerialName("week_start_day") val weekStartDay: Int? = null,
+    /** So Settings still warns before a second copy of the demo data (F09). */
+    @SerialName("demo_data_loaded") val demoDataLoaded: Boolean? = null,
 ) {
     /** Values that make no sense fall back to the defaults, as in SettingsDataStore. */
     fun toSettings(): Settings {
@@ -92,6 +94,7 @@ data class BackupSettings(
             notificationsEnabled = notificationsEnabled ?: defaults.notificationsEnabled,
             defaultRemindTime = defaultRemindTime?.let { runCatching { DateTimeText.parseTime(it) }.getOrNull() },
             weekStartDay = weekStartDay?.takeIf { it in 1..7 }?.let(DayOfWeek::of) ?: defaults.weekStartDay,
+            demoDataLoaded = demoDataLoaded ?: defaults.demoDataLoaded,
         )
     }
 
@@ -101,6 +104,7 @@ data class BackupSettings(
             notificationsEnabled = settings.notificationsEnabled,
             defaultRemindTime = settings.defaultRemindTime?.let(DateTimeText::formatTime),
             weekStartDay = settings.weekStartDay.value,
+            demoDataLoaded = settings.demoDataLoaded,
         )
     }
 }

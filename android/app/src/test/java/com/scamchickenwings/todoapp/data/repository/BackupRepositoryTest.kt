@@ -261,4 +261,14 @@ class BackupRepositoryTest {
         assertFalse(store.calendarLink.first().enabled)
         assertTrue(db.todoDao().getAll().isEmpty())
     }
+
+    @Test fun `a restore knows whether the backup held demo data`() = runBlocking {
+        val without = json()
+        userData.loadDemoData()
+        val with = json()
+        backup.restore(backup.read(without.encodeToByteArray()))
+        assertEquals(false, store.settings.first().demoDataLoaded)
+        backup.restore(backup.read(with.encodeToByteArray()))
+        assertEquals(true, store.settings.first().demoDataLoaded)
+    }
 }

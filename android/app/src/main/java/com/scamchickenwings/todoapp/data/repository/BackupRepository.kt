@@ -110,7 +110,6 @@ constructor(
             }
         }
         store.setPreferences(backup.settings.toSettings())
-        store.setDemoDataLoaded(false)
         old.forEach { reminders.cancel(it) }
         reminders.refreshAll()
         calendarSync.requestSync()

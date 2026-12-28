@@ -61,6 +61,7 @@ class SettingsDataStore @Inject constructor(
         it[NOTIFICATIONS_ENABLED] = settings.notificationsEnabled
         it.putOrRemove(DEFAULT_REMIND_TIME, settings.defaultRemindTime?.let(DateTimeText::formatTime))
         it[WEEK_START_DAY] = settings.weekStartDay.value
+        it[DEMO_DATA_LOADED] = settings.demoDataLoaded
     }
 
     suspend fun setThemeMode(mode: ThemeMode) = set { it[THEME_MODE] = mode.name }
