@@ -12,18 +12,22 @@ data class TodoDraft(
     val dueDate: LocalDate? = null,
     val dueTime: LocalTime? = null,
     val endTime: LocalTime? = null,
+    /** D02: null for no reminder. */
+    val reminder: TodoReminder? = null,
 ) {
     /**
      * All broken rules at once, so the form can show an error at each field (F06). A deadline before
      * [now] is refused (a day before today, or an earlier time today), except the saved one: an
      * overdue todo can still be edited without moving it. With an end time the end is what counts, so
-     * something already under way can be added.
+     * something already under way can be added. A reminder that is on must be after [now], unless it
+     * is the saved one, and not after the deadline, or the start when there is an end time (D02).
      */
     fun validate(
         now: LocalDateTime,
         savedDate: LocalDate? = null,
         savedTime: LocalTime? = null,
         savedEnd: LocalTime? = null,
+        savedReminder: TodoReminder? = null,
     ): Set<TodoError> = buildSet {
         val trimmedTitle = title.trim()
         if (trimmedTitle.isEmpty()) add(TodoError.TITLE_EMPTY)
@@ -39,6 +43,12 @@ data class TodoDraft(
         if (dueTime != null && dueDate == null) add(TodoError.TIME_WITHOUT_DATE)
         if (endTime != null && dueTime == null) add(TodoError.END_WITHOUT_TIME)
         if (!endsAfterStart) add(TodoError.END_NOT_AFTER_START)
+        if (reminder != null && reminder.enabled) {
+            if (reminder.at <= now && reminder != savedReminder) add(TodoError.REMINDER_IN_PAST)
+            // Without a time the deadline is the end of its day. With an end time the start counts.
+            val deadline = dueDate?.atTime(dueTime ?: LocalTime.MAX)
+            if (deadline != null && reminder.at > deadline) add(TodoError.REMINDER_AFTER_DEADLINE)
+        }
     }
 
     companion object {

@@ -27,6 +27,26 @@ fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
     )
 }
 
+/** Dialog "Info" (P02, P03): says why something is needed before Android asks for it. [confirm] goes on. */
+@Composable
+fun InfoDialog(title: String, body: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, style = TodoTheme.type.headingSection) },
+        text = { Text(body, style = TodoTheme.type.bodyDefault) },
+        confirmButton = {
+            Button(onClick = onConfirm, shape = TodoTheme.shapes.control) {
+                Text(confirm, style = TodoTheme.type.labelLarge)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.dialog_not_now), style = TodoTheme.type.labelLarge)
+            }
+        },
+    )
+}
+
 /**
  * Dialog "Danger" (P01): for what can't be undone. [body] names the item and what goes with it;
  * [confirm] is the red button, e.g. "Delete habit".

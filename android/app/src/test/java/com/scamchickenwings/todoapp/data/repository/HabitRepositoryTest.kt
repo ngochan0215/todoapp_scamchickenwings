@@ -10,6 +10,7 @@ import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
+import com.scamchickenwings.todoapp.reminder.FakeReminders
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -53,7 +54,7 @@ class HabitRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
             .addCallback(CheckConstraints)
             .build()
-        repository = HabitRepository(db, TodayProvider(clock), clock)
+        repository = HabitRepository(db, TodayProvider(clock), clock, FakeReminders(db, clock).repository)
     }
 
     @After fun tearDown() = db.close()

@@ -7,17 +7,20 @@ import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.data.repository.ReminderRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
+import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.navigation.HabitEditRoute
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +47,8 @@ data class HabitEditState(
     val todayCheckedIn: Boolean = false,
     /** The first weekday chip, from the week start setting. */
     val weekStart: DayOfWeek = DayOfWeek.MONDAY,
+    /** D01: the time a new reminder starts with. */
+    val defaultRemindTime: LocalTime = Settings.FALLBACK_REMIND_TIME,
 ) {
     val dirty: Boolean get() = form != initial
 
@@ -59,13 +64,14 @@ data class HabitEditState(
         get() = todayCheckedIn && !DaysMask.contains(form.daysMask, today.dayOfWeek)
 }
 
-/** S08 for A01 (new habit) and A04 (edit), with A06 days and F06 field errors. */
+/** S08 for A01 (new habit) and A04 (edit), with A06 days, the D01 reminder and F06 field errors. */
 @HiltViewModel
 class HabitEditViewModel
 @Inject
 constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: HabitRepository,
+    private val reminders: ReminderRepository,
     settings: SettingsRepository,
     todayProvider: TodayProvider,
 ) : ViewModel() {
@@ -83,8 +89,8 @@ constructor(
         state = _state.asStateFlow()
         if (habitId != null) load(habitId, today)
         viewModelScope.launch {
-            val weekStart = settings.weekStartDay.first()
-            _state.update { it.copy(weekStart = weekStart) }
+            val saved = settings.settings.first()
+            _state.update { it.copy(weekStart = saved.weekStartDay, defaultRemindTime = saved.remindTimeOrDefault) }
         }
     }
 
@@ -97,7 +103,7 @@ constructor(
             }
             val checkedIn = repository.observeLogsOn(today).first()
                 .any { it.habitId == id && it.status == HabitLogStatus.DONE }
-            val form = HabitForm.from(habit)
+            val form = HabitForm.from(habit, reminders.observeForHabit(id).first())
             _state.update {
                 it.copy(
                     loading = false, form = form, initial = form,
@@ -114,6 +120,12 @@ constructor(
     fun setEveryDay(value: Boolean) = edit { copy(everyDay = value) }
     fun toggleDay(day: DayOfWeek) = edit { toggleDay(day) }
     fun setTargetCount(value: Int) = edit { copy(targetCount = value.coerceIn(1, HabitDraft.MAX_TARGET_COUNT)) }
+
+    fun setReminderOn(value: Boolean) {
+        _state.update { it.copy(form = it.form.withReminderOn(value, it.defaultRemindTime, it.initial.reminder)) }
+    }
+
+    fun setReminderTime(value: LocalTime) = edit { withReminderTime(value) }
 
     fun setStartDate(value: LocalDate) {
         _state.update { it.copy(form = it.form.copy(startDate = value), saveErrors = emptySet()) }

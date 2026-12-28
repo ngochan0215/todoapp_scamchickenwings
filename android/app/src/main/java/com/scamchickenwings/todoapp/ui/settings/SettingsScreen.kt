@@ -26,21 +26,37 @@ import com.scamchickenwings.todoapp.ui.components.RootTopBar
 import com.scamchickenwings.todoapp.ui.components.SegmentedChoice
 import com.scamchickenwings.todoapp.ui.components.SettingsRow
 import com.scamchickenwings.todoapp.ui.components.detailCard
+import com.scamchickenwings.todoapp.ui.reminder.ReminderStatusViewModel
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
 @Composable
-fun SettingsRoute(onOpenCalendar: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsRoute(
+    onOpenPermissions: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+    reminderViewModel: ReminderStatusViewModel = hiltViewModel(),
+) {
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    SettingsScreen(calendar, themeMode, onOpenCalendar, viewModel::setThemeMode)
+    val reminders by reminderViewModel.status.collectAsStateWithLifecycle()
+    SettingsScreen(
+        calendar = calendar,
+        themeMode = themeMode,
+        remindersOn = reminders?.remindersOn,
+        onOpenPermissions = onOpenPermissions,
+        onOpenCalendar = onOpenCalendar,
+        onThemeMode = viewModel::setThemeMode,
+    )
 }
 
-/** S06. Theme and Google Calendar so far; the other rows of the design come with step 7 (F10). */
+/** S06. Theme, reminders and Google Calendar so far; the other rows of the design come with step 7 (F10). */
 @Composable
 fun SettingsScreen(
     calendar: CalendarStatus?,
     themeMode: ThemeMode?,
+    remindersOn: Boolean?,
+    onOpenPermissions: () -> Unit,
     onOpenCalendar: () -> Unit,
     onThemeMode: (ThemeMode) -> Unit,
 ) {
@@ -56,6 +72,21 @@ fun SettingsScreen(
             SectionLabel(stringResource(R.string.settings_appearance))
             Column(Modifier.detailCard().clip(TodoTheme.shapes.page)) {
                 ThemeChoice(themeMode, onThemeMode)
+            }
+        }
+        Column(Modifier.padding(top = Spacing.x24), verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
+            SectionLabel(stringResource(R.string.settings_reminders))
+            Column(Modifier.detailCard().clip(TodoTheme.shapes.page)) {
+                SettingsRow(
+                    label = stringResource(R.string.permissions_title),
+                    support = when (remindersOn) {
+                        true -> stringResource(R.string.setting_on)
+                        false -> stringResource(R.string.setting_off)
+                        null -> ""
+                    },
+                    icon = R.drawable.ic_bell,
+                    onClick = onOpenPermissions,
+                )
             }
         }
         Column(Modifier.padding(top = Spacing.x24), verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {

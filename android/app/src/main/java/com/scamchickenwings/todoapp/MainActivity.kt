@@ -1,5 +1,6 @@
 package com.scamchickenwings.todoapp
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -8,11 +9,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.scamchickenwings.todoapp.data.calendar.CalendarSyncScheduler
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
+import com.scamchickenwings.todoapp.reminder.ReminderLink
 import com.scamchickenwings.todoapp.ui.navigation.AppNavHost
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -24,9 +28,14 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var calendarSync: CalendarSyncScheduler
     @Inject lateinit var settingsRepository: SettingsRepository
 
+    /** D04: from the notification that was tapped, until the app has opened it. */
+    private var link by mutableStateOf<ReminderLink?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // After a rotation the back stack is restored, with the link already in it.
+        if (savedInstanceState == null) link = ReminderLink.from(intent)
         // Catches up with a time zone change, or a sync the last run did not get to ask for (G07)
         if (savedInstanceState == null) lifecycleScope.launch { calendarSync.requestSync() }
         setContent {
@@ -47,9 +56,15 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             TodoTheme(darkTheme = dark) {
-                AppNavHost()
+                AppNavHost(link = link, onLinkOpened = { link = null })
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        ReminderLink.from(intent)?.let { link = it }
     }
 
     private companion object {

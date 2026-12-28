@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayTicker
+import com.scamchickenwings.todoapp.data.repository.ReminderRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
 import com.scamchickenwings.todoapp.domain.model.Todo
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
@@ -38,6 +39,8 @@ sealed interface TodoDetailState {
         val today: LocalDate,
         val overdue: Boolean,
         val doneAt: LocalDateTime?,
+        /** D02: null when there is none or it is off. */
+        val remindAt: LocalDateTime?,
     ) : TodoDetailState
 }
 
@@ -48,19 +51,25 @@ class TodoDetailViewModel
 constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: TodoRepository,
+    reminders: ReminderRepository,
     private val clock: Clock,
     ticker: TodayTicker,
 ) : ViewModel() {
     private val todoId = savedStateHandle.toRoute<TodoDetailRoute>().todoId
 
     val state: StateFlow<TodoDetailState> =
-        combine(ticker.observeNow(), repository.observeTodo(todoId)) { now, todo ->
+        combine(
+            ticker.observeNow(),
+            repository.observeTodo(todoId),
+            reminders.observeForTodo(todoId),
+        ) { now, todo, reminder ->
             if (todo == null) return@combine TodoDetailState.Gone
             TodoDetailState.Loaded(
                 todo = todo,
                 today = now.toLocalDate(),
                 overdue = todo.isOverdue(now.toLocalDate(), now.toLocalTime()),
                 doneAt = todo.doneAt?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDateTime() },
+                remindAt = reminder?.takeIf { it.enabled }?.at,
             )
         }
             .catch { emit(TodoDetailState.Failed) }

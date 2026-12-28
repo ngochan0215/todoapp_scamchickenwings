@@ -15,6 +15,7 @@ import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
 import com.scamchickenwings.todoapp.domain.model.CalendarLink
 import com.scamchickenwings.todoapp.domain.model.CalendarProblem
 import com.scamchickenwings.todoapp.domain.model.TodoDraft
+import com.scamchickenwings.todoapp.reminder.FakeReminders
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -49,7 +50,7 @@ class CalendarRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
             .addCallback(CheckConstraints)
             .build()
-        todos = TodoRepository(db, clock, scheduler)
+        todos = TodoRepository(db, clock, FakeReminders(db, clock).repository, scheduler)
         repository = CalendarRepository(db, store, access, api, scheduler, TodayProvider(clock), clock)
     }
 

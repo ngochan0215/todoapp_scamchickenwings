@@ -4,10 +4,12 @@ import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitError
+import com.scamchickenwings.todoapp.domain.model.HabitReminder
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * What the S08 form holds. [chosenDays] is kept while "Every day" is selected, so switching back to
@@ -23,10 +25,26 @@ data class HabitForm(
     val startDate: LocalDate,
     /** A16: check-ins a day needs. */
     val targetCount: Int = 1,
+    /** D01: null when the habit has none; one that is off keeps its time. */
+    val reminder: HabitReminder? = null,
 ) {
     val daysMask: Int get() = if (everyDay) DaysMask.EVERY_DAY else chosenDays
 
     fun toggleDay(day: DayOfWeek): HabitForm = copy(chosenDays = chosenDays xor DaysMask.bitOf(day))
+
+    /**
+     * D05. [saved] is the reminder the form opened with: without one, turning the switch off again
+     * leaves nothing to save.
+     */
+    fun withReminderOn(on: Boolean, defaultTime: LocalTime, saved: HabitReminder?): HabitForm = copy(
+        reminder = when {
+            on -> (reminder ?: HabitReminder(defaultTime)).copy(enabled = true)
+            saved == null -> null
+            else -> reminder?.copy(enabled = false)
+        },
+    )
+
+    fun withReminderTime(time: LocalTime): HabitForm = copy(reminder = reminder?.copy(time = time))
 
     fun toDraft() = HabitDraft(
         name = name,
@@ -36,10 +54,11 @@ data class HabitForm(
         daysMask = daysMask,
         startDate = startDate,
         targetCount = targetCount,
+        reminder = reminder,
     )
 
     companion object {
-        fun from(habit: Habit) = HabitForm(
+        fun from(habit: Habit, reminder: HabitReminder? = null) = HabitForm(
             name = habit.name,
             description = habit.description.orEmpty(),
             icon = HabitIcon.fromKey(habit.icon),
@@ -48,6 +67,7 @@ data class HabitForm(
             chosenDays = if (habit.daysMask == DaysMask.EVERY_DAY) 0 else habit.daysMask,
             startDate = habit.startDate,
             targetCount = habit.targetCount,
+            reminder = reminder,
         )
     }
 }

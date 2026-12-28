@@ -4,9 +4,12 @@ import com.scamchickenwings.todoapp.domain.model.Todo
 import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
+import com.scamchickenwings.todoapp.domain.model.TodoReminder
 import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /**
  * What the S11 form holds. [priority] has no field yet (B08), so an edit keeps the saved one. A time
@@ -19,6 +22,8 @@ data class TodoForm(
     val dueTime: LocalTime? = null,
     val endTime: LocalTime? = null,
     val priority: TodoPriority = TodoPriority.MEDIUM,
+    /** D02: null when the todo has none; one that is off keeps its time. */
+    val reminder: TodoReminder? = null,
 ) {
     fun withDate(date: LocalDate?): TodoForm =
         if (date == null) copy(dueDate = null, dueTime = null, endTime = null) else copy(dueDate = date)
@@ -37,6 +42,42 @@ data class TodoForm(
         return endTime ?: start.plusHours(1).takeIf { it > start } ?: LocalTime.of(23, 59)
     }
 
+    /**
+     * D05. Turning it on keeps the time it had if that can still ring, otherwise suggests one.
+     * [saved] is the reminder the form opened with: without one, turning the switch off again leaves
+     * nothing to save.
+     */
+    fun withReminderOn(on: Boolean, now: LocalDateTime, defaultTime: LocalTime, saved: TodoReminder?): TodoForm = copy(
+        reminder = when {
+            on -> TodoReminder(
+                reminder?.at?.takeIf { it > now && it <= endOfDeadline() } ?: suggestReminder(now, defaultTime),
+            )
+            saved == null -> null
+            else -> reminder?.copy(enabled = false)
+        },
+    )
+
+    fun withReminderAt(at: LocalDateTime): TodoForm = copy(reminder = reminder?.copy(at = at))
+
+    /**
+     * An hour before the deadline, or [defaultTime] on its day when it has no time, as long as that
+     * is still ahead; then the latest time that is. Without a deadline, tomorrow.
+     */
+    private fun suggestReminder(now: LocalDateTime, defaultTime: LocalTime): LocalDateTime {
+        val tomorrow = now.toLocalDate().plusDays(1).atTime(defaultTime)
+        val due = dueDate ?: return tomorrow
+        val soon = now.truncatedTo(ChronoUnit.HOURS).plusHours(1)
+        val candidates = if (dueTime != null) {
+            listOf(due.atTime(dueTime).minusHours(1), due.atTime(dueTime))
+        } else {
+            listOf(due.atTime(defaultTime), soon, due.atTime(LAST_MINUTE))
+        }
+        // Nothing fits an overdue todo; the form then asks for a time before the deadline.
+        return candidates.firstOrNull { it > now && it <= endOfDeadline() } ?: tomorrow
+    }
+
+    private fun endOfDeadline(): LocalDateTime = dueDate?.atTime(dueTime ?: LocalTime.MAX) ?: LocalDateTime.MAX
+
     fun toDraft() = TodoDraft(
         title = title,
         description = description,
@@ -44,22 +85,26 @@ data class TodoForm(
         dueDate = dueDate,
         dueTime = dueTime,
         endTime = endTime,
+        reminder = reminder,
     )
 
     companion object {
-        fun from(todo: Todo) = TodoForm(
+        private val LAST_MINUTE: LocalTime = LocalTime.of(23, 59)
+
+        fun from(todo: Todo, reminder: TodoReminder? = null) = TodoForm(
             title = todo.title,
             description = todo.description.orEmpty(),
             dueDate = todo.dueDate,
             dueTime = todo.dueTime,
             endTime = todo.endTime,
             priority = todo.priority,
+            reminder = reminder,
         )
     }
 }
 
 /** Which field shows each error. */
-enum class TodoFormField { Title, Date, Time, EndTime }
+enum class TodoFormField { Title, Date, Time, EndTime, Reminder }
 
 val TodoError.field: TodoFormField?
     get() = when (this) {
@@ -67,6 +112,7 @@ val TodoError.field: TodoFormField?
         TodoError.DATE_IN_PAST -> TodoFormField.Date
         TodoError.TIME_IN_PAST, TodoError.TIME_WITHOUT_DATE -> TodoFormField.Time
         TodoError.END_WITHOUT_TIME, TodoError.END_NOT_AFTER_START -> TodoFormField.EndTime
+        TodoError.REMINDER_IN_PAST, TodoError.REMINDER_AFTER_DEADLINE -> TodoFormField.Reminder
         TodoError.NOT_FOUND -> null
     }
 
