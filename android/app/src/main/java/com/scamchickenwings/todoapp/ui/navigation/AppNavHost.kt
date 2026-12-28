@@ -35,6 +35,7 @@ import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScr
 import com.scamchickenwings.todoapp.ui.report.stickers.StickerPageRoute as StickerPageScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.PermissionsRoute as PermissionsScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.SettingsRoute as SettingsScreenRoute
+import com.scamchickenwings.todoapp.ui.settings.backup.BackupRoute as BackupScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.calendar.GoogleCalendarRoute as GoogleCalendarScreenRoute
 import com.scamchickenwings.todoapp.ui.stats.month.MonthHeatRoute as MonthHeatScreenRoute
 import com.scamchickenwings.todoapp.ui.stats.report.ReportRoute as ReportScreenRoute
@@ -170,8 +171,13 @@ fun AppNavHost(
                     SettingsScreenRoute(
                         onOpenPermissions = { navController.navigate(PermissionsRoute) },
                         onOpenCalendar = { navController.navigate(GoogleCalendarRoute) },
+                        onOpenBackup = { navController.navigate(BackupRoute) },
+                        onOpenArchived = { navController.navigate(ArchivedHabitsRoute) },
                     )
                 }
+            }
+            composable<BackupRoute> {
+                Box(belowStatusBar) { BackupScreenRoute(onBack = { navController.popBackStack() }) }
             }
             composable<PermissionsRoute> {
                 Box(belowStatusBar) { PermissionsScreenRoute(onBack = { navController.popBackStack() }) }

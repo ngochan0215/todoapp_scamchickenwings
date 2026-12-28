@@ -2,16 +2,30 @@ package com.scamchickenwings.todoapp.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -21,62 +35,120 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.domain.model.CalendarStatus
+import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
+import com.scamchickenwings.todoapp.ui.components.CheckRow
+import com.scamchickenwings.todoapp.ui.components.DangerDialog
+import com.scamchickenwings.todoapp.ui.components.InfoDialog
 import com.scamchickenwings.todoapp.ui.components.RootTopBar
 import com.scamchickenwings.todoapp.ui.components.SegmentedChoice
 import com.scamchickenwings.todoapp.ui.components.SettingsRow
+import com.scamchickenwings.todoapp.ui.components.TextActionButton
+import com.scamchickenwings.todoapp.ui.components.TodoTimePickerDialog
 import com.scamchickenwings.todoapp.ui.components.detailCard
+import com.scamchickenwings.todoapp.ui.components.snackbarDuration
+import com.scamchickenwings.todoapp.ui.habit.formatMoment
+import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.reminder.ReminderStatusViewModel
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
+import java.time.DayOfWeek
+import java.time.LocalTime
 
 @Composable
 fun SettingsRoute(
     onOpenPermissions: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenBackup: () -> Unit,
+    onOpenArchived: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
     reminderViewModel: ReminderStatusViewModel = hiltViewModel(),
 ) {
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
     val reminders by reminderViewModel.status.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            val message = when (event) {
+                SettingsEvent.DEMO_LOADED -> R.string.demo_loaded
+                SettingsEvent.ALL_DELETED -> R.string.delete_all_done
+                SettingsEvent.CALENDAR_NOT_DELETED -> R.string.delete_all_calendar_failed
+                SettingsEvent.FAILED -> R.string.error_generic
+            }
+            snackbar.showSnackbar(resources.getString(message), duration = context.snackbarDuration())
+        }
+    }
     SettingsScreen(
         calendar = calendar,
-        themeMode = themeMode,
+        settings = settings,
         remindersOn = reminders?.remindersOn,
-        onOpenPermissions = onOpenPermissions,
-        onOpenCalendar = onOpenCalendar,
-        onThemeMode = viewModel::setThemeMode,
+        busy = busy,
+        snackbar = snackbar,
+        actions = SettingsActions(
+            openPermissions = onOpenPermissions,
+            openCalendar = onOpenCalendar,
+            openBackup = onOpenBackup,
+            openArchived = onOpenArchived,
+            themeMode = viewModel::setThemeMode,
+            weekStart = viewModel::setWeekStart,
+            defaultRemindTime = viewModel::setDefaultRemindTime,
+            loadDemoData = viewModel::loadDemoData,
+            deleteAll = viewModel::deleteAll,
+        ),
     )
 }
 
-/** S06. Theme, reminders and Google Calendar so far; the other rows of the design come with step 7 (F10). */
+class SettingsActions(
+    val openPermissions: () -> Unit,
+    val openCalendar: () -> Unit,
+    val openBackup: () -> Unit,
+    val openArchived: () -> Unit,
+    val themeMode: (ThemeMode) -> Unit,
+    val weekStart: (DayOfWeek) -> Unit,
+    val defaultRemindTime: (LocalTime) -> Unit,
+    val loadDemoData: () -> Unit,
+    val deleteAll: (deleteCalendar: Boolean) -> Unit,
+)
+
+private enum class SettingsDialog { RemindTime, Demo, DeleteAll }
+
+/** S06 (F10). */
 @Composable
 fun SettingsScreen(
     calendar: CalendarStatus?,
-    themeMode: ThemeMode?,
+    settings: Settings?,
     remindersOn: Boolean?,
-    onOpenPermissions: () -> Unit,
-    onOpenCalendar: () -> Unit,
-    onThemeMode: (ThemeMode) -> Unit,
+    busy: Boolean,
+    snackbar: SnackbarHostState,
+    actions: SettingsActions,
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.screenMargin)
-            .padding(bottom = Spacing.x24),
-    ) {
-        RootTopBar(stringResource(R.string.nav_settings))
-        Column(Modifier.padding(top = Spacing.x8), verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
-            SectionLabel(stringResource(R.string.settings_appearance))
-            Column(Modifier.detailCard().clip(TodoTheme.shapes.page)) {
-                ThemeChoice(themeMode, onThemeMode)
+    var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        // The app's Scaffold already pads for the system bars and the bottom bar.
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.screenMargin)
+                .padding(bottom = Spacing.x24),
+            verticalArrangement = Arrangement.spacedBy(Spacing.x24),
+        ) {
+            RootTopBar(stringResource(R.string.nav_settings))
+            SettingsGroup(stringResource(R.string.settings_appearance)) {
+                ThemeChoice(settings?.themeMode, actions.themeMode)
+                RowDivider()
+                WeekStartChoice(settings?.weekStartDay, actions.weekStart)
             }
-        }
-        Column(Modifier.padding(top = Spacing.x24), verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
-            SectionLabel(stringResource(R.string.settings_reminders))
-            Column(Modifier.detailCard().clip(TodoTheme.shapes.page)) {
+            SettingsGroup(stringResource(R.string.settings_reminders)) {
                 SettingsRow(
                     label = stringResource(R.string.permissions_title),
                     support = when (remindersOn) {
@@ -85,13 +157,20 @@ fun SettingsScreen(
                         null -> ""
                     },
                     icon = R.drawable.ic_bell,
-                    onClick = onOpenPermissions,
+                    onClick = actions.openPermissions,
+                )
+                RowDivider()
+                SettingsRow(
+                    label = stringResource(R.string.settings_remind_time),
+                    support = settings?.let {
+                        stringResource(R.string.settings_remind_time_support, formatTime(it.remindTimeOrDefault))
+                    }.orEmpty(),
+                    icon = R.drawable.ic_clock,
+                    onClick = { dialog = SettingsDialog.RemindTime },
+                    enabled = settings != null,
                 )
             }
-        }
-        Column(Modifier.padding(top = Spacing.x24), verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
-            SectionLabel(stringResource(R.string.settings_your_data))
-            Column(Modifier.detailCard().clip(TodoTheme.shapes.page)) {
+            SettingsGroup(stringResource(R.string.settings_your_data)) {
                 SettingsRow(
                     label = stringResource(R.string.calendar_title),
                     support = when {
@@ -101,12 +180,128 @@ fun SettingsScreen(
                         else -> stringResource(R.string.settings_calendar_on)
                     },
                     icon = R.drawable.ic_calendar,
-                    onClick = onOpenCalendar,
+                    onClick = actions.openCalendar,
+                )
+                RowDivider()
+                SettingsRow(
+                    label = stringResource(R.string.backup_title),
+                    support = when {
+                        settings == null -> ""
+                        settings.lastExportAt == null -> stringResource(R.string.backup_never)
+                        else -> stringResource(R.string.backup_last, formatMoment(settings.lastExportAt))
+                    },
+                    icon = R.drawable.ic_database_backup,
+                    onClick = actions.openBackup,
+                )
+                RowDivider()
+                SettingsRow(
+                    label = stringResource(R.string.archived_title),
+                    support = stringResource(R.string.settings_archived_support),
+                    icon = R.drawable.ic_archive,
+                    onClick = actions.openArchived,
+                )
+                RowDivider()
+                SettingsRow(
+                    label = stringResource(R.string.demo_title),
+                    support = stringResource(
+                        if (settings?.demoDataLoaded == true) R.string.demo_support_loaded else R.string.demo_support,
+                    ),
+                    icon = R.drawable.ic_flask_conical,
+                    onClick = { dialog = SettingsDialog.Demo },
+                    enabled = !busy,
+                )
+                RowDivider()
+                SettingsRow(
+                    label = stringResource(R.string.delete_all_title),
+                    support = stringResource(R.string.delete_all_support),
+                    icon = R.drawable.ic_trash_2,
+                    onClick = { dialog = SettingsDialog.DeleteAll },
+                    danger = true,
+                    enabled = !busy,
+                )
+            }
+            SettingsGroup(stringResource(R.string.settings_about)) {
+                SettingsRow(
+                    label = stringResource(R.string.settings_version),
+                    support = appVersion(),
+                    icon = R.drawable.ic_info,
+                    onClick = null,
                 )
             }
         }
     }
+
+    val close = { dialog = null }
+    when (dialog) {
+        null -> Unit
+        SettingsDialog.RemindTime -> TodoTimePickerDialog(
+            selected = settings?.remindTimeOrDefault ?: Settings.FALLBACK_REMIND_TIME,
+            onPick = { actions.defaultRemindTime(it); close() },
+            onDismiss = close,
+        )
+        SettingsDialog.Demo -> InfoDialog(
+            title = stringResource(R.string.demo_confirm_title),
+            body = stringResource(
+                if (settings?.demoDataLoaded == true) R.string.demo_confirm_again_body else R.string.demo_confirm_body,
+            ),
+            confirm = stringResource(R.string.demo_confirm),
+            onConfirm = { close(); actions.loadDemoData() },
+            onDismiss = close,
+            dismiss = stringResource(R.string.action_cancel),
+        )
+        SettingsDialog.DeleteAll -> DeleteAllDialog(
+            calendarConnected = calendar is CalendarStatus.Connected,
+            onConfirm = { close(); actions.deleteAll(it) },
+            onExportFirst = { close(); actions.openBackup() },
+            onDismiss = close,
+        )
+    }
 }
+
+/** P10. Offers a backup first, because this can't be undone. The Google calendar stays unless its box is ticked. */
+@Composable
+private fun DeleteAllDialog(
+    calendarConnected: Boolean,
+    onConfirm: (deleteCalendar: Boolean) -> Unit,
+    onExportFirst: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var deleteCalendar by rememberSaveable { mutableStateOf(false) }
+    DangerDialog(
+        title = stringResource(R.string.delete_all_confirm_title),
+        body = stringResource(R.string.delete_all_confirm_body),
+        confirm = stringResource(R.string.delete_all_confirm),
+        onConfirm = { onConfirm(calendarConnected && deleteCalendar) },
+        onDismiss = onDismiss,
+        extra = {
+            if (calendarConnected) {
+                CheckRow(
+                    text = stringResource(R.string.calendar_disconnect_delete, stringResource(R.string.calendar_name)),
+                    checked = deleteCalendar,
+                    onCheckedChange = { deleteCalendar = it },
+                )
+            }
+            TextActionButton(stringResource(R.string.delete_all_export_first), onClick = onExportFirst)
+        },
+    )
+}
+
+@Composable
+private fun appVersion(): String {
+    val context = LocalContext.current
+    return remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+}
+
+@Composable
+private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
+        SectionLabel(title)
+        Column(Modifier.detailCard().clip(TodoTheme.shapes.page), content = content)
+    }
+}
+
+@Composable
+private fun RowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
 @Composable
 private fun SectionLabel(text: String) {
@@ -122,20 +317,35 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun ThemeChoice(themeMode: ThemeMode?, onThemeMode: (ThemeMode) -> Unit) {
     val modes = ThemeMode.entries
+    LabelledSegment(
+        label = stringResource(R.string.settings_theme),
+        options = modes.map { stringResource(it.label) },
+        selectedIndex = themeMode?.let(modes::indexOf) ?: -1,
+        onSelect = { onThemeMode(modes[it]) },
+    )
+}
+
+/** The two first days in use; the week rows, the calendars and the report follow it. */
+@Composable
+private fun WeekStartChoice(weekStart: DayOfWeek?, onWeekStart: (DayOfWeek) -> Unit) {
+    val days = listOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY)
+    val names = stringArrayResource(R.array.weekday_names)
+    LabelledSegment(
+        label = stringResource(R.string.settings_week_start),
+        options = days.map { names[it.value - 1] },
+        selectedIndex = weekStart?.let(days::indexOf) ?: -1,
+        onSelect = { onWeekStart(days[it]) },
+    )
+}
+
+@Composable
+private fun LabelledSegment(label: String, options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit) {
     Column(
         Modifier.padding(horizontal = Spacing.x16, vertical = Spacing.x12),
         verticalArrangement = Arrangement.spacedBy(Spacing.x8),
     ) {
-        Text(
-            stringResource(R.string.settings_theme),
-            style = TodoTheme.type.labelDefault,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        SegmentedChoice(
-            options = modes.map { stringResource(it.label) },
-            selectedIndex = themeMode?.let(modes::indexOf) ?: -1,
-            onSelect = { onThemeMode(modes[it]) },
-        )
+        Text(label, style = TodoTheme.type.labelDefault, color = MaterialTheme.colorScheme.onSurface)
+        SegmentedChoice(options, selectedIndex, onSelect)
     }
 }
 

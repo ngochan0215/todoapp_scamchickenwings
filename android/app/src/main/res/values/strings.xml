@@ -558,7 +558,7 @@
         <item quantity="other">%1$d of %2$d habits done</item>
     </plurals>
 
-    <!-- S06 Settings: only the rows whose screens exist -->
+    <!-- S06 Settings -->
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
@@ -566,6 +566,65 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_reminders">Reminders</string>
     <string name="settings_your_data">Your data</string>
+    <string name="settings_week_start">Week starts on</string>
+    <string name="settings_remind_time">Default reminder time</string>
+    <string name="settings_remind_time_support">New reminders start at %1$s</string>
+    <string name="settings_archived_support">Restore or delete them</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+
+    <!-- F09 (P09) and P10 -->
+    <string name="demo_title">Demo data</string>
+    <string name="demo_support">Sample habits and todos to explore with</string>
+    <string name="demo_support_loaded">Already added</string>
+    <string name="demo_confirm_title">Load demo data?</string>
+    <string name="demo_confirm_body">This adds 5 habits with a month of check-ins and 15 todos next to your own. To remove them, delete them one by one, or all of your data at once.</string>
+    <string name="demo_confirm_again_body">Demo data is already here. Loading it again adds a second copy.</string>
+    <string name="demo_confirm">Load demo data</string>
+    <string name="demo_loaded">Demo data added</string>
+    <string name="delete_all_title">Delete all data</string>
+    <string name="delete_all_support">Habits, todos, reminders and settings</string>
+    <string name="delete_all_confirm_title">Delete all data?</string>
+    <string name="delete_all_confirm_body">Every habit with its check-ins, every todo, category and reminder, and your settings will be removed from this phone. You can’t undo this.</string>
+    <string name="delete_all_confirm">Delete everything</string>
+    <string name="delete_all_export_first">Back up first</string>
+    <string name="delete_all_done">All data deleted</string>
+    <string name="delete_all_calendar_failed">Nothing was deleted, because the Google calendar couldn’t be. Check your connection, or keep the calendar.</string>
+
+    <!-- S14 Backup and restore -->
+    <string name="backup_title">Backup and restore</string>
+    <string name="backup_never">No backup yet</string>
+    <string name="backup_last">Last backup %1$s</string>
+    <!-- "Last export 25 Dec, 14:05 (JSON)" -->
+    <string name="backup_last_format">Last export %1$s (%2$s)</string>
+    <string name="backup_export_title">Export</string>
+    <string name="backup_export_body">Save everything to a file you choose, to keep it safe or move to another phone.</string>
+    <string name="backup_export_json">Export a backup (JSON)</string>
+    <string name="backup_export_csv">Export for a spreadsheet (CSV)</string>
+    <string name="backup_csv_note">CSV gives a zip with one file per table. Only the JSON backup can be restored.</string>
+    <string name="backup_import_title">Restore</string>
+    <string name="backup_import_body">Bring back a JSON backup. It replaces what is in the app now.</string>
+    <string name="backup_import">Choose a backup file</string>
+    <string name="backup_privacy">The file isn’t encrypted: anyone who has it can read your habits and todos.</string>
+    <string name="backup_exported">Export saved</string>
+    <string name="backup_restored">Backup restored</string>
+    <string name="backup_restore_title">Replace all your data?</string>
+    <string name="backup_restore_body">This backup has %1$s and %2$s. It replaces everything in the app now, and you can’t undo that.</string>
+    <string name="backup_restore_body_dated">This backup from %1$s has %2$s and %3$s. It replaces everything in the app now, and you can’t undo that.</string>
+    <string name="backup_restore_confirm">Replace my data</string>
+    <plurals name="habits_count">
+        <item quantity="one">%1$d habit</item>
+        <item quantity="other">%1$d habits</item>
+    </plurals>
+    <plurals name="todos_count">
+        <item quantity="one">%1$d todo</item>
+        <item quantity="other">%1$d todos</item>
+    </plurals>
+    <string name="backup_error_not_a_backup">This isn’t a backup from this app. Nothing changed.</string>
+    <string name="backup_error_newer">This backup is from a newer version of the app. Update the app, then try again.</string>
+    <string name="backup_error_damaged">This backup is damaged, so it wasn’t restored. Your data is as it was.</string>
+    <string name="backup_error_file">The file couldn’t be opened. Choose another place or file.</string>
+    <string name="backup_error_no_picker">This phone has no app to choose files with.</string>
     <string name="settings_calendar_off">Not connected</string>
     <string name="settings_calendar_on">Connected</string>
     <string name="settings_calendar_problem">Needs your attention</string>
@@ -645,4 +704,29 @@
     <string name="stickers_day_spoken">%1$s, %2$s</string>
     <string name="stickers_empty_title">No stickers yet</string>
     <string name="stickers_empty_body">Add a habit and check it in: each day you do it puts a sticker on this page.</string>
+
+    <!-- F09 Demo data -->
+    <string name="demo_category_university">University</string>
+    <string name="demo_category_trip">Phu Quoc trip</string>
+    <string name="demo_habit_read">Read 20 minutes</string>
+    <string name="demo_habit_water">Drink 8 glasses of water</string>
+    <string name="demo_habit_gym">Work out</string>
+    <string name="demo_habit_english">Học tiếng Anh</string>
+    <string name="demo_habit_sleep">In bed before 23:00</string>
+    <string name="demo_skip_note">Sore knee, resting</string>
+    <string name="demo_todo_report">Submit the lab report</string>
+    <string name="demo_todo_library">Return the library books</string>
+    <string name="demo_todo_homework">Nộp bài tập nhóm</string>
+    <string name="demo_todo_groceries">Buy milk and eggs</string>
+    <string name="demo_todo_meeting">Group project meeting</string>
+    <string name="demo_todo_plants">Water the plants</string>
+    <string name="demo_todo_ferry">Book the ferry tickets</string>
+    <string name="demo_todo_bus_pass">Renew the bus pass</string>
+    <string name="demo_todo_packing">Write a packing list</string>
+    <string name="demo_todo_sunscreen">Buy sunscreen</string>
+    <string name="demo_todo_hotel">Book the hotel</string>
+    <string name="demo_todo_slides">Finish the presentation slides</string>
+    <string name="demo_todo_electricity">Pay the electricity bill</string>
+    <string name="demo_todo_course">Register for next term’s courses</string>
+    <string name="demo_todo_bike">Get the bike fixed</string>
 </resources>

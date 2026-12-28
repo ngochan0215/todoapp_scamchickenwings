@@ -42,12 +42,12 @@ exact alarms are denied by default on Android 14+.
   and look may change.
 - Business rules: overdue = deadline passed and not done; weekly rate = done ÷ (scheduled − skipped),
   "–" when 0; skips keep a streak but don't extend it; reminder must be in the future and not after
-  the deadline. Todo categories group todos under one topic (B14, B15 in
-  `docs/PLAN.md`), as is an AI planner in phase 2 (H01 to H06); projects are out of scope.
+  the deadline. Todo categories (B14, B15) group todos under one topic.
+  An AI planner is planned for phase 2 (H01 to H06 in `docs/PLAN.md`); projects are out of scope.
   Showing todos and habits in Google Calendar (G06 to G08) is planned as opt-in, one way.
 - Theme modes: system, light, dark. Week start configurable, default Monday.
-- Undecided: final UI language set, Settings as tab vs top-bar icon, weekly-repeat display, import
-  replace vs merge, first-run experience.
+- Undecided: final UI language set, Settings as tab vs top-bar icon, weekly-repeat display, first-run
+  experience.
 
 ## Brand Commitments
 

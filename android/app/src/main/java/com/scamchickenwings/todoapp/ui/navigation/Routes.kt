@@ -19,3 +19,4 @@ import kotlinx.serialization.Serializable
 @Serializable object SettingsRoute
 @Serializable object PermissionsRoute
 @Serializable object GoogleCalendarRoute
+@Serializable object BackupRoute

@@ -142,11 +142,11 @@ Rules are in section 6.
 
 ## 7. Reports, settings and demo data
 
-- [ ] **F09** Load demo data after confirmation (P09): habits with 30 days of history, some overdue todos. Do this first, to have data for the charts
+- [x] **F09** Load demo data after confirmation (P09): 5 habits with a month or more of check-ins, 15 todos (some overdue, one repeating) and 2 categories, next to what is already there
 - [x] **E01** Weekly report (S05)
 - [x] **E02** Weekly habit completion rate
 - [x] **E03** 7-day habit chart
-- [ ] **F10** Settings (S06): theme choice, week start day (Monday by default), links to S13, demo data, delete all data (P10), app version. Theme choice and the links to S13 and Google Calendar (S17) are there
+- [x] **F10** Settings (S06): theme choice, week start day (Monday by default), default reminder time, links to S09, S13, S14 and S17, demo data, delete all data (P10, which offers a backup first), app version
 - [ ] **F16** Unit tests for streaks, weekly rate and reminder scheduling: confirm those from steps 2 and 6 are complete
 
 Priority 0 is complete here: the app can be demonstrated and handed over.
@@ -194,9 +194,9 @@ Reports
 
 Settings and quality
 
-- [ ] **F03** Dark theme
+- [x] **F03** Dark theme: System, Light or Dark in Settings (S06)
 - [ ] **F12** Friendly message on database errors, no crash (P12)
-- [ ] **F13** Import from JSON (S14): check `schema_version`, one transaction, set alarms again. Needs the JSON export from F08, so build that part here
+- [x] **F13** Import from JSON (S14): checks `schema_version`, shows what is in the file, then replaces everything in one transaction and sets the alarms again. A damaged file changes nothing
 - [ ] **F15** Accessibility pass: icon descriptions, system font size, no meaning by color alone
 
 ---
@@ -220,7 +220,7 @@ Pick in any order.
 - [x] **[test]** Snoozing does not lose the next scheduled reminder (`ReminderSchedulerTest`)
 - [x] **E07** Best performing habit (S05)
 - [x] **E08** Monthly heatmap (S12). The sticker page (G09) shows the same month as stickers; both open from S05
-- [ ] **F08** Export to JSON or CSV (S14). JSON comes earlier with F13, so CSV is what remains
+- [x] **F08** Export to JSON or CSV (S14). JSON holds every table and the settings, without the Google Calendar connection; CSV is a zip with one file per table
 - [ ] **F14** Home screen widget with quick check-in (W01). Needs the Jetpack Glance library
 
 ### Extra features (G, added by the team)
@@ -247,7 +247,7 @@ A category groups todos under one topic, such as "Live healthier" or "Phu Quoc t
 - [x] Table `categories` (`id`, `name` of 1 to 50 characters, `icon`, `sort_order`, `created_at`, `updated_at`) and a nullable `todos.category_id` (foreign key, ON DELETE SET NULL, indexed). Database version 4
 - [x] **B14** Create, rename and delete categories (S15, from the folder icon on S04). Deleting one keeps its todos, without a category. Names are unique, ignoring case
 - [x] **B15** Put a todo in a category (S11, P14); see a category's todos and progress, such as "3 of 8" (S15). A todo has at most one category
-- [ ] Include categories in the JSON export and import (F08, F13), and in "delete all data" (P10)
+- [x] Include categories in the JSON export and import (F08, F13), and in "delete all data" (P10)
 
 ### Google Calendar (G06 to G08, no server needed)
 
@@ -260,7 +260,7 @@ Shows deadlines, and habits if wanted, next to the user's other plans. Do it aft
 - [x] Table `calendar_events` (database version 2) linking each todo or habit to its Google event. It stores what was last sent instead of a pending state, and each sync sends the differences, so nothing is missed when the app stops halfway. No cascade from todos or habits: the row must outlive a deleted item until its event is deleted too
 - [x] A WorkManager job sends pending changes when online and retries without creating duplicates
 - [x] States on S17: not connected, syncing, offline, permission needed again, error, calendar deleted in Google
-- [ ] "Delete all data" (P10) also disconnects, and asks about the Google calendar
+- [x] "Delete all data" (P10) also disconnects, and asks about the Google calendar
 - [ ] **[test]** Extra: mapping of todos and `days_mask` to events, in pure Kotlin. Todos done, `days_mask` comes with G08
 - [x] **[test]** Extra: a todo created and deleted offline sends nothing; one deleted offline after syncing removes its event later
 
@@ -317,14 +317,14 @@ Made after the sheet and design doc were written; where they differ, these apply
 - **The AI planner uses Claude Haiku 5.5** (`claude-haiku-5-5`), the cheapest current Claude model, because drafting a list is a simple task. Keep token use low: effort `low`, a short system prompt, a capped number of items and short descriptions. Keep the model name in the server config, so it can change without a code change.
 - **AI plans may suggest habits as well as todos** (H06), from the first version, because goals like "live healthier" are mostly habits.
 - **Google Calendar is one way, from the app to Google** (G06 to G08), in its own calendar and off by default. Two-way sync would bring conflicts and accidental deletions.
+- **Importing a backup replaces the data in the app** (F13) instead of merging: rows have no id that is the same on two phones, so merging could only double them. The app asks first and shows what is in the file.
 - **Rewards stay light and only for habits** (G09 to G11). No points, levels, coins or leaderboards, no rewards for todos, and no punishment for a missed day.
 
 ## Open questions
 
-1. **Default reminder time (before step 7):** it only pre-fills the time picker. It is a stored setting, but S06 lists no control for it. Proposed: add it to S06.
-2. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
-3. **AI budget (before step 10):** whose API account pays, and how many plans a day per user.
-4. **UI for S15, S16, S17, P14 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
+1. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
+2. **AI budget (before step 10):** whose API account pays, and how many plans a day per user.
+3. **UI for S15, S16, S17, P14 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
 
 ## Technical notes
 

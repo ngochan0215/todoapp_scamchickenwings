@@ -32,7 +32,7 @@ import com.scamchickenwings.todoapp.data.local.entity.TodoEntity
         ReminderEntity::class,
         CalendarEventEntity::class,
     ],
-    version = 4,
+    version = AppDatabase.VERSION,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -47,5 +47,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "todoapp.db"
+
+        /** Also the schema_version of a JSON backup (F08, F13). */
+        const val VERSION = 4
     }
 }

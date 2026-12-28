@@ -55,6 +55,14 @@ class SettingsDataStore @Inject constructor(
         it.putOrRemove(CALENDAR_SYNCED_AT, link.lastSyncedAt)
     }
 
+    /** F13: the settings a backup holds, in one write. */
+    suspend fun setPreferences(settings: Settings) = set {
+        it[THEME_MODE] = settings.themeMode.name
+        it[NOTIFICATIONS_ENABLED] = settings.notificationsEnabled
+        it.putOrRemove(DEFAULT_REMIND_TIME, settings.defaultRemindTime?.let(DateTimeText::formatTime))
+        it[WEEK_START_DAY] = settings.weekStartDay.value
+    }
+
     suspend fun setThemeMode(mode: ThemeMode) = set { it[THEME_MODE] = mode.name }
 
     suspend fun setNotificationsEnabled(enabled: Boolean) = set { it[NOTIFICATIONS_ENABLED] = enabled }

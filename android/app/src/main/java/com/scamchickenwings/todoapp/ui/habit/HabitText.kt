@@ -1,6 +1,7 @@
 package com.scamchickenwings.todoapp.ui.habit
 
 import android.text.format.DateFormat
+import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -80,3 +81,11 @@ fun formatTime(time: LocalTime): String {
 /** The app's language, read so the screen recomposes when it changes. */
 @Composable
 fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
+
+/** "25 Dec, 14:05" in the phone's language and 12 or 24 hour setting. */
+@Composable
+fun formatMoment(millis: Long): String = DateUtils.formatDateTime(
+    LocalContext.current,
+    millis,
+    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR,
+)

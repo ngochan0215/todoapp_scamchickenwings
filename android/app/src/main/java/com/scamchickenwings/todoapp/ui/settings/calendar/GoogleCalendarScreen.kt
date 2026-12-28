@@ -1,6 +1,5 @@
 package com.scamchickenwings.todoapp.ui.settings.calendar
 
-import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -9,15 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,7 +33,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -51,12 +45,14 @@ import com.scamchickenwings.todoapp.domain.model.CalendarStatus
 import com.scamchickenwings.todoapp.ui.components.BackTopBar
 import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
+import com.scamchickenwings.todoapp.ui.components.CheckRow
 import com.scamchickenwings.todoapp.ui.components.DeadlineTag
 import com.scamchickenwings.todoapp.ui.components.DeadlineTone
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SecondaryButton
 import com.scamchickenwings.todoapp.ui.components.detailCard
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
+import com.scamchickenwings.todoapp.ui.habit.formatMoment
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
@@ -248,20 +244,11 @@ private fun DisconnectDialog(onConfirm: (deleteCalendar: Boolean) -> Unit, onDis
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
                 Text(stringResource(R.string.calendar_disconnect_body), style = TodoTheme.type.bodyDefault)
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Spacing.minTouchTarget)
-                        .toggleable(deleteCalendar, role = Role.Checkbox, onValueChange = { deleteCalendar = it }),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.x12),
-                ) {
-                    Checkbox(checked = deleteCalendar, onCheckedChange = null)
-                    Text(
-                        stringResource(R.string.calendar_disconnect_delete, stringResource(R.string.calendar_name)),
-                        style = TodoTheme.type.bodyDefault,
-                    )
-                }
+                CheckRow(
+                    text = stringResource(R.string.calendar_disconnect_delete, stringResource(R.string.calendar_name)),
+                    checked = deleteCalendar,
+                    onCheckedChange = { deleteCalendar = it },
+                )
             }
         },
         confirmButton = {
@@ -280,11 +267,3 @@ private fun DisconnectDialog(onConfirm: (deleteCalendar: Boolean) -> Unit, onDis
         },
     )
 }
-
-/** "25 Dec, 14:05" in the phone's language and 12 or 24 hour setting. */
-@Composable
-private fun formatMoment(millis: Long): String = DateUtils.formatDateTime(
-    LocalContext.current,
-    millis,
-    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR,
-)

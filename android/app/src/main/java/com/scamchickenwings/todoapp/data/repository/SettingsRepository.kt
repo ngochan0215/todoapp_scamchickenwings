@@ -1,7 +1,6 @@
 package com.scamchickenwings.todoapp.data.repository
 
 import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
-import com.scamchickenwings.todoapp.domain.model.ExportFormat
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
 import com.scamchickenwings.todoapp.reminder.ReminderSync
@@ -45,14 +44,10 @@ class SettingsRepository @Inject constructor(
         reminders.refreshAll()
     }
 
-    suspend fun setDemoDataLoaded(loaded: Boolean) = store.setDemoDataLoaded(loaded)
-
     suspend fun setLastReconcileDate(date: LocalDate) = store.setLastReconcileDate(date)
 
     /** G01: the evening tear-off is offered until this is today. */
     val lastTornDate: Flow<LocalDate?> = settings.map { it.lastTornDate }.distinctUntilChanged()
 
     suspend fun setLastTornDate(date: LocalDate?) = store.setLastTornDate(date)
-
-    suspend fun setLastExport(atMillis: Long, format: ExportFormat) = store.setLastExport(atMillis, format)
 }
