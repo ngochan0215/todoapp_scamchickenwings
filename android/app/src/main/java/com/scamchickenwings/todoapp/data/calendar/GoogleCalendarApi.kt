@@ -51,7 +51,12 @@ interface GoogleCalendarApi {
     suspend fun revoke(token: String)
 }
 
-class HttpGoogleCalendarApi @Inject constructor() : GoogleCalendarApi {
+class HttpGoogleCalendarApi internal constructor(
+    /** Replaced in tests, which have their own server. */
+    private val open: (url: String) -> HttpURLConnection,
+) : GoogleCalendarApi {
+    @Inject constructor() : this({ URL(it).openConnection() as HttpURLConnection })
+
     override suspend fun createCalendar(token: String, name: String, zone: ZoneId): String {
         val body = buildJsonObject {
             put("summary", name)
@@ -96,7 +101,7 @@ class HttpGoogleCalendarApi @Inject constructor() : GoogleCalendarApi {
         body: String? = null,
         contentType: String = "application/json; charset=utf-8",
     ): String = withContext(Dispatchers.IO) {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = open(url)
         try {
             connection.requestMethod = method
             connection.connectTimeout = TIMEOUT_MS

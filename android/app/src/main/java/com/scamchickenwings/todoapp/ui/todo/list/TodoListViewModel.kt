@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
+import com.scamchickenwings.todoapp.domain.model.Todo
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
+import com.scamchickenwings.todoapp.ui.DataLoader
+import com.scamchickenwings.todoapp.ui.dataCall
 import com.scamchickenwings.todoapp.ui.habit.monthWeeks
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -33,6 +37,9 @@ import kotlinx.coroutines.launch
 
 /** The chips above the list (B10). */
 enum class TodoFilter { All, Today, Overdue, Done }
+
+/** B11, chosen on the sort sheet (P08). The Done history is always newest first. */
+enum class TodoSort { Deadline, Priority }
 
 sealed interface TodoListState {
     data object Loading : TodoListState
@@ -49,6 +56,9 @@ sealed interface TodoListState {
         val jumpedTo: LocalDate? = null,
         val loadedFrom: LocalDate? = null,
         val canLoadEarlier: Boolean = false,
+        val sort: TodoSort = TodoSort.Deadline,
+        /** B09: what the list was searched for; empty when it was not. */
+        val query: String = "",
     ) : TodoListState
 }
 
@@ -64,7 +74,8 @@ data class DayPickerState(
 )
 
 sealed interface TodoListEvent {
-    data class Done(val todoId: Long, val title: String) : TodoListEvent
+    /** [next]: when the todo repeats (B13), the due date of the one just added. */
+    data class Done(val todoId: Long, val title: String, val next: LocalDate?) : TodoListEvent
     data object Reopened : TodoListEvent
     data object Failed : TodoListEvent
 }
@@ -72,7 +83,8 @@ sealed interface TodoListEvent {
 /**
  * S04 (B02, B10): the todo list by filter. All shows open todos and those done today by date; Done is
  * the history of done todos by the day they were done, loaded a month at a time, with a calendar to
- * jump to one day. The box marks a todo done or not done (B06).
+ * jump to one day. Search (B09) narrows the chosen filter to matching titles, and on All it also finds
+ * todos done on earlier days. The box marks a todo done or not done (B06).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -87,6 +99,13 @@ constructor(
     private val filter = MutableStateFlow(TodoFilter.All)
     private val jumpedTo = MutableStateFlow<LocalDate?>(null)
 
+    private val sort = MutableStateFlow(TodoSort.Deadline)
+
+    private val _query = MutableStateFlow<String?>(null)
+
+    /** B09: the text in the search field, or null while it is closed. */
+    val query: StateFlow<String?> = _query.asStateFlow()
+
     /** How many months of the Done history are loaded, this month included. */
     private val doneMonths = MutableStateFlow(1)
 
@@ -98,13 +117,27 @@ constructor(
         ticker.observeNow().shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
     private val today: Flow<LocalDate> = now.map { it.toLocalDate() }.distinctUntilChanged()
 
-    private data class Query(val filter: TodoFilter, val jumpedTo: LocalDate?, val months: Int, val today: LocalDate)
+    private data class Query(
+        val filter: TodoFilter,
+        val jumpedTo: LocalDate?,
+        val months: Int,
+        val today: LocalDate,
+        val search: String = "",
+        val sort: TodoSort = TodoSort.Deadline,
+    )
+
+    private val loader = DataLoader()
 
     val state: StateFlow<TodoListState> =
-        combine(filter, jumpedTo, doneMonths, today, ::Query)
-            .flatMapLatest { q -> load(q) }
-            .catch { emit(TodoListState.Failed) }
+        loader.load<TodoListState>(TodoListState.Loading, TodoListState.Failed) {
+            combine(filter, jumpedTo, doneMonths, today, ::Query)
+                .combine(_query.map { it.orEmpty().trim() }.distinctUntilChanged()) { q, search -> q.copy(search = search) }
+                .combine(sort) { q, sort -> q.copy(sort = sort) }
+                .flatMapLatest { q -> load(q) }
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodoListState.Loading)
+
+    fun retry() = loader.retry()
 
     val dayPicker: StateFlow<DayPickerState?> =
         pickerMonth
@@ -125,12 +158,14 @@ constructor(
                         canGoBack = month > YearMonth.from(firstDone ?: day),
                         canGoForward = month < YearMonth.from(day),
                     )
-                }
+                    // F12: the sheet closes and can be opened again; the list behind it says what is wrong.
+                }.catch { pickerMonth.value = null }
             }
-            .catch { emit(null) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun load(q: Query): Flow<TodoListState> = when {
+        q.search.isNotEmpty() -> search(q)
+
         q.filter == TodoFilter.Done && q.jumpedTo != null ->
             combine(repository.observeOnDay(q.jumpedTo), now) { todos, at ->
                 TodoListState.Loaded(q.today, q.filter, TodoSections.day(todos, q.jumpedTo, at, clock.zone), q.jumpedTo)
@@ -151,18 +186,32 @@ constructor(
 
         else ->
             combine(repository.observeOpenAndDoneOn(q.today), now) { todos, at ->
-                val sections = TodoSections.group(todos, at, clock.zone)
-                TodoListState.Loaded(
-                    at.toLocalDate(),
-                    q.filter,
-                    when (q.filter) {
-                        TodoFilter.Today -> sections.filter { it.key == TodoSectionKey.Day(at.toLocalDate()) }
-                        TodoFilter.Overdue -> sections.filter { it.key == TodoSectionKey.Overdue }
-                        else -> sections
-                    },
-                )
+                TodoListState.Loaded(at.toLocalDate(), q.filter, openSections(todos, at, q), sort = q.sort)
             }
     }
+
+    private fun openSections(todos: List<Todo>, at: LocalDateTime, q: Query): List<TodoSection> {
+        val sections = TodoSections.group(todos, at, clock.zone)
+        val filtered = when (q.filter) {
+            TodoFilter.Today -> sections.filter { it.key == TodoSectionKey.Day(at.toLocalDate()) }
+            TodoFilter.Overdue -> sections.filter { it.key == TodoSectionKey.Overdue }
+            else -> sections
+        }
+        return if (q.sort == TodoSort.Priority) TodoSections.byPriority(filtered) else filtered
+    }
+
+    private fun search(q: Query): Flow<TodoListState> =
+        combine(repository.search(q.search), now) { todos, at ->
+            val today = at.toLocalDate()
+            val history = TodoSections.history(todos, clock.zone)
+            val sections = when (q.filter) {
+                TodoFilter.Done -> history
+                // The open groups already hold what was done today.
+                TodoFilter.All -> openSections(todos, at, q) + history.filter { it.key != TodoSectionKey.DoneOn(today) }
+                else -> openSections(todos, at, q)
+            }
+            TodoListState.Loaded(today, q.filter, sections, sort = q.sort, query = q.search)
+        }
 
     private val _events = Channel<TodoListEvent>(Channel.BUFFERED)
     val events: Flow<TodoListEvent> = _events.receiveAsFlow()
@@ -171,6 +220,16 @@ constructor(
         filter.value = selected
         jumpedTo.value = null
         doneMonths.value = 1
+    }
+
+    fun sortBy(selected: TodoSort) {
+        sort.value = selected
+    }
+
+    /** B09: every change of the search field; null closes it and shows the whole list again. */
+    fun search(text: String?) {
+        _query.value = text
+        jumpedTo.value = null
     }
 
     /** The Done history reached its end: load the month before. */
@@ -202,8 +261,8 @@ constructor(
     /** B06: a tap on the box finishes an open todo, or reopens a done one. */
     fun toggleDone(item: TodoListItem) = run {
         val done = item.status != TodoStatus.DONE
-        repository.setDone(item.todo.id, done)
-        if (done) TodoListEvent.Done(item.todo.id, item.todo.title) else TodoListEvent.Reopened
+        val next = repository.setDone(item.todo.id, done)
+        if (done) TodoListEvent.Done(item.todo.id, item.todo.title, next) else TodoListEvent.Reopened
     }
 
     /** The snackbar's Undo after marking a todo done (P11). */
@@ -215,7 +274,7 @@ constructor(
     private fun run(block: suspend () -> TodoListEvent?) {
         viewModelScope.launch {
             val event = try {
-                block()
+                dataCall(failed = TodoListEvent.Failed, block)
             } catch (e: TodoRuleException) {
                 // NOT_FOUND: deleted elsewhere in the meantime
                 TodoListEvent.Failed

@@ -1,12 +1,19 @@
 package com.scamchickenwings.todoapp.ui.dashboard
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -14,51 +21,59 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
-import com.scamchickenwings.todoapp.ui.components.Banner
-import com.scamchickenwings.todoapp.ui.components.BannerTone
+import com.scamchickenwings.todoapp.domain.stats.StreakHighlight
+import com.scamchickenwings.todoapp.ui.components.AddButton
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.HabitStickerTile
 import com.scamchickenwings.todoapp.ui.components.HabitStickerTilePlaceholder
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.SectionHeader
 import com.scamchickenwings.todoapp.ui.components.TodayHeader
 import com.scamchickenwings.todoapp.ui.components.TodoRowPlaceholder
-import com.scamchickenwings.todoapp.ui.components.AddButton
-import com.scamchickenwings.todoapp.ui.todo.TodoItemRow
-import com.scamchickenwings.todoapp.ui.todo.list.TodoListItem
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
 import com.scamchickenwings.todoapp.ui.habit.CheckInSheet
 import com.scamchickenwings.todoapp.ui.habit.checkInMessage
-import com.scamchickenwings.todoapp.ui.todo.formatDueDate
 import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
+import com.scamchickenwings.todoapp.ui.theme.TodoTheme
+import com.scamchickenwings.todoapp.ui.todo.TodoItemRow
+import com.scamchickenwings.todoapp.ui.todo.formatDueDate
+import com.scamchickenwings.todoapp.ui.todo.list.TodoListItem
+import com.scamchickenwings.todoapp.ui.todo.todoDoneMessage
 import java.time.LocalDate
 
 /** Room for the add button over the last card (design-system.md §8). */
@@ -73,6 +88,7 @@ fun DashboardRoute(
     topInset: Dp,
     onAddTodo: () -> Unit,
     onOpenTodo: (Long) -> Unit,
+    onOpenHabit: (Long) -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -111,7 +127,7 @@ fun DashboardRoute(
                     snackbar.showSnackbar(resources.getString(event.error.checkInMessage), duration = duration)
                 is DashboardEvent.TodoDone -> {
                     val result = snackbar.showSnackbar(
-                        message = resources.getString(R.string.todo_marked_done, event.title),
+                        message = resources.todoDoneMessage(event.title, event.next),
                         actionLabel = resources.getString(R.string.action_undo),
                         duration = duration,
                     )
@@ -151,6 +167,7 @@ fun DashboardRoute(
             onSkipHabit = viewModel::skip,
             onToggleTodo = viewModel::toggleTodo,
             onOpenTodo = onOpenTodo,
+            onOpenHabit = onOpenHabit,
             onAddTodo = onAddTodo,
             onRetry = viewModel::retry,
             onTearOff = viewModel::tearOff,
@@ -165,6 +182,8 @@ class DashboardActions(
     val onSkipHabit: (TodayHabit, String) -> Unit,
     val onToggleTodo: (TodoListItem) -> Unit,
     val onOpenTodo: (Long) -> Unit,
+    /** C07: from the streak line. */
+    val onOpenHabit: (Long) -> Unit,
     val onAddTodo: () -> Unit,
     val onRetry: () -> Unit,
     /** G01: from "Wrap up today", with the todos to move to tomorrow. */
@@ -242,13 +261,7 @@ fun DashboardScreen(
                             repeat(3) { TodoRowPlaceholder() }
                         }
                     }
-                    DashboardState.Failed -> Banner(
-                        text = stringResource(R.string.today_load_failed),
-                        tone = BannerTone.Warning,
-                        action = stringResource(R.string.action_try_again),
-                        onAction = actions.onRetry,
-                        modifier = Modifier.padding(horizontal = Spacing.screenMargin),
-                    )
+                    DashboardState.Failed -> LoadFailedBanner(actions.onRetry, Modifier.padding(horizontal = Spacing.screenMargin))
                     is DashboardState.Loaded -> LoadedBody(today, state, actions)
                 }
             }
@@ -274,6 +287,13 @@ private fun LoadedBody(today: LocalDate, state: DashboardState.Loaded, actions: 
         )
     }
     if (state.habits.isNotEmpty()) HabitsRow(today, state, actions)
+    state.streak?.let { streak ->
+        StreakLine(
+            streak = streak,
+            onOpen = { actions.onOpenHabit(streak.habit.id) },
+            modifier = Modifier.padding(horizontal = Spacing.screenMargin),
+        )
+    }
     if (state.todos.isNotEmpty()) {
         TodosSection(todosTrailing(state)) {
             state.todos.forEach { item ->
@@ -287,6 +307,53 @@ private fun LoadedBody(today: LocalDate, state: DashboardState.Loaded, actions: 
                 }
             }
         }
+    }
+}
+
+/** C07: "9-day streak" with the habit under it; amber is the design's colour for streak flames. */
+@Composable
+private fun StreakLine(streak: StreakHighlight, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = TodoTheme.shapes.page
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .padding(horizontal = Spacing.x16, vertical = Spacing.x12),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.x12),
+    ) {
+        Box(
+            Modifier.size(40.dp).background(TodoTheme.colors.attentionContainer, TodoTheme.shapes.dayCell),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_flame),
+                contentDescription = null,
+                tint = TodoTheme.colors.attentionFg,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                pluralStringResource(R.plurals.habit_streak_days, streak.days, streak.days),
+                style = TodoTheme.type.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                if (streak.openToday) stringResource(R.string.today_streak_open, streak.habit.name) else streak.habit.name,
+                style = TodoTheme.type.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

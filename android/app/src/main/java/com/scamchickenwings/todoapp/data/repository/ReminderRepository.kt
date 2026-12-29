@@ -73,6 +73,11 @@ constructor(
     /** Never inside a transaction: the scheduler has its own lock and writes to the database under it. */
     internal suspend fun cancel(reminderId: Int) = scheduler.cancel(reminderId)
 
+    /** For [cancel], when every habit and todo is about to go or be replaced (P10, F13). */
+    internal suspend fun allIds(): List<Int> = dao.getAll().map { it.id }
+
+    internal suspend fun refreshAll() = scheduler.refreshAll()
+
     private fun row(time: LocalTime, enabled: Boolean) =
         ReminderEntity(remindTime = time.withSecond(0).withNano(0), isEnabled = enabled, createdAt = clock.millis())
 

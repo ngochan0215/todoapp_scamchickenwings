@@ -10,9 +10,11 @@ import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
+import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
+import com.scamchickenwings.todoapp.ui.DataLoader
+import com.scamchickenwings.todoapp.ui.dataCall
 import com.scamchickenwings.todoapp.ui.habit.StampState
 import com.scamchickenwings.todoapp.ui.habit.WeekDay
-import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import com.scamchickenwings.todoapp.ui.habit.scheduleOf
 import com.scamchickenwings.todoapp.ui.habit.stampState
 import com.scamchickenwings.todoapp.ui.habit.weekMarks
@@ -62,27 +64,32 @@ constructor(
     private val today: StateFlow<LocalDate> =
         ticker.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), todayProvider.today())
 
+    private val loader = DataLoader()
+
     val state: StateFlow<HabitListState> =
-        combine(today, settings.weekStartDay, ::Pair)
-            .flatMapLatest { (day, weekStart) ->
-                val week = weekOf(day, weekStart)
-                combine(
-                    repository.observeHabits(),
-                    repository.observeLogsBetween(week.first(), week.last()),
-                    repository.observeSchedules(),
-                ) { habits, logs, schedules ->
-                    val byHabit = ScheduleResolver.byHabit(schedules)
-                    val items = habits.map { habit ->
-                        val todayLog = logs.firstOrNull { it.habitId == habit.id && it.date == day }
-                        val marks = weekMarks(habit, logs, week, day, scheduleOf(habit, byHabit))
-                        val count = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.count ?: 0
-                        HabitListItem(habit, stampState(habit, todayLog, day), marks, count)
+        loader.load<HabitListState>(HabitListState.Loading, HabitListState.Failed) {
+            combine(today, settings.weekStartDay, ::Pair)
+                .flatMapLatest { (day, weekStart) ->
+                    val week = weekOf(day, weekStart)
+                    combine(
+                        repository.observeHabits(),
+                        repository.observeLogsBetween(week.first(), week.last()),
+                        repository.observeSchedules(),
+                    ) { habits, logs, schedules ->
+                        val byHabit = ScheduleResolver.byHabit(schedules)
+                        val items = habits.map { habit ->
+                            val todayLog = logs.firstOrNull { it.habitId == habit.id && it.date == day }
+                            val marks = weekMarks(habit, logs, week, day, scheduleOf(habit, byHabit))
+                            val count = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.count ?: 0
+                            HabitListItem(habit, stampState(habit, todayLog, day), marks, count)
+                        }
+                        HabitListState.Loaded(day, items) as HabitListState
                     }
-                    HabitListState.Loaded(day, items) as HabitListState
                 }
-            }
-            .catch { emit(HabitListState.Failed) }
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitListState.Loading)
+
+    fun retry() = loader.retry()
 
     private val _events = Channel<HabitListEvent>(Channel.BUFFERED)
     val events: Flow<HabitListEvent> = _events.receiveAsFlow()
@@ -117,7 +124,7 @@ constructor(
     private fun run(block: suspend () -> HabitListEvent?) {
         viewModelScope.launch {
             val event = try {
-                block()
+                dataCall(failed = HabitListEvent.Failed(null), block)
             } catch (e: HabitRuleException) {
                 HabitListEvent.Failed(e.errors.firstOrNull())
             }

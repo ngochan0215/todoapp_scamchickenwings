@@ -3,6 +3,7 @@ package com.scamchickenwings.todoapp.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -23,6 +24,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.reminder.ReminderLink
+import com.scamchickenwings.todoapp.ui.category.CategoryDetailRoute as CategoryDetailScreenRoute
+import com.scamchickenwings.todoapp.ui.category.CategoryListRoute as CategoryListScreenRoute
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
 import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScreenRoute
@@ -33,6 +36,7 @@ import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScr
 import com.scamchickenwings.todoapp.ui.report.stickers.StickerPageRoute as StickerPageScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.PermissionsRoute as PermissionsScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.SettingsRoute as SettingsScreenRoute
+import com.scamchickenwings.todoapp.ui.settings.backup.BackupRoute as BackupScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.calendar.GoogleCalendarRoute as GoogleCalendarScreenRoute
 import com.scamchickenwings.todoapp.ui.stats.month.MonthHeatRoute as MonthHeatScreenRoute
 import com.scamchickenwings.todoapp.ui.stats.report.ReportRoute as ReportScreenRoute
@@ -76,17 +80,21 @@ fun AppNavHost(
         NavHost(
             navController = navController,
             startDestination = DashboardRoute,
-            modifier = Modifier.padding(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                bottom = innerPadding.calculateBottomPadding(),
-            ),
+            modifier = Modifier
+                .padding(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    bottom = innerPadding.calculateBottomPadding(),
+                )
+                // So imePadding() in a screen adds only the part of the keyboard above the bottom bar.
+                .consumeWindowInsets(innerPadding),
         ) {
             composable<DashboardRoute> {
                 DashboardScreenRoute(
                     topInset = topInset,
                     onAddTodo = { navController.navigate(TodoEditRoute()) },
                     onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
+                    onOpenHabit = { id -> navController.navigate(HabitDetailRoute(id)) },
                 )
             }
             composable<HabitListRoute> {
@@ -120,6 +128,24 @@ fun AppNavHost(
                     TodoListScreenRoute(
                         onAddTodo = { navController.navigate(TodoEditRoute()) },
                         onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
+                        onOpenCategories = { navController.navigate(CategoryListRoute) },
+                    )
+                }
+            }
+            composable<CategoryListRoute> {
+                Box(belowStatusBar) {
+                    CategoryListScreenRoute(
+                        onBack = { navController.popBackStack() },
+                        onOpenCategory = { id -> navController.navigate(CategoryDetailRoute(id)) },
+                    )
+                }
+            }
+            composable<CategoryDetailRoute> {
+                Box(belowStatusBar) {
+                    CategoryDetailScreenRoute(
+                        onBack = { navController.popBackStack() },
+                        onAddTodo = { id -> navController.navigate(TodoEditRoute(categoryId = id)) },
+                        onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
                     )
                 }
             }
@@ -150,8 +176,13 @@ fun AppNavHost(
                     SettingsScreenRoute(
                         onOpenPermissions = { navController.navigate(PermissionsRoute) },
                         onOpenCalendar = { navController.navigate(GoogleCalendarRoute) },
+                        onOpenBackup = { navController.navigate(BackupRoute) },
+                        onOpenArchived = { navController.navigate(ArchivedHabitsRoute) },
                     )
                 }
+            }
+            composable<BackupRoute> {
+                Box(belowStatusBar) { BackupScreenRoute(onBack = { navController.popBackStack() }) }
             }
             composable<PermissionsRoute> {
                 Box(belowStatusBar) { PermissionsScreenRoute(onBack = { navController.popBackStack() }) }

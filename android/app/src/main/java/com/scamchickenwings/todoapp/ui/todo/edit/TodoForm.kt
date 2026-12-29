@@ -1,19 +1,23 @@
 package com.scamchickenwings.todoapp.ui.todo.edit
 
+import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.Todo
 import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.domain.model.TodoError
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.domain.model.TodoReminder
+import java.io.Serializable
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 
 /**
- * What the S11 form holds. [priority] has no field yet (B08), so an edit keeps the saved one. A time
- * only exists with a date, and an end time only with a time: removing one removes what depends on it.
+ * What the S11 form holds. A time and repeat days only exist with a date, and an end time only with a
+ * time: removing one removes what depends on it.
  */
 data class TodoForm(
     val title: String = "",
@@ -22,11 +26,21 @@ data class TodoForm(
     val dueTime: LocalTime? = null,
     val endTime: LocalTime? = null,
     val priority: TodoPriority = TodoPriority.MEDIUM,
+    /** B13: the chosen weekdays ([DaysMask]); 0 for a todo that does not repeat. */
+    val repeatDays: Int = 0,
+    /** B15: null for no category. */
+    val categoryId: Long? = null,
     /** D02: null when the todo has none; one that is off keeps its time. */
     val reminder: TodoReminder? = null,
-) {
+) : Serializable {
     fun withDate(date: LocalDate?): TodoForm =
-        if (date == null) copy(dueDate = null, dueTime = null, endTime = null) else copy(dueDate = date)
+        if (date == null) copy(dueDate = null, dueTime = null, endTime = null, repeatDays = 0) else copy(dueDate = date)
+
+    /** B13. Repeating needs a first deadline, so without one it becomes the next [day], today included. */
+    fun toggleRepeatDay(day: DayOfWeek, today: LocalDate): TodoForm = copy(
+        repeatDays = repeatDays xor DaysMask.bitOf(day),
+        dueDate = dueDate ?: today.with(TemporalAdjusters.nextOrSame(day)),
+    )
 
     /** Moving the start moves the end with it, so the length stays, unless that would pass midnight. */
     fun withTime(time: LocalTime?): TodoForm {
@@ -85,6 +99,8 @@ data class TodoForm(
         dueDate = dueDate,
         dueTime = dueTime,
         endTime = endTime,
+        repeatDaysMask = repeatDays.takeIf { it != 0 },
+        categoryId = categoryId,
         reminder = reminder,
     )
 
@@ -98,6 +114,8 @@ data class TodoForm(
             dueTime = todo.dueTime,
             endTime = todo.endTime,
             priority = todo.priority,
+            repeatDays = todo.repeatDaysMask ?: 0,
+            categoryId = todo.categoryId,
             reminder = reminder,
         )
     }
@@ -109,7 +127,7 @@ enum class TodoFormField { Title, Date, Time, EndTime, Reminder }
 val TodoError.field: TodoFormField?
     get() = when (this) {
         TodoError.TITLE_EMPTY, TodoError.TITLE_TOO_LONG -> TodoFormField.Title
-        TodoError.DATE_IN_PAST -> TodoFormField.Date
+        TodoError.DATE_IN_PAST, TodoError.REPEAT_WITHOUT_DATE -> TodoFormField.Date
         TodoError.TIME_IN_PAST, TodoError.TIME_WITHOUT_DATE -> TodoFormField.Time
         TodoError.END_WITHOUT_TIME, TodoError.END_NOT_AFTER_START -> TodoFormField.EndTime
         TodoError.REMINDER_IN_PAST, TodoError.REMINDER_AFTER_DEADLINE -> TodoFormField.Reminder

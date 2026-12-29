@@ -9,13 +9,13 @@ import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
 import com.scamchickenwings.todoapp.domain.stats.WeeklyReport
 import com.scamchickenwings.todoapp.domain.stats.WeeklyStats
+import com.scamchickenwings.todoapp.ui.DataLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -49,23 +49,28 @@ constructor(
 ) : ViewModel() {
     private val lastWeek = savedState.getStateFlow(KEY_LAST_WEEK, false)
 
+    private val loader = DataLoader()
+
     val state: StateFlow<ReportState> =
-        combine(ticker.observe(), settings.weekStartDay, lastWeek) { today, weekStart, last ->
-            Triple(today, WeeklyStats.weekOf(if (last) today.minusWeeks(1) else today, weekStart), last)
-        }
-            .flatMapLatest { (today, week, last) ->
-                combine(
-                    habits.observeHabits(),
-                    habits.observeSchedules(),
-                    // Every log up to today: the best streak looks back to the start date.
-                    habits.observeLogsUpTo(today),
-                    todos.observeDoneCount(week.start, week.end.plusDays(1)),
-                ) { active, schedules, logs, done ->
-                    ReportState.Loaded(today, last, WeeklyReport.of(active, schedules, logs, week, today), done)
-                }
+        loader.load<ReportState>(ReportState.Loading, ReportState.Failed) {
+            combine(ticker.observe(), settings.weekStartDay, lastWeek) { today, weekStart, last ->
+                Triple(today, WeeklyStats.weekOf(if (last) today.minusWeeks(1) else today, weekStart), last)
             }
-            .catch<ReportState> { emit(ReportState.Failed) }
+                .flatMapLatest { (today, week, last) ->
+                    combine(
+                        habits.observeHabits(),
+                        habits.observeSchedules(),
+                        // Every log up to today: the best streak looks back to the start date.
+                        habits.observeLogsUpTo(today),
+                        todos.observeDoneCount(week.start, week.end.plusDays(1)),
+                    ) { active, schedules, logs, done ->
+                        ReportState.Loaded(today, last, WeeklyReport.of(active, schedules, logs, week, today), done)
+                    }
+                }
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReportState.Loading)
+
+    fun retry() = loader.retry()
 
     fun showLastWeek(value: Boolean) {
         savedState[KEY_LAST_WEEK] = value

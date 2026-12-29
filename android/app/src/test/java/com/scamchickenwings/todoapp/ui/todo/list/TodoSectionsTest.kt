@@ -238,4 +238,48 @@ class TodoSectionsTest {
         )
         assertEquals(listOf(4L, 5L), items.map { it.todo.id })
     }
+
+    @Test
+    fun `by priority goes high to low, each by deadline, undated then done last`() {
+        fun Todo.with(priority: TodoPriority) = copy(priority = priority)
+        val sections = TodoSections.byPriority(
+            group(
+                todo(1, today.plusDays(40)).with(TodoPriority.HIGH),
+                todo(2, today).with(TodoPriority.LOW),
+                todo(3, null).with(TodoPriority.HIGH),
+                todo(4, today.minusDays(1)).with(TodoPriority.HIGH),
+                todo(5, today, doneAt = now.withHour(9)).with(TodoPriority.HIGH),
+            ),
+        )
+        assertEquals(
+            listOf(
+                TodoSectionKey.Priority(TodoPriority.HIGH) to listOf(4L, 1L, 3L, 5L),
+                TodoSectionKey.Priority(TodoPriority.LOW) to listOf(2L),
+            ),
+            sections.shape(),
+        )
+    }
+
+    @Test
+    fun `a category lists open todos by group, then all done ones, newest first`() {
+        val sections = TodoSections.category(
+            listOf(
+                todo(1, doneAt = now.minusDays(9)),
+                todo(2, doneAt = now.withHour(8)),
+                todo(3, today),
+                todo(4),
+            ),
+            now,
+            zone,
+        )
+        assertEquals(
+            listOf(
+                TodoSectionKey.Day(today) to listOf(3L),
+                TodoSectionKey.NoDeadline to listOf(4L),
+                TodoSectionKey.Done to listOf(2L, 1L),
+            ),
+            sections.shape(),
+        )
+        assertEquals(listOf(false, true), sections.last().items.map { it.showDoneDate })
+    }
 }

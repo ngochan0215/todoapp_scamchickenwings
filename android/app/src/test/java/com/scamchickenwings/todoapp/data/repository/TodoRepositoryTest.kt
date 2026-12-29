@@ -1,6 +1,7 @@
 package com.scamchickenwings.todoapp.data.repository
 
 import androidx.room.Room
+import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.data.calendar.FakeCalendarSyncScheduler
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.CheckConstraints
@@ -11,6 +12,7 @@ import com.scamchickenwings.todoapp.domain.model.TodoReminder
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
 import com.scamchickenwings.todoapp.reminder.FakeReminders
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -381,5 +383,63 @@ class TodoRepositoryTest {
         check("not done", 6, at(monday, 12))
         repository.delete(id)
         check("delete", 7, null)
+    }
+
+    @Test fun `percent and underscore are searched as plain characters`() = runBlocking {
+        repository.create(TodoDraft(title = "Save 50% on rent"))
+        repository.create(TodoDraft(title = "Buy milk"))
+        assertEquals(listOf("Save 50% on rent"), repository.search("%").first().map { it.title })
+        assertTrue(repository.search("_").first().isEmpty())
+    }
+
+    // Repeat (B13)
+
+    private val weekly = TodoDraft(
+        title = "Water plants",
+        priority = TodoPriority.HIGH,
+        dueDate = monday,
+        dueTime = LocalTime.of(18, 0),
+        repeatDaysMask = DaysMask.of(setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)),
+        reminder = TodoReminder(monday.atTime(17, 0)),
+    )
+
+    @Test fun `finishing a repeating todo adds the next one with its reminder`() = runBlocking {
+        val id = repository.create(weekly)
+        val thursday = monday.plusDays(3)
+
+        assertEquals(thursday, repository.setDone(id, true))
+        val next = repository.observeTodos().first().single { !it.isDone }
+        assertEquals(weekly.title to weekly.priority, next.title to next.priority)
+        assertEquals(thursday to weekly.dueTime, next.dueDate to next.dueTime)
+        assertEquals(weekly.repeatDaysMask, next.repeatDaysMask)
+        assertEquals(
+            listOf(thursday.atTime(17, 0).atZone(offset).toInstant().toEpochMilli()),
+            reminders.alarms.values.toList(),
+        )
+        assertNull("done twice adds nothing", repository.setDone(id, true))
+        assertEquals(2, repository.observeTodos().first().size)
+    }
+
+    @Test fun `undo takes the next one away again, with its alarm`() = runBlocking {
+        val id = repository.create(weekly)
+        repository.setDone(id, true)
+        repository.setDone(id, false)
+
+        assertEquals(listOf(id), repository.observeTodos().first().map { it.id })
+        assertEquals(
+            listOf(monday.atTime(17, 0).atZone(offset).toInstant().toEpochMilli()),
+            reminders.alarms.values.toList(),
+        )
+    }
+
+    @Test fun `undo keeps a next one that was edited since`() = runBlocking {
+        val id = repository.create(weekly)
+        repository.setDone(id, true)
+        val next = repository.observeTodos().first().single { !it.isDone }
+        now = now.plusMinutes(5)
+        repository.update(next.id, weekly.copy(title = "Water the balcony", dueDate = next.dueDate, reminder = null))
+        repository.setDone(id, false)
+
+        assertEquals(setOf(id, next.id), repository.observeTodos().first().map { it.id }.toSet())
     }
 }

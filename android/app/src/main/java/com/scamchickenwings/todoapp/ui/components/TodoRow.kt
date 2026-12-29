@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,13 +21,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
+import com.scamchickenwings.todoapp.ui.todo.label
 
 enum class TodoCheckState { Open, Overdue, Done }
 
@@ -90,6 +95,51 @@ fun DeadlineTag(text: String, tone: DeadlineTone, modifier: Modifier = Modifier)
 }
 
 /**
+ * Figma "Priority tag" (B08): High is an amber pill with a flag; Medium and Low are a plain flag and
+ * word. The word is always there, so the level never rests on colour.
+ */
+@Composable
+fun PriorityTag(priority: TodoPriority, modifier: Modifier = Modifier) {
+    val high = priority == TodoPriority.HIGH
+    val color = if (high) TodoTheme.colors.attentionFg else MaterialTheme.colorScheme.onSurfaceVariant
+    val word = stringResource(priority.label)
+    val spoken = stringResource(R.string.todo_priority_spoken, word)
+    val pill = if (high) {
+        Modifier
+            .background(TodoTheme.colors.attentionContainer, TodoTheme.shapes.control)
+            .padding(horizontal = Spacing.x8)
+    } else {
+        Modifier
+    }
+    Row(
+        modifier
+            .then(pill)
+            .padding(vertical = Spacing.x4)
+            .clearAndSetSemantics { contentDescription = spoken },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.x4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_flag), contentDescription = null, modifier = Modifier.size(16.dp), tint = color)
+        Text(word, style = TodoTheme.type.labelSmall, color = color)
+    }
+}
+
+/** B13: the days a todo comes back on. */
+@Composable
+fun RepeatTag(days: String, modifier: Modifier = Modifier) {
+    val spoken = stringResource(R.string.todo_repeats_spoken, days)
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier.padding(vertical = Spacing.x4).clearAndSetSemantics { contentDescription = spoken },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.x4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_repeat), contentDescription = null, modifier = Modifier.size(16.dp), tint = color)
+        Text(days, style = TodoTheme.type.labelSmall, color = color)
+    }
+}
+
+/**
  * Figma "Todo row": a flat white card with the box, the title, then when it is due. Tap the row to
  * open it, tap the box to finish it. [meta] holds the tags under the title.
  */
@@ -126,9 +176,10 @@ fun TodoRow(
                 color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
             if (meta != null) {
-                Row(
+                // Wraps, so long dates and large fonts push a tag to the next line instead of clipping it.
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.x12),
-                    verticalAlignment = Alignment.CenterVertically,
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) { meta() }
             }
         }

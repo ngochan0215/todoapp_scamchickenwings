@@ -36,9 +36,6 @@ interface TodoDao {
     @Query("SELECT * FROM todos WHERE " + FILTER_DONE + " ORDER BY " + ORDER_BY_DEADLINE)
     fun observeByDeadline(done: Boolean? = null): Flow<List<TodoEntity>>
 
-    @Query("SELECT * FROM todos WHERE " + FILTER_DONE + " ORDER BY priority DESC, " + ORDER_BY_DEADLINE)
-    fun observeByPriority(done: Boolean? = null): Flow<List<TodoEntity>>
-
     /** S04's default list: every open todo, and those done since [fromMillis] (start of today). */
     @Query("SELECT * FROM todos WHERE is_done = 0 OR done_at >= :fromMillis ORDER BY " + ORDER_BY_DEADLINE)
     fun observeOpenOrDoneSince(fromMillis: Long): Flow<List<TodoEntity>>
@@ -62,9 +59,12 @@ interface TodoDao {
     )
     fun observeOnDay(day: LocalDate, fromMillis: Long, toMillis: Long): Flow<List<TodoEntity>>
 
-    /** B09: [query] is already normalized like title_search (lowercase, no diacritics). */
+    /**
+     * B09: [query] is already normalized like title_search (lowercase, no diacritics). instr instead of
+     * LIKE, so "%" and "_" in the query are plain characters.
+     */
     @Query(
-        "SELECT * FROM todos WHERE title_search LIKE '%' || :query || '%' AND " + FILTER_DONE +
+        "SELECT * FROM todos WHERE instr(title_search, :query) > 0 AND " + FILTER_DONE +
             " ORDER BY " + ORDER_BY_DEADLINE,
     )
     fun search(query: String, done: Boolean? = null): Flow<List<TodoEntity>>
@@ -92,6 +92,24 @@ interface TodoDao {
     /** E04: number of todos completed in the half-open range [fromMillis, toMillis). */
     @Query("SELECT COUNT(*) FROM todos WHERE done_at >= :fromMillis AND done_at < :toMillis")
     fun observeDoneCount(fromMillis: Long, toMillis: Long): Flow<Int>
+
+    /**
+     * B13: the todo that finishing another one at [createdAt] added, as long as it was not touched since.
+     * Both are written in one transaction with the same time, which is what ties them together.
+     */
+    @Query(
+        """
+        SELECT * FROM todos
+        WHERE created_at = :createdAt AND updated_at = :createdAt AND is_done = 0
+            AND repeat_days_mask = :repeatDaysMask AND title = :title AND id != :id
+        LIMIT 1
+        """,
+    )
+    suspend fun getUntouchedRepeat(id: Long, title: String, repeatDaysMask: Int, createdAt: Long): TodoEntity?
+
+    /** B15 */
+    @Query("SELECT * FROM todos WHERE category_id = :categoryId ORDER BY " + ORDER_BY_DEADLINE)
+    fun observeInCategory(categoryId: Long): Flow<List<TodoEntity>>
 
     @Query("SELECT * FROM todos")
     suspend fun getAll(): List<TodoEntity>

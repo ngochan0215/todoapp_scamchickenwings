@@ -1,29 +1,17 @@
 package com.scamchickenwings.todoapp.ui.habit.list
 
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.zIndex
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -31,24 +19,37 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.ui.components.AddButton
 import com.scamchickenwings.todoapp.ui.components.EmptyState
-import com.scamchickenwings.todoapp.ui.components.snackbarDuration
-import com.scamchickenwings.todoapp.ui.habit.checkInMessage
 import com.scamchickenwings.todoapp.ui.components.HabitCard
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.RootTopBar
+import com.scamchickenwings.todoapp.ui.components.snackbarDuration
+import com.scamchickenwings.todoapp.ui.habit.checkInMessage
 import com.scamchickenwings.todoapp.ui.habit.scheduleText
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
@@ -95,6 +96,7 @@ fun HabitListRoute(
         onOpenHabit = onOpenHabit,
         onToggleStamp = viewModel::toggleStamp,
         onOpenArchived = onOpenArchived,
+        onRetry = viewModel::retry,
         onReorder = viewModel::reorder,
     )
 }
@@ -107,6 +109,7 @@ fun HabitListScreen(
     onOpenHabit: (Long) -> Unit,
     onToggleStamp: (HabitListItem) -> Unit,
     onOpenArchived: () -> Unit,
+    onRetry: () -> Unit,
     onReorder: (List<Long>) -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -168,12 +171,7 @@ fun HabitListScreen(
             when (state) {
                 // Room answers within a frame; a blank list avoids a spinner flash.
                 HabitListState.Loading -> Unit
-                HabitListState.Failed -> item(key = "failed") {
-                    EmptyState(
-                        title = stringResource(R.string.nav_habits),
-                        body = stringResource(R.string.error_generic),
-                    )
-                }
+                HabitListState.Failed -> item(key = "failed") { LoadFailedBanner(onRetry) }
                 is HabitListState.Loaded ->
                     if (state.items.isEmpty()) {
                         item(key = "empty") {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The empty sticker slot as RemoteViews can draw it: the app's dashedOutline, tinted where used. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <size android:width="36dp" android:height="36dp" />
+    <!-- Without this Android fills a stroked shape with black. -->
+    <solid android:color="@android:color/transparent" />
+    <corners android:radius="10dp" />
+    <stroke
+        android:width="1.5dp"
+        android:color="#FF000000"
+        android:dashWidth="4dp"
+        android:dashGap="3dp" />
+</shape>

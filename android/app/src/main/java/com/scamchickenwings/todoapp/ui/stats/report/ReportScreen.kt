@@ -33,6 +33,7 @@ import com.scamchickenwings.todoapp.domain.stats.WeeklyReport
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.IconTile
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.RootTopBar
 import com.scamchickenwings.todoapp.ui.components.SegmentedChoice
 import com.scamchickenwings.todoapp.ui.components.SettingsRow
@@ -47,7 +48,7 @@ import java.time.LocalDate
 @Composable
 fun ReportRoute(onOpenMonth: () -> Unit, onOpenStickers: () -> Unit, viewModel: ReportViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ReportScreen(state, onLastWeek = viewModel::showLastWeek, onOpenMonth = onOpenMonth, onOpenStickers = onOpenStickers)
+    ReportScreen(state, onLastWeek = viewModel::showLastWeek, onOpenMonth = onOpenMonth, onOpenStickers = onOpenStickers, onRetry = viewModel::retry)
 }
 
 /** S05 Report. */
@@ -57,6 +58,7 @@ fun ReportScreen(
     onLastWeek: (Boolean) -> Unit,
     onOpenMonth: () -> Unit,
     onOpenStickers: () -> Unit,
+    onRetry: () -> Unit,
 ) {
     Column(
         Modifier
@@ -69,10 +71,7 @@ fun ReportScreen(
         when (state) {
             // Room answers within a frame; a blank page avoids a spinner flash.
             ReportState.Loading -> Unit
-            ReportState.Failed -> EmptyState(
-                title = stringResource(R.string.nav_report),
-                body = stringResource(R.string.error_generic),
-            )
+            ReportState.Failed -> LoadFailedBanner(onRetry)
             is ReportState.Loaded -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.x16)) {
                 SegmentedChoice(
                     options = listOf(stringResource(R.string.report_last_week), stringResource(R.string.report_this_week)),

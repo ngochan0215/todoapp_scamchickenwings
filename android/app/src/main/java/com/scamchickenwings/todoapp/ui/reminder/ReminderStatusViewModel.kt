@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.reminder.ReminderPermissions
 import com.scamchickenwings.todoapp.reminder.ReminderSync
+import com.scamchickenwings.todoapp.ui.dataCall
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,11 +46,11 @@ constructor(
         val before = allowed.value
         allowed.value = read()
         // D15: alarms already set stay inexact until they are set again.
-        if (!before.second && allowed.value.second) viewModelScope.launch { reminders.refreshAll() }
+        if (!before.second && allowed.value.second) viewModelScope.launch { dataCall(Unit) { reminders.refreshAll() } }
     }
 
     fun setRemindersOn(on: Boolean) {
-        viewModelScope.launch { settings.setNotificationsEnabled(on) }
+        viewModelScope.launch { dataCall(Unit) { settings.setNotificationsEnabled(on) } }
     }
 
     private fun read() = permissions.notificationsAllowed() to permissions.exactAlarmsAllowed()

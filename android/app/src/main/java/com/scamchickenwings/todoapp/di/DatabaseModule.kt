@@ -26,6 +26,7 @@ object DatabaseModule {
     @Provides fun provideHabitDao(db: AppDatabase) = db.habitDao()
     @Provides fun provideHabitLogDao(db: AppDatabase) = db.habitLogDao()
     @Provides fun provideHabitScheduleDao(db: AppDatabase) = db.habitScheduleDao()
+    @Provides fun provideCategoryDao(db: AppDatabase) = db.categoryDao()
     @Provides fun provideTodoDao(db: AppDatabase) = db.todoDao()
     @Provides fun provideReminderDao(db: AppDatabase) = db.reminderDao()
     @Provides fun provideCalendarEventDao(db: AppDatabase) = db.calendarEventDao()

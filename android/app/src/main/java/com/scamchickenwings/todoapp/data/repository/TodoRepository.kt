@@ -68,6 +68,10 @@ constructor(
     fun observeDueBy(today: LocalDate): Flow<List<Todo>> =
         todoDao.observeDueBy(today).map { list -> list.map { it.toModel() } }
 
+    /** B15: every todo in a category, done or not, by deadline. */
+    fun observeInCategory(categoryId: Long): Flow<List<Todo>> =
+        todoDao.observeInCategory(categoryId).map { list -> list.map { it.toModel() } }
+
     /** B09: [query] is normalized like title_search, so diacritics and case do not matter. */
     fun search(query: String, done: Boolean? = null): Flow<List<Todo>> =
         todoDao.search(TextNormalizer.normalize(query), done).map { list -> list.map { it.toModel() } }
@@ -94,6 +98,8 @@ constructor(
                     dueDate = draft.dueDate,
                     dueTime = draft.dueTime,
                     endTime = draft.endTime,
+                    repeatDaysMask = draft.repeatDaysMask,
+                    categoryId = existingCategory(draft.categoryId),
                     createdAt = now,
                     updatedAt = now,
                 ),
@@ -104,7 +110,7 @@ constructor(
         return id
     }
 
-    /** B04. Done state and repeat days stay as they are. */
+    /** B04. Done state stays as it is. */
     suspend fun update(id: Long, draft: TodoDraft) {
         val title = draft.title.trim()
         val removedReminder = db.withTransaction {
@@ -127,8 +133,8 @@ constructor(
                     dueDate = draft.dueDate,
                     dueTime = draft.dueTime,
                     endTime = draft.endTime,
-                    // A repeating todo needs a due date (B13); the form has no repeat field yet
-                    repeatDaysMask = todo.repeatDaysMask.takeIf { draft.dueDate != null },
+                    repeatDaysMask = draft.repeatDaysMask,
+                    categoryId = existingCategory(draft.categoryId),
                     updatedAt = clock.millis(),
                 ),
             )
@@ -149,15 +155,48 @@ constructor(
     /**
      * B06. Marking it done again keeps the first done_at, so weekly counts do not move. The
      * alarm is cancelled when done, and set again when not done if its time is still ahead (D07).
-     * B13 adds the next repeat here.
+     *
+     * B13: finishing a repeating todo adds the next one, and returns its due date. Marking it not done
+     * takes that one away again, unless it was changed or finished in the meantime.
      */
-    suspend fun setDone(id: Long, done: Boolean) {
-        val todo = getOrThrow(id)
-        if (todo.isDone == done) return
-        val now = clock.millis()
-        todoDao.update(todo.copy(isDone = done, doneAt = if (done) now else null, updatedAt = now))
+    suspend fun setDone(id: Long, done: Boolean): LocalDate? {
+        // Before the transaction, because the scheduler has its own lock (see ReminderRepository.cancel)
+        val repeat = if (done) null else todoDao.getById(id)?.let { untouchedRepeatOf(it) }
+        if (repeat != null) reminders.cancelForTodo(repeat.id)
+        var next: Pair<Long, LocalDate>? = null
+        db.withTransaction {
+            val todo = getOrThrow(id)
+            if (todo.isDone == done) return@withTransaction
+            val now = clock.millis()
+            todoDao.update(todo.copy(isDone = done, doneAt = if (done) now else null, updatedAt = now))
+            if (done) next = addNextRepeat(todo, now) else repeat?.let { todoDao.deleteById(it.id) }
+        }
         reminders.refreshTodo(id)
+        next?.let { (nextId, _) -> reminders.refreshTodo(nextId) }
         calendarSync.requestSync()
+        return next?.second
+    }
+
+    /** The category may have been deleted while the form was open; the todo is then saved without one. */
+    private suspend fun existingCategory(id: Long?): Long? = id?.takeIf { db.categoryDao().getById(it) != null }
+
+    /** The same todo on its next repeat day. Its reminder keeps its time and its distance to the deadline. */
+    private suspend fun addNextRepeat(todo: TodoEntity, now: Long): Pair<Long, LocalDate>? {
+        val due = todo.dueDate ?: return null
+        val nextDue = todo.toModel().nextRepeatDate(LocalDateTime.now(clock)) ?: return null
+        val nextId = todoDao.insert(
+            todo.copy(id = 0, dueDate = nextDue, isDone = false, doneAt = null, createdAt = now, updatedAt = now),
+        )
+        reminders.getForTodo(todo.id)?.let {
+            reminders.saveForTodo(nextId, it.copy(at = it.at.plusDays(ChronoUnit.DAYS.between(due, nextDue))))
+        }
+        return nextId to nextDue
+    }
+
+    private suspend fun untouchedRepeatOf(todo: TodoEntity): TodoEntity? {
+        val doneAt = todo.doneAt ?: return null
+        val mask = todo.repeatDaysMask ?: return null
+        return todoDao.getUntouchedRepeat(todo.id, todo.title, mask, doneAt)
     }
 
     /**

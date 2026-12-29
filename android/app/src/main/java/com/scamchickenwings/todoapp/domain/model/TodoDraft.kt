@@ -1,5 +1,6 @@
 package com.scamchickenwings.todoapp.domain.model
 
+import com.scamchickenwings.todoapp.core.util.DaysMask
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -12,6 +13,10 @@ data class TodoDraft(
     val dueDate: LocalDate? = null,
     val dueTime: LocalTime? = null,
     val endTime: LocalTime? = null,
+    /** B13: weekdays to repeat on ([DaysMask]), or null for once. */
+    val repeatDaysMask: Int? = null,
+    /** B15: null for no category. */
+    val categoryId: Long? = null,
     /** D02: null for no reminder. */
     val reminder: TodoReminder? = null,
 ) {
@@ -43,6 +48,7 @@ data class TodoDraft(
         if (dueTime != null && dueDate == null) add(TodoError.TIME_WITHOUT_DATE)
         if (endTime != null && dueTime == null) add(TodoError.END_WITHOUT_TIME)
         if (!endsAfterStart) add(TodoError.END_NOT_AFTER_START)
+        if (repeatDaysMask != null && dueDate == null) add(TodoError.REPEAT_WITHOUT_DATE)
         if (reminder != null && reminder.enabled) {
             if (reminder.at <= now && reminder != savedReminder) add(TodoError.REMINDER_IN_PAST)
             // Without a time the deadline is the end of its day. With an end time the start counts.

@@ -5,7 +5,7 @@ Tracks progress only. Two sources define what to build:
 - [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to H06) and screens (S, P, N, W, L), with priorities.
 - [Design doc](https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit): schema, business rules and architecture. "Section" below refers to this doc.
 
-**Current step: 6** (steps 1 to 5 are done)
+**Current step: 9** (steps 1 to 8 are done)
 
 | Milestone | Step | Work | Status |
 |---|---|---|---|
@@ -15,9 +15,9 @@ Tracks progress only. Two sources define what to build:
 | | 4 | App shell, habit screens, Dashboard habits | Done |
 | | 5 | Todo screens, Dashboard todos | Done |
 | | 6 | Reminders | Done |
-| | 7 | Reports, settings, demo data | In progress: E01 to E03 done, F09, F10 and F16 left |
-| Should have (priority 1) | 8 | 19 functions | In progress: 13 done (habits, filters, Today, reminders, report) |
-| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G11 | In progress: 16 done (A12 to A16, D09, D13, E07, E08, G01, G02, G06, G07, G09 to G11) |
+| | 7 | Reports, settings, demo data | Done |
+| Should have (priority 1) | 8 | 19 functions | Done |
+| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G11 | In progress: the 14, B14 and B15 done, G03 to G05 and G08 left |
 | Phase 2 (needs the server) | 10 | AI planner, H01 to H06 | Not started |
 
 ## How to use this file
@@ -112,7 +112,7 @@ Build one thin slice first: create a habit (S08), see it in the list (S03), chec
 - [x] **B07** Deadline date and optional time (P06, P07). Time waits for a date; each picker can remove its value. An optional end time (database version 3) waits for the start time and must come after it on the same day; the todo is then overdue after its end
 - [x] **B04** Edit a todo (S11), from S10's ⋮ menu
 - [x] **B02** Todo list (S04), grouped Overdue, Today, each later day, No deadline. Todos done today stay struck through; older done todos wait for the Done filter (B10)
-- [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline, reminder and description; the Priority and Repeat rows come with B08 and B13
+- [x] **B03** Todo detail (S10), opened from a row on S04. Shows the deadline, priority, repeat days, reminder and description
 - [x] **B05** Delete a todo after confirmation (P01)
 - [x] **B06** Mark done or not done (S04, S10). S04 offers Undo (P11); on S10 the button switches
 - [x] **C03** Dashboard: todos due today and overdue, overdue first. Todos done today stay, struck through, whatever their deadline
@@ -142,12 +142,12 @@ Rules are in section 6.
 
 ## 7. Reports, settings and demo data
 
-- [ ] **F09** Load demo data after confirmation (P09): habits with 30 days of history, some overdue todos. Do this first, to have data for the charts
+- [x] **F09** Load demo data after confirmation (P09): 5 habits with a month or more of check-ins, 15 todos (some overdue, one repeating) and 2 categories, next to what is already there
 - [x] **E01** Weekly report (S05)
 - [x] **E02** Weekly habit completion rate
 - [x] **E03** 7-day habit chart
-- [ ] **F10** Settings (S06): theme choice, week start day (Monday by default), links to S13, demo data, delete all data (P10), app version. Theme choice and the links to S13 and Google Calendar (S17) are there
-- [ ] **F16** Unit tests for streaks, weekly rate and reminder scheduling: confirm those from steps 2 and 6 are complete
+- [x] **F10** Settings (S06): theme choice, week start day (Monday by default), default reminder time, links to S09, S13, S14 and S17, demo data, delete all data (P10, which offers a backup first), app version
+- [x] **F16** Unit tests for streaks, weekly rate and reminder scheduling: confirm those from steps 2 and 6 are complete
 
 Priority 0 is complete here: the app can be demonstrated and handed over.
 
@@ -167,9 +167,9 @@ Habits and Dashboard
 
 Todos
 
-- [ ] **B08** Priority: high, medium, low
-- [ ] **B09** Search by title, ignoring diacritics
-- [x] **B10** Filters: all, today, overdue, done. Today and Overdue filter the default list in memory; combining them with search waits for B09
+- [x] **B08** Priority: high, medium, low (S11, S10). Rows on S04 and Today show a flag and the word for high and low; medium is the usual one and shows nothing
+- [x] **B09** Search by title, ignoring diacritics: the search icon on S04. It works together with the filters; on All it also finds todos done on earlier days
+- [x] **B10** Filters: all, today, overdue, done. Today and Overdue filter the default list in memory
 - [x] Long lists on S04, drafted in Figma as proposals ("S04 Todos · Proposal: long lists and history", [frames](https://www.figma.com/design/usbuKYOIalGInGnye3AzYh?node-id=59-4668)); agree on the frames before building:
   - [x] Groups beyond this week: Today, Tomorrow, each day up to 7 days ahead, then the rest of this month, then one group per month, then No deadline (`TodoSections`)
   - [x] Overdue shows its 3 oldest todos and "Show all N overdue"
@@ -177,7 +177,7 @@ Todos
   - [x] Done filter as history: newest first, one group per day the todos were done ("Today", "Yesterday", then dates). Loads one date range at a time, not the whole table (with B10)
   - [x] "Jump to a day" (calendar icon in place of Sort on Done): a month calendar sheet like S07's, marking days a todo was done. Picking a day shows the todos done that day and those due that day, with a "Back to latest" banner
 - [x] **B12** Overdue warning (S02, S04, S10): Overdue group and tag on S04, "Overdue since …" banner on S10, overdue rows first and "N overdue" in the Todos header on S02, all moving at the due minute
-- [x] **[test]** Searching "hoc" finds "Học tiếng Anh" (`TodoRepositoryTest`; the search UI is still B09)
+- [x] **[test]** Searching "hoc" finds "Học tiếng Anh" (`TodoRepositoryTest`)
 
 Reminders
 
@@ -194,10 +194,10 @@ Reports
 
 Settings and quality
 
-- [ ] **F03** Dark theme
-- [ ] **F12** Friendly message on database errors, no crash (P12)
-- [ ] **F13** Import from JSON (S14): check `schema_version`, one transaction, set alarms again. Needs the JSON export from F08, so build that part here
-- [ ] **F15** Accessibility pass: icon descriptions, system font size, no meaning by color alone
+- [x] **F03** Dark theme: System, Light or Dark in Settings (S06)
+- [x] **F12** Friendly message on database errors, no crash (P12): a screen that can't be read shows a banner with "Try again", and a form that can't be saved keeps what was typed (`ui/DataLoading.kt`)
+- [x] **F13** Import from JSON (S14): checks `schema_version`, shows what is in the file, then replaces everything in one transaction and sets the alarms again. A damaged file changes nothing
+- [x] **F15** Accessibility pass: icon descriptions, system font size (chips, stickers and calendar cells grow with it), no meaning by color alone
 
 ---
 
@@ -212,16 +212,16 @@ Pick in any order.
 - [x] **A14** Note when checking in (P04), shown under today's banner on S07
 - [x] **A15** Reorder habits by dragging (S03), after a long press; TalkBack gets Move up and Move down
 - [x] **A16** Several times a day: target field (S08), +1 button and progress (S07); partial stamp "5/8" on S03 and "5 of 8" tile on S02. Undo takes one check-in back
-- [ ] **B11** Sort by deadline or priority (P08)
-- [ ] **B13** Repeating todos: completing one creates the next, with its reminder
-- [ ] **C07** Highlighted streak on the Dashboard
+- [x] **B11** Sort by deadline or priority (P08). By priority the groups are High, Medium and Low; the Done history is always newest first
+- [x] **B13** Repeating todos: completing one creates the next, with its reminder. One finished late skips the days that have passed; marking it not done takes the next one away again, unless it was changed
+- [x] **C07** Highlighted streak on the Dashboard: the longest one running now, from 3 days. Tapping it opens the habit
 - [x] **D09** Background check with WorkManager (L04), every 12 hours
 - [x] **D13** Notification buttons: complete (+1 on a counted habit), and snooze 10 minutes. "Complete" on yesterday's notification must not check in any day
 - [x] **[test]** Snoozing does not lose the next scheduled reminder (`ReminderSchedulerTest`)
 - [x] **E07** Best performing habit (S05)
 - [x] **E08** Monthly heatmap (S12). The sticker page (G09) shows the same month as stickers; both open from S05
-- [ ] **F08** Export to JSON or CSV (S14). JSON comes earlier with F13, so CSV is what remains
-- [ ] **F14** Home screen widget with quick check-in (W01). Needs the Jetpack Glance library
+- [x] **F08** Export to JSON or CSV (S14). JSON holds every table and the settings, without the Google Calendar connection; CSV is a zip with one file per table
+- [x] **F14** Home screen widget with quick check-in (W01), with Jetpack Glance: today's habits; tapping a sticker checks in or takes it back, tapping a name opens the habit (`ui/widget`)
 
 ### Extra features (G, added by the team)
 
@@ -244,10 +244,10 @@ Light rewards for habits, built on the stickers and streaks the app already has.
 
 A category groups todos under one topic, such as "Live healthier" or "Phu Quoc trip". Useful without AI, and the AI planner (step 10) needs it.
 
-- [ ] Table `categories` (`id`, `name` of 1 to 50 characters, `icon`, `sort_order`, `created_at`, `updated_at`) and a nullable `todos.category_id` (foreign key, ON DELETE SET NULL, indexed). Bump the DB version, add a Migration and put the CHECK in `CheckConstraints`
-- [ ] **B14** Create, rename and delete categories (S15). Deleting one keeps its todos, without a category
-- [ ] **B15** Put a todo in a category (S11, P14); see a category's todos and progress, such as "3 of 8" (S15). A todo has at most one category
-- [ ] Include categories in the JSON export and import (F08, F13), and in "delete all data" (P10)
+- [x] Table `categories` (`id`, `name` of 1 to 50 characters, `icon`, `sort_order`, `created_at`, `updated_at`) and a nullable `todos.category_id` (foreign key, ON DELETE SET NULL, indexed). Database version 4
+- [x] **B14** Create, rename and delete categories (S15, from the folder icon on S04). Deleting one keeps its todos, without a category. Names are unique, ignoring case
+- [x] **B15** Put a todo in a category (S11, P14); see a category's todos and progress, such as "3 of 8" (S15). A todo has at most one category
+- [x] Include categories in the JSON export and import (F08, F13), and in "delete all data" (P10)
 
 ### Google Calendar (G06 to G08, no server needed)
 
@@ -260,7 +260,7 @@ Shows deadlines, and habits if wanted, next to the user's other plans. Do it aft
 - [x] Table `calendar_events` (database version 2) linking each todo or habit to its Google event. It stores what was last sent instead of a pending state, and each sync sends the differences, so nothing is missed when the app stops halfway. No cascade from todos or habits: the row must outlive a deleted item until its event is deleted too
 - [x] A WorkManager job sends pending changes when online and retries without creating duplicates
 - [x] States on S17: not connected, syncing, offline, permission needed again, error, calendar deleted in Google
-- [ ] "Delete all data" (P10) also disconnects, and asks about the Google calendar
+- [x] "Delete all data" (P10) also disconnects, and asks about the Google calendar
 - [ ] **[test]** Extra: mapping of todos and `days_mask` to events, in pure Kotlin. Todos done, `days_mask` comes with G08
 - [x] **[test]** Extra: a todo created and deleted offline sends nothing; one deleted offline after syncing removes its event later
 
@@ -317,14 +317,14 @@ Made after the sheet and design doc were written; where they differ, these apply
 - **The AI planner uses Claude Haiku 5.5** (`claude-haiku-5-5`), the cheapest current Claude model, because drafting a list is a simple task. Keep token use low: effort `low`, a short system prompt, a capped number of items and short descriptions. Keep the model name in the server config, so it can change without a code change.
 - **AI plans may suggest habits as well as todos** (H06), from the first version, because goals like "live healthier" are mostly habits.
 - **Google Calendar is one way, from the app to Google** (G06 to G08), in its own calendar and off by default. Two-way sync would bring conflicts and accidental deletions.
+- **Importing a backup replaces the data in the app** (F13) instead of merging: rows have no id that is the same on two phones, so merging could only double them. The app asks first and shows what is in the file.
 - **Rewards stay light and only for habits** (G09 to G11). No points, levels, coins or leaderboards, no rewards for todos, and no punishment for a missed day.
 
 ## Open questions
 
-1. **Default reminder time (before step 7):** it only pre-fills the time picker. It is a stored setting, but S06 lists no control for it. Proposed: add it to S06.
-2. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
-3. **AI budget (before step 10):** whose API account pays, and how many plans a day per user.
-4. **UI for S15, S16, S17, P14 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
+1. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
+2. **AI budget (before step 10):** whose API account pays, and how many plans a day per user.
+3. **UI for S15, S16, S17, P14 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
 
 ## Technical notes
 

@@ -9,14 +9,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,18 +31,28 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.domain.model.TodoError
+import com.scamchickenwings.todoapp.domain.model.TodoPriority
+import com.scamchickenwings.todoapp.ui.category.CategoryEditSheet
+import com.scamchickenwings.todoapp.ui.category.CategoryPickerSheet
 import com.scamchickenwings.todoapp.ui.components.ActionBar
 import com.scamchickenwings.todoapp.ui.components.CloseTopBar
 import com.scamchickenwings.todoapp.ui.components.DiscardDialog
+import com.scamchickenwings.todoapp.ui.components.FieldError
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.PickerField
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
+import com.scamchickenwings.todoapp.ui.components.RepeatOnField
+import com.scamchickenwings.todoapp.ui.components.SegmentedChoice
 import com.scamchickenwings.todoapp.ui.components.TodoDatePickerDialog
 import com.scamchickenwings.todoapp.ui.components.TodoTextField
 import com.scamchickenwings.todoapp.ui.components.TodoTimePickerDialog
 import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.reminder.ReminderFields
 import com.scamchickenwings.todoapp.ui.theme.Spacing
+import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 import com.scamchickenwings.todoapp.ui.todo.formatDueDate
+import com.scamchickenwings.todoapp.ui.todo.label
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -61,9 +76,13 @@ fun TodoEditRoute(onClose: () -> Unit, viewModel: TodoEditViewModel = hiltViewMo
             date = viewModel::setDate,
             time = viewModel::setTime,
             endTime = viewModel::setEndTime,
+            priority = viewModel::setPriority,
+            category = viewModel::setCategory,
+            toggleRepeatDay = viewModel::toggleRepeatDay,
             reminderOn = viewModel::setReminderOn,
             reminderAt = viewModel::setReminderAt,
             save = viewModel::save,
+            retry = viewModel::retry,
         ),
     )
 }
@@ -74,15 +93,16 @@ class TodoEditActions(
     val date: (LocalDate?) -> Unit,
     val time: (LocalTime?) -> Unit,
     val endTime: (LocalTime?) -> Unit,
+    val priority: (TodoPriority) -> Unit,
+    val category: (Long?) -> Unit,
+    val toggleRepeatDay: (DayOfWeek) -> Unit,
     val reminderOn: (Boolean) -> Unit,
     val reminderAt: (LocalDateTime) -> Unit,
     val save: () -> Unit,
+    val retry: () -> Unit,
 )
 
-/**
- * S11. The design also shows Priority (B08) and Repeat on (B13); they come with those functions in
- * later steps. End time is not in the design; it follows the Time field.
- */
+/** S11. End time is not in the design; it follows the Time field. */
 @Composable
 fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditActions) {
     var askDiscard by rememberSaveable { mutableStateOf(false) }
@@ -90,11 +110,16 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     var showEndPicker by rememberSaveable { mutableStateOf(false) }
     var showReminderDate by rememberSaveable { mutableStateOf(false) }
+    var showCategories by rememberSaveable { mutableStateOf(false) }
+    var showNewCategory by rememberSaveable { mutableStateOf(false) }
     var showReminderTime by rememberSaveable { mutableStateOf(false) }
+    var saveTaps by remember { mutableIntStateOf(0) }
     val close = { if (state.dirty) askDiscard = true else onClose() }
     BackHandler(enabled = state.dirty) { askDiscard = true }
 
     Scaffold(
+        // Around all of it, so Save stays above the keyboard as well.
+        modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
         // The app's Scaffold already pads for the system bars.
         contentWindowInsets = WindowInsets(0),
@@ -106,21 +131,26 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
         },
         bottomBar = {
             ActionBar {
+                if (state.saveFailed) FieldError(stringResource(R.string.error_not_saved), Modifier.padding(bottom = Spacing.x8))
                 PrimaryButton(
                     text = stringResource(R.string.todo_save),
-                    onClick = actions.save,
+                    onClick = { saveTaps++; actions.save() },
                     enabled = !state.loading && !state.saving,
                 )
             }
         },
     ) { padding ->
-        if (!state.loading) {
+        if (state.loadFailed) {
+            LoadFailedBanner(actions.retry, Modifier.padding(padding).padding(horizontal = Spacing.screenMargin))
+        } else if (!state.loading) {
             FormBody(
                 state = state,
+                saveTaps = saveTaps,
                 actions = actions,
                 onOpenDatePicker = { showDatePicker = true },
                 onOpenTimePicker = { showTimePicker = true },
                 onOpenEndPicker = { showEndPicker = true },
+                onOpenCategories = { showCategories = true },
                 onOpenReminderDate = { showReminderDate = true },
                 onOpenReminderTime = { showReminderTime = true },
                 modifier = Modifier.padding(padding),
@@ -157,6 +187,22 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
             onClear = state.form.endTime?.let { { actions.endTime(null); showEndPicker = false } },
         )
     }
+    if (showCategories) {
+        CategoryPickerSheet(
+            categories = state.categories,
+            selected = state.form.categoryId,
+            onPick = { actions.category(it); showCategories = false },
+            onNew = { showCategories = false; showNewCategory = true },
+            onDismiss = { showCategories = false },
+        )
+    }
+    if (showNewCategory) {
+        CategoryEditSheet(
+            category = null,
+            onSaved = { actions.category(it); showNewCategory = false },
+            onDismiss = { showNewCategory = false },
+        )
+    }
     val reminderAt = state.form.reminder?.at
     if (showReminderDate && reminderAt != null) {
         TodoDatePickerDialog(
@@ -181,21 +227,29 @@ fun TodoEditScreen(state: TodoEditState, onClose: () -> Unit, actions: TodoEditA
 @Composable
 private fun FormBody(
     state: TodoEditState,
+    saveTaps: Int,
     actions: TodoEditActions,
     onOpenDatePicker: () -> Unit,
     onOpenTimePicker: () -> Unit,
     onOpenEndPicker: () -> Unit,
+    onOpenCategories: () -> Unit,
     onOpenReminderDate: () -> Unit,
     onOpenReminderTime: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val form = state.form
     val errors = state.fieldErrors
+    // Save sits below the form, so the first error may be scrolled out of view.
+    val firstError = remember { BringIntoViewRequester() }
+    fun Modifier.showIfFirst(field: TodoFormField) =
+        if (errors.keys.minOrNull() == field) bringIntoViewRequester(firstError) else this
+    LaunchedEffect(saveTaps) {
+        if (saveTaps > 0 && errors.isNotEmpty()) firstError.bringIntoView()
+    }
     Column(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .imePadding()
             .padding(horizontal = Spacing.screenMargin, vertical = Spacing.x8),
         verticalArrangement = Arrangement.spacedBy(Spacing.x16),
     ) {
@@ -206,6 +260,7 @@ private fun FormBody(
             maxLength = TodoDraft.MAX_TITLE_LENGTH,
             placeholder = stringResource(R.string.todo_title_hint),
             error = errors[TodoFormField.Title]?.let { stringResource(it.message) },
+            modifier = Modifier.showIfFirst(TodoFormField.Title),
         )
         TodoTextField(
             value = form.description,
@@ -215,12 +270,20 @@ private fun FormBody(
             placeholder = stringResource(R.string.todo_description_hint),
             singleLine = false,
         )
+        PriorityChoice(form.priority, actions.priority)
+        PickerField(
+            icon = R.drawable.ic_folder,
+            label = stringResource(R.string.category),
+            value = state.category?.name ?: stringResource(R.string.category_none),
+            onClick = onOpenCategories,
+        )
         PickerField(
             icon = R.drawable.ic_calendar,
             label = stringResource(R.string.todo_date),
             value = form.dueDate?.let { formatDueDate(it, state.today) } ?: stringResource(R.string.todo_no_date),
             onClick = onOpenDatePicker,
             error = errors[TodoFormField.Date]?.let { stringResource(it.message) },
+            modifier = Modifier.showIfFirst(TodoFormField.Date),
         )
         // A time only makes sense on a day, so the field waits for a date (Figma "Picker field / Disabled").
         PickerField(
@@ -230,6 +293,7 @@ private fun FormBody(
             onClick = onOpenTimePicker,
             enabled = form.dueDate != null,
             error = errors[TodoFormField.Time]?.let { stringResource(it.message) },
+            modifier = Modifier.showIfFirst(TodoFormField.Time),
         )
         PickerField(
             icon = R.drawable.ic_clock,
@@ -238,6 +302,13 @@ private fun FormBody(
             onClick = onOpenEndPicker,
             enabled = form.dueTime != null,
             error = errors[TodoFormField.EndTime]?.let { stringResource(it.message) },
+            modifier = Modifier.showIfFirst(TodoFormField.EndTime),
+        )
+        RepeatOnField(
+            mask = form.repeatDays,
+            weekStart = state.weekStart,
+            onToggle = actions.toggleRepeatDay,
+            hint = stringResource(if (form.repeatDays == 0) R.string.todo_repeat_none else R.string.todo_repeat_hint),
         )
         ReminderFields(on = form.reminder?.enabled == true, onChange = actions.reminderOn) {
             val at = form.reminder?.at ?: return@ReminderFields
@@ -253,9 +324,29 @@ private fun FormBody(
                 value = formatTime(at.toLocalTime()),
                 onClick = onOpenReminderTime,
                 error = errors[TodoFormField.Reminder]?.let { stringResource(it.message) },
+                modifier = Modifier.showIfFirst(TodoFormField.Reminder),
             )
         }
         Spacer(Modifier.height(Spacing.x8))
+    }
+}
+
+/** B08 */
+@Composable
+private fun PriorityChoice(selected: TodoPriority, onSelect: (TodoPriority) -> Unit) {
+    // Highest first, as the list is sorted.
+    val levels = TodoPriority.entries.reversed()
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
+        Text(
+            stringResource(R.string.todo_priority),
+            style = TodoTheme.type.labelDefault,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        SegmentedChoice(
+            options = levels.map { stringResource(it.label) },
+            selectedIndex = levels.indexOf(selected),
+            onSelect = { onSelect(levels[it]) },
+        )
     }
 }
 
@@ -268,6 +359,7 @@ private val TodoError.message: Int
         TodoError.TIME_WITHOUT_DATE -> R.string.todo_error_time_without_date
         TodoError.END_WITHOUT_TIME -> R.string.todo_error_end_without_time
         TodoError.END_NOT_AFTER_START -> R.string.todo_error_end_not_after_start
+        TodoError.REPEAT_WITHOUT_DATE -> R.string.todo_error_time_without_date
         TodoError.REMINDER_IN_PAST -> R.string.todo_error_reminder_in_past
         TodoError.REMINDER_AFTER_DEADLINE -> R.string.todo_error_reminder_after_deadline
         TodoError.NOT_FOUND -> R.string.error_generic

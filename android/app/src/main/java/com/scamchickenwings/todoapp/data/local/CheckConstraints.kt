@@ -24,6 +24,10 @@ object CheckConstraints : RoomDatabase.Callback() {
             NEW.days_mask BETWEEN 1 AND 127
             AND NEW.target_count >= 1
         """,
+        "categories" to """
+            trim(NEW.name) <> ''
+            AND length(NEW.name) <= 50
+        """,
         "todos" to """
             trim(NEW.title) <> ''
             AND NEW.priority BETWEEN 0 AND 2

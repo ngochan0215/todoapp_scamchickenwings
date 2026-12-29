@@ -1,13 +1,12 @@
 package com.scamchickenwings.todoapp.ui.habit.edit
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -16,22 +15,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
-import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.ui.components.ActionBar
@@ -42,15 +40,15 @@ import com.scamchickenwings.todoapp.ui.components.CountStepper
 import com.scamchickenwings.todoapp.ui.components.DiscardDialog
 import com.scamchickenwings.todoapp.ui.components.FieldError
 import com.scamchickenwings.todoapp.ui.components.IconTile
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.PickerField
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
+import com.scamchickenwings.todoapp.ui.components.RepeatOnField
 import com.scamchickenwings.todoapp.ui.components.SegmentedChoice
 import com.scamchickenwings.todoapp.ui.components.TodoDatePickerDialog
 import com.scamchickenwings.todoapp.ui.components.TodoTextField
 import com.scamchickenwings.todoapp.ui.components.TodoTimePickerDialog
-import com.scamchickenwings.todoapp.ui.components.WeekdayToggle
 import com.scamchickenwings.todoapp.ui.components.label
-import com.scamchickenwings.todoapp.ui.habit.weekdaysFrom
 import com.scamchickenwings.todoapp.ui.habit.formatDate
 import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.reminder.ReminderFields
@@ -81,6 +79,7 @@ fun HabitEditRoute(onClose: () -> Unit, viewModel: HabitEditViewModel = hiltView
             reminderOn = viewModel::setReminderOn,
             reminderTime = viewModel::setReminderTime,
             save = viewModel::save,
+            retry = viewModel::retry,
         ),
     )
 }
@@ -97,6 +96,7 @@ class HabitEditActions(
     val reminderOn: (Boolean) -> Unit,
     val reminderTime: (LocalTime) -> Unit,
     val save: () -> Unit,
+    val retry: () -> Unit,
 )
 
 @Composable
@@ -105,10 +105,18 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
     var showSheet by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    var saveTaps by remember { mutableIntStateOf(0) }
+    // Save sits below the form, so the banner that says what is wrong may be scrolled out of view.
+    LaunchedEffect(saveTaps) {
+        if (saveTaps > 0 && state.fieldErrors.isNotEmpty()) scroll.animateScrollTo(0)
+    }
     val close = { if (state.dirty) askDiscard = true else onClose() }
     BackHandler(enabled = state.dirty) { askDiscard = true }
 
     Scaffold(
+        // Around all of it, so Save stays above the keyboard as well.
+        modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
         // The app's Scaffold already pads for the system bars.
         contentWindowInsets = WindowInsets(0),
@@ -118,11 +126,14 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
                 onClose = close,
             )
         },
-        bottomBar = { SaveBar(enabled = !state.loading && !state.saving, onSave = actions.save) },
+        bottomBar = { SaveBar(enabled = !state.loading && !state.saving, failed = state.saveFailed, onSave = { saveTaps++; actions.save() }) },
     ) { padding ->
-        if (!state.loading) {
+        if (state.loadFailed) {
+            LoadFailedBanner(actions.retry, Modifier.padding(padding).padding(horizontal = Spacing.screenMargin))
+        } else if (!state.loading) {
             FormBody(
                 state = state,
+                scroll = scroll,
                 actions = actions,
                 onOpenSheet = { showSheet = true },
                 onOpenDatePicker = { showDatePicker = true },
@@ -164,6 +175,7 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
 @Composable
 private fun FormBody(
     state: HabitEditState,
+    scroll: ScrollState,
     actions: HabitEditActions,
     onOpenSheet: () -> Unit,
     onOpenDatePicker: () -> Unit,
@@ -175,8 +187,7 @@ private fun FormBody(
     Column(
         modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .imePadding()
+            .verticalScroll(scroll)
             .padding(horizontal = Spacing.screenMargin, vertical = Spacing.x8),
         verticalArrangement = Arrangement.spacedBy(Spacing.x16),
     ) {
@@ -215,7 +226,12 @@ private fun FormBody(
             onSelect = { actions.everyDay(it == 0) },
         )
         if (!form.everyDay) {
-            RepeatOn(form.chosenDays, state.weekStart, errors[FormField.Days], actions.toggleDay)
+            RepeatOnField(
+                mask = form.chosenDays,
+                weekStart = state.weekStart,
+                onToggle = actions.toggleDay,
+                error = errors[FormField.Days]?.let { stringResource(it.message) },
+            )
         }
         CountStepper(
             label = stringResource(R.string.habit_times_a_day),
@@ -244,34 +260,11 @@ private fun FormBody(
 }
 
 @Composable
-private fun RepeatOn(mask: Int, weekStart: DayOfWeek, error: HabitError?, onToggle: (DayOfWeek) -> Unit) {
-    val letters = stringArrayResource(R.array.weekday_letters)
-    val names = stringArrayResource(R.array.weekday_names)
-    Column {
-        Text(stringResource(R.string.habit_repeat_on), style = com.scamchickenwings.todoapp.ui.theme.TodoTheme.type.labelDefault, color = MaterialTheme.colorScheme.onBackground)
-        Spacer(Modifier.height(Spacing.x8))
-        // Starts on the week start setting, like every week row in the app.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            weekdaysFrom(weekStart).forEach { day ->
-                WeekdayToggle(
-                    letter = letters[day.value - 1],
-                    name = names[day.value - 1],
-                    checked = DaysMask.contains(mask, day),
-                    onCheckedChange = { onToggle(day) },
-                    isError = error != null,
-                )
-            }
-        }
-        if (error != null) {
-            Spacer(Modifier.height(Spacing.x8))
-            FieldError(stringResource(error.message))
-        }
+private fun SaveBar(enabled: Boolean, failed: Boolean, onSave: () -> Unit) {
+    ActionBar {
+        if (failed) FieldError(stringResource(R.string.error_not_saved), Modifier.padding(bottom = Spacing.x8))
+        PrimaryButton(text = stringResource(R.string.habit_save), onClick = onSave, enabled = enabled)
     }
-}
-
-@Composable
-private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
-    ActionBar { PrimaryButton(text = stringResource(R.string.habit_save), onClick = onSave, enabled = enabled) }
 }
 
 private val HabitError.message: Int

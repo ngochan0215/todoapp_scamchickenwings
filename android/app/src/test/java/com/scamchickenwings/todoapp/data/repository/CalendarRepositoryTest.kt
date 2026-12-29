@@ -283,4 +283,49 @@ class CalendarRepositoryTest {
         assertTrue(link().enabled)
         assertEquals("calendar1", link().calendarId)
     }
+
+    @Test fun `Google refusing a new calendar, or cancelling, leaves things as they were`() = runBlocking {
+        api.failWith = CalendarApiException(403, "forbidden")
+        assertFalse(repository.connect(AccessResult.Granted("good"), "Todo App"))
+        api.failWith = null
+        connect()
+        todos.create(TodoDraft(title = "A", dueDate = today))
+        for (answer in listOf(AccessResult.Cancelled, AccessResult.Failed)) {
+            access.answer = answer
+            assertEquals(CalendarSyncResult.RETRY, sync())
+            assertEquals(CalendarProblem.FAILED, link().problem)
+        }
+        access.answer = AccessResult.Granted("good")
+        assertEquals(CalendarSyncResult.DONE, sync())
+        assertEquals(null, link().problem)
+    }
+
+    @Test fun `disconnecting when the calendar is already gone, and when the permission cannot be given back`() = runBlocking {
+        connect()
+        api.calendars.clear()
+        assertTrue(repository.disconnect(deleteCalendar = true))
+        assertEquals(CalendarLink(), link())
+        connect()
+        api.offline = true
+        assertTrue(repository.disconnect(deleteCalendar = false))
+        assertFalse(link().enabled)
+        api.offline = false
+        connect()
+        api.failWith = CalendarApiException(400, "invalid_token")
+        assertTrue(repository.disconnect(deleteCalendar = false))
+        assertFalse(link().enabled)
+    }
+
+    @Test fun `an event Google refuses to delete is tried again`() = runBlocking {
+        connect()
+        val id = todos.create(TodoDraft(title = "A", dueDate = today))
+        sync()
+        todos.delete(id)
+        api.failWith = CalendarApiException(503, "backendError")
+        assertEquals(CalendarSyncResult.RETRY, sync())
+        assertEquals(1, rows().size)
+        api.failWith = null
+        assertEquals(CalendarSyncResult.DONE, sync())
+        assertTrue(rows().isEmpty())
+    }
 }

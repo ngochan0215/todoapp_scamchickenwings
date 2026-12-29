@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -44,11 +46,15 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.core.util.DaysMask
+import com.scamchickenwings.todoapp.ui.habit.weekdaysFrom
 import com.scamchickenwings.todoapp.ui.theme.Motion
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
+import java.time.DayOfWeek
 
 /**
  * Text field (Figma "Text field"): the label always shows above the box. Under it, the error in red
@@ -72,7 +78,7 @@ fun TodoTextField(
         OutlinedTextField(
             value = value,
             // Stops at the limit: the counter shows why nothing more goes in.
-            onValueChange = { onValueChange(if (maxLength == null) it else it.take(maxLength)) },
+            onValueChange = { onValueChange(if (maxLength == null) it else it.takeWhole(maxLength)) },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
@@ -109,6 +115,10 @@ fun TodoTextField(
         }
     }
 }
+
+/** The first [length] chars, or one fewer when that would cut an emoji in half. */
+internal fun String.takeWhole(length: Int): String =
+    if (this.length > length && this[length - 1].isHighSurrogate()) take(length - 1) else take(length)
 
 /** An error under a field: red, with an icon, in plain words. Read out when it appears. */
 @Composable
@@ -178,6 +188,11 @@ fun PickerField(
             )
             Text(
                 value,
+                // Half the row, so a long category name or a large font leaves room for the label.
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 style = TodoTheme.type.labelDefault,
                 color = when {
                     !enabled -> disabled
@@ -225,15 +240,17 @@ fun SegmentedChoice(
                 label = "segment",
             )
             val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-            Row(
+            // With large text the tick goes above the word, instead of breaking it.
+            FlowRow(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 44.dp)
                     .clip(TodoTheme.shapes.control)
                     .background(fill)
                     .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(index) }),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.x4, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.Center,
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 if (selected) {
                     Icon(
@@ -242,9 +259,13 @@ fun SegmentedChoice(
                         tint = content,
                         modifier = Modifier.size(16.dp),
                     )
-                    Spacer(Modifier.width(Spacing.x4))
                 }
-                Text(option, style = TodoTheme.type.labelDefault, color = content)
+                Text(
+                    option,
+                    style = TodoTheme.type.labelDefault,
+                    color = content,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
@@ -290,6 +311,46 @@ fun WeekdayToggle(
             color = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** "Repeat on" (S08, S11): seven [WeekdayToggle]s from [weekStart] on, then the [error] or a [hint]. */
+@Composable
+fun RepeatOnField(
+    mask: Int,
+    weekStart: DayOfWeek,
+    onToggle: (DayOfWeek) -> Unit,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+    hint: String? = null,
+) {
+    val letters = stringArrayResource(R.array.weekday_letters)
+    val names = stringArrayResource(R.array.weekday_names)
+    Column(modifier) {
+        Text(
+            stringResource(R.string.habit_repeat_on),
+            style = TodoTheme.type.labelDefault,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.height(Spacing.x8))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            weekdaysFrom(weekStart).forEach { day ->
+                WeekdayToggle(
+                    letter = letters[day.value - 1],
+                    name = names[day.value - 1],
+                    checked = DaysMask.contains(mask, day),
+                    onCheckedChange = { onToggle(day) },
+                    isError = error != null,
+                )
+            }
+        }
+        if (error != null) {
+            Spacer(Modifier.height(Spacing.x8))
+            FieldError(error)
+        } else if (hint != null) {
+            Spacer(Modifier.height(Spacing.x8))
+            Text(hint, style = TodoTheme.type.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

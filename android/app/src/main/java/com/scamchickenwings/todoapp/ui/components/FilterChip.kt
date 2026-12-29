@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,7 +38,7 @@ fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val chip = Modifier.height(40.dp).clip(shape)
+        val chip = Modifier.heightIn(min = 40.dp).clip(shape)
         Row(
             if (selected) chip.background(MaterialTheme.colorScheme.primary)
             else chip.background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outline, shape),

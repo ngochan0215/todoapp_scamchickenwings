@@ -2,16 +2,21 @@ package com.scamchickenwings.todoapp
 
 import android.app.Application
 import android.util.Log
+import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.scamchickenwings.todoapp.reminder.ReconcileWorker
 import com.scamchickenwings.todoapp.reminder.ReminderSync
 import com.scamchickenwings.todoapp.reminder.SystemReminderNotifier
+import com.scamchickenwings.todoapp.ui.widget.TodayWidget
+import com.scamchickenwings.todoapp.ui.widget.WidgetSource
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp
@@ -20,6 +25,7 @@ class TodoApplication : Application(), Configuration.Provider {
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var notifier: SystemReminderNotifier
     @Inject lateinit var reminders: ReminderSync
+    @Inject lateinit var widget: WidgetSource
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -36,6 +42,17 @@ class TodoApplication : Application(), Configuration.Provider {
                 reminders.refreshAll()
             } catch (e: Exception) {
                 Log.e("Reminders", "Could not refresh reminders at start", e)
+            }
+        }
+        // F14: any change to today's habits, the date or the theme redraws the widget; without one it does nothing.
+        scope.launch {
+            widget.observe().collectLatest {
+                try {
+                    TodayWidget().updateAll(this@TodoApplication)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.e("Widget", "Could not update the widget", e)
+                }
             }
         }
     }

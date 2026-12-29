@@ -1,6 +1,7 @@
 package com.scamchickenwings.todoapp.ui.todo.list
 
 import com.scamchickenwings.todoapp.domain.model.Todo
+import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -30,6 +31,12 @@ sealed interface TodoSectionKey {
     data class Month(val month: YearMonth) : TodoSectionKey
 
     data object NoDeadline : TodoSectionKey
+
+    /** Sorted by priority (B11). */
+    data class Priority(val priority: TodoPriority) : TodoSectionKey
+
+    /** One category's screen (B15): every done todo in it, whenever that was. */
+    data object Done : TodoSectionKey
 
     /** The Done filter: todos done on [date]. */
     data class DoneOn(val date: LocalDate) : TodoSectionKey
@@ -77,6 +84,17 @@ object TodoSections {
             .sortedWith(compareBy<TodoSection> { rank(it.key) }.thenBy { firstDayOf(it.key) })
     }
 
+    /**
+     * B11: the same todos sorted by priority, highest first. Each group lists its todos by deadline,
+     * those without one last, then the done ones.
+     */
+    fun byPriority(sections: List<TodoSection>): List<TodoSection> =
+        sections
+            .flatMap { it.items }
+            .groupBy { it.todo.priority }
+            .toSortedMap(compareByDescending { it })
+            .map { (priority, list) -> TodoSection(TodoSectionKey.Priority(priority), list.sortedWith(ItemOrder)) }
+
     /** The Done filter (B10) as a history: one group per day a todo was done, newest first. */
     fun history(todos: List<Todo>, zone: ZoneId): List<TodoSection> =
         todos
@@ -87,6 +105,15 @@ object TodoSections {
             .sortedWith(compareByDescending<TodoListItem> { it.doneAt }.thenByDescending { it.todo.id })
             .groupBy { checkNotNull(it.doneAt).toLocalDate() }
             .map { (date, list) -> TodoSection(TodoSectionKey.DoneOn(date), list) }
+
+    /** One category (B15): its open todos in the groups of [group], then all its done ones, newest first. */
+    fun category(todos: List<Todo>, now: LocalDateTime, zone: ZoneId): List<TodoSection> {
+        val today = now.toLocalDate()
+        val done = history(todos, zone).flatMap { it.items }
+            .map { it.copy(showDoneDate = it.doneAt?.toLocalDate() != today) }
+        return group(todos.filterNot { it.isDone }, now, zone) +
+            listOfNotNull(done.takeIf { it.isNotEmpty() }?.let { TodoSection(TodoSectionKey.Done, it) })
+    }
 
     /**
      * A day picked on the calendar: what was done that day, then what was due that day, whatever

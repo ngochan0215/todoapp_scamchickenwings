@@ -6,6 +6,7 @@ import androidx.room.Room
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.CheckConstraints
 import com.scamchickenwings.todoapp.data.local.entity.CalendarEventEntity
+import com.scamchickenwings.todoapp.data.local.entity.CategoryEntity
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
@@ -30,6 +31,8 @@ class MigrationsTest {
 
     @Test fun `version 2 opens in the current version with its todos and triggers`() = openOld(2)
 
+    @Test fun `version 3 opens in the current version with its todos and triggers`() = openOld(3)
+
     private fun openOld(version: Int) = runBlocking {
         createVersion(version)
 
@@ -50,6 +53,13 @@ class MigrationsTest {
         }
         db.calendarEventDao().insert(CalendarEventEntity(todoId = 1, googleEventId = "a"))
         assertEquals("a", db.calendarEventDao().getForTodos().single().googleEventId)
+        val categoryId = db.categoryDao().insert(CategoryEntity(name = "Trip", createdAt = 1, updatedAt = 1))
+        db.todoDao().update(todo.copy(categoryId = categoryId))
+        db.categoryDao().deleteById(categoryId)
+        assertNull("deleting a category keeps its todos", db.todoDao().getAll().single().categoryId)
+        assertThrows(SQLiteConstraintException::class.java) {
+            runBlocking { db.categoryDao().insert(CategoryEntity(name = " ", createdAt = 1, updatedAt = 1)) }
+        }
         val triggers = db.openHelper.readableDatabase
             .query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'calendar_events'")
             .use { it.moveToFirst(); it.getInt(0) }
@@ -68,7 +78,7 @@ class MigrationsTest {
                 fun run(sql: String) = db.execSQL(sql.replace("\${TABLE_NAME}", table))
                 run(entity.getValue("createSql").jsonPrimitive.content)
                 entity["indices"]?.jsonArray?.forEach { run(it.jsonObject.getValue("createSql").jsonPrimitive.content) }
-                if (table == "todos") OLD_TODOS_TRIGGERS.forEach(db::execSQL)
+                if (table == "todos" && version < 3) OLD_TODOS_TRIGGERS.forEach(db::execSQL)
                 else CheckConstraints.statementsFor(table).forEach(db::execSQL)
             }
             schema.getValue("setupQueries").jsonArray.forEach { db.execSQL(it.jsonPrimitive.content) }

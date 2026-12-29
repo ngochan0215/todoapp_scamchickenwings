@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -15,10 +15,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.ui.theme.Spacing
@@ -64,7 +65,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
             contentColor = MaterialTheme.colorScheme.onPrimary,
         ),
     ) {
-        Text(text, style = TodoTheme.type.labelLarge)
+        Text(text, style = TodoTheme.type.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -79,7 +80,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
     ) {
-        Text(text, style = TodoTheme.type.labelLarge)
+        Text(text, style = TodoTheme.type.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -93,7 +94,7 @@ fun TextActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Mod
         colors = ButtonDefaults.textButtonColors(contentColor = TodoTheme.colors.scheduleFg),
         contentPadding = PaddingValues(horizontal = 0.dp),
     ) {
-        Text(text, style = TodoTheme.type.labelLarge)
+        Text(text, style = TodoTheme.type.labelLarge, textAlign = TextAlign.Center)
     }
 }
 

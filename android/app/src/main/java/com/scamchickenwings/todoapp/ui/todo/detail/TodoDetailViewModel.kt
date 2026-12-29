@@ -5,10 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayTicker
+import com.scamchickenwings.todoapp.data.repository.CategoryRepository
 import com.scamchickenwings.todoapp.data.repository.ReminderRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
+import com.scamchickenwings.todoapp.domain.model.Category
 import com.scamchickenwings.todoapp.domain.model.Todo
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
+import com.scamchickenwings.todoapp.ui.DataLoader
+import com.scamchickenwings.todoapp.ui.dataCall
 import com.scamchickenwings.todoapp.ui.navigation.TodoDetailRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
@@ -41,7 +45,16 @@ sealed interface TodoDetailState {
         val doneAt: LocalDateTime?,
         /** D02: null when there is none or it is off. */
         val remindAt: LocalDateTime?,
+        /** B15 */
+        val category: Category?,
     ) : TodoDetailState
+}
+
+/** What the snackbar says. */
+sealed interface TodoDetailEvent {
+    /** B13: the todo repeats, and its next one is due on [due]. */
+    data class NextAdded(val due: LocalDate) : TodoDetailEvent
+    data object Failed : TodoDetailEvent
 }
 
 /** S10 (B03): one todo, marking it done or not done (B06) and deleting it (B05). */
@@ -52,35 +65,44 @@ constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: TodoRepository,
     reminders: ReminderRepository,
+    categories: CategoryRepository,
     private val clock: Clock,
     ticker: TodayTicker,
 ) : ViewModel() {
     private val todoId = savedStateHandle.toRoute<TodoDetailRoute>().todoId
 
+    private val loader = DataLoader()
+
     val state: StateFlow<TodoDetailState> =
-        combine(
-            ticker.observeNow(),
-            repository.observeTodo(todoId),
-            reminders.observeForTodo(todoId),
-        ) { now, todo, reminder ->
-            if (todo == null) return@combine TodoDetailState.Gone
-            TodoDetailState.Loaded(
-                todo = todo,
-                today = now.toLocalDate(),
-                overdue = todo.isOverdue(now.toLocalDate(), now.toLocalTime()),
-                doneAt = todo.doneAt?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDateTime() },
-                remindAt = reminder?.takeIf { it.enabled }?.at,
-            )
+        loader.load<TodoDetailState>(TodoDetailState.Loading, TodoDetailState.Failed) {
+            combine(
+                ticker.observeNow(),
+                repository.observeTodo(todoId),
+                reminders.observeForTodo(todoId),
+                categories.observeCategories(),
+            ) { now, todo, reminder, categoryList ->
+                if (todo == null) return@combine TodoDetailState.Gone
+                TodoDetailState.Loaded(
+                    todo = todo,
+                    today = now.toLocalDate(),
+                    overdue = todo.isOverdue(now.toLocalDate(), now.toLocalTime()),
+                    doneAt = todo.doneAt?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDateTime() },
+                    remindAt = reminder?.takeIf { it.enabled }?.at,
+                    category = categoryList.firstOrNull { it.id == todo.categoryId },
+                )
+            }
         }
-            .catch { emit(TodoDetailState.Failed) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodoDetailState.Loading)
 
-    private val _errors = Channel<Unit>(Channel.BUFFERED)
+    fun retry() = loader.retry()
 
-    /** A failed write, for the snackbar. */
-    val errors: Flow<Unit> = _errors.receiveAsFlow()
+    private val _events = Channel<TodoDetailEvent>(Channel.BUFFERED)
+    val events: Flow<TodoDetailEvent> = _events.receiveAsFlow()
 
-    fun setDone(done: Boolean) = run { repository.setDone(todoId, done) }
+    fun setDone(done: Boolean) = run {
+        val next = repository.setDone(todoId, done)
+        if (next != null) _events.send(TodoDetailEvent.NextAdded(next))
+    }
 
     /** The todo Flow then emits null and the screen closes ([TodoDetailState.Gone]). */
     fun delete() = run { repository.delete(todoId) }
@@ -88,9 +110,9 @@ constructor(
     private fun run(block: suspend () -> Unit) {
         viewModelScope.launch {
             try {
-                block()
+                if (!dataCall(failed = false) { block(); true }) _events.send(TodoDetailEvent.Failed)
             } catch (e: TodoRuleException) {
-                _errors.send(Unit)
+                _events.send(TodoDetailEvent.Failed)
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.scamchickenwings.todoapp.ui.habit.archived
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,14 +44,14 @@ import com.scamchickenwings.todoapp.ui.components.DangerDialog
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.IconTile
+import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.TextActionButton
 import com.scamchickenwings.todoapp.ui.components.detailCard
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
+import com.scamchickenwings.todoapp.ui.habit.currentLocale
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
-import com.scamchickenwings.todoapp.ui.habit.currentLocale
-import android.text.format.DateFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -71,7 +72,7 @@ fun ArchivedHabitsRoute(onBack: () -> Unit, viewModel: ArchivedHabitsViewModel =
             snackbar.showSnackbar(message, duration = context.snackbarDuration())
         }
     }
-    ArchivedHabitsScreen(state, snackbar, onBack, viewModel::restore, viewModel::delete)
+    ArchivedHabitsScreen(state, snackbar, onBack, viewModel::restore, viewModel::delete, viewModel::retry)
 }
 
 /** S09: archived habits with Restore and Delete (Figma "Archived habits"). */
@@ -82,6 +83,7 @@ fun ArchivedHabitsScreen(
     onBack: () -> Unit,
     onRestore: (Habit) -> Unit,
     onDelete: (Habit) -> Unit,
+    onRetry: () -> Unit,
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf<Long?>(null) }
     val loaded = state as? ArchivedState.Loaded
@@ -105,10 +107,7 @@ fun ArchivedHabitsScreen(
         ) {
             when (state) {
                 ArchivedState.Loading -> Unit
-                ArchivedState.Failed -> EmptyState(
-                    title = stringResource(R.string.archived_title),
-                    body = stringResource(R.string.error_generic),
-                )
+                ArchivedState.Failed -> LoadFailedBanner(onRetry)
                 is ArchivedState.Loaded -> if (state.habits.isEmpty()) {
                     EmptyState(
                         title = stringResource(R.string.archived_empty_title),

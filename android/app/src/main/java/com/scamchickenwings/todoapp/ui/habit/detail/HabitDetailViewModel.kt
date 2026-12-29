@@ -21,6 +21,8 @@ import com.scamchickenwings.todoapp.domain.stats.Milestones
 import com.scamchickenwings.todoapp.domain.stats.ScheduleResolver
 import com.scamchickenwings.todoapp.domain.stats.StreakCalculator
 import com.scamchickenwings.todoapp.domain.stats.WeeklyStats
+import com.scamchickenwings.todoapp.ui.DataLoader
+import com.scamchickenwings.todoapp.ui.dataCall
 import com.scamchickenwings.todoapp.ui.habit.StampState
 import com.scamchickenwings.todoapp.ui.habit.WeekDay
 import com.scamchickenwings.todoapp.ui.habit.monthGrid
@@ -112,59 +114,64 @@ constructor(
     /** Months back (negative) or ahead of the current one, so a new month moves the calendar with it. */
     private val monthOffset = MutableStateFlow(0L)
 
+    private val loader = DataLoader()
+
     val state: StateFlow<HabitDetailState> =
-        combine(today, monthOffset, settings.weekStartDay) { day, offset, weekStart ->
-            Triple(day, YearMonth.from(day).plusMonths(offset), weekStart)
-        }
-            .flatMapLatest { (day, m, weekStart) ->
-                combine(
-                    repository.observeHabit(habitId),
-                    repository.observeLogsOf(habitId),
-                    repository.observeSchedules(),
-                    reminders.observeForHabit(habitId),
-                ) { habit, logs, allSchedules, reminder ->
-                    if (habit == null) return@combine HabitDetailState.Gone
-                    val todayLog = logs.firstOrNull { it.date == day }
-                    val schedules = allSchedules.filter { it.habitId == habitId }
-                    val schedule = scheduleOf(habit, ScheduleResolver.byHabit(schedules))
-                    val history = HabitHistory(habit.startDate, schedules.ifEmpty { listOf(currentRow(habit)) }, logs)
-                    val thisMonth = YearMonth.from(day)
-                    val range = monthRange(habit, day)
-                    val stamp = stampState(habit, todayLog, day)
-                    val current = StreakCalculator.current(history, day)
-                    val best = StreakCalculator.best(history, day)
-                    HabitDetailState.Loaded(
-                        habit = habit,
-                        today = day,
-                        stamp = stamp,
-                        checkedInAt = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.loggedAt,
-                        todayCount = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.count ?: 0,
-                        todayNote = todayLog?.note,
-                        month = m,
-                        weeks = monthGrid(habit, logs, m, day, weekStart, schedule),
-                        canGoBack = m > range.start,
-                        canGoForward = m < range.endInclusive,
-                        currentStreak = current,
-                        bestStreak = best,
-                        milestones = Milestones.of(current, best),
-                        comeback = Comeback.of(
+        loader.load<HabitDetailState>(HabitDetailState.Loading, HabitDetailState.Failed) {
+            combine(today, monthOffset, settings.weekStartDay) { day, offset, weekStart ->
+                Triple(day, YearMonth.from(day).plusMonths(offset), weekStart)
+            }
+                .flatMapLatest { (day, m, weekStart) ->
+                    combine(
+                        repository.observeHabit(habitId),
+                        repository.observeLogsOf(habitId),
+                        repository.observeSchedules(),
+                        reminders.observeForHabit(habitId),
+                    ) { habit, logs, allSchedules, reminder ->
+                        if (habit == null) return@combine HabitDetailState.Gone
+                        val todayLog = logs.firstOrNull { it.date == day }
+                        val schedules = allSchedules.filter { it.habitId == habitId }
+                        val schedule = scheduleOf(habit, ScheduleResolver.byHabit(schedules))
+                        val history = HabitHistory(habit.startDate, schedules.ifEmpty { listOf(currentRow(habit)) }, logs)
+                        val thisMonth = YearMonth.from(day)
+                        val range = monthRange(habit, day)
+                        val stamp = stampState(habit, todayLog, day)
+                        val current = StreakCalculator.current(history, day)
+                        val best = StreakCalculator.best(history, day)
+                        HabitDetailState.Loaded(
                             habit = habit,
+                            today = day,
+                            stamp = stamp,
+                            checkedInAt = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.loggedAt,
+                            todayCount = todayLog?.takeIf { it.status == HabitLogStatus.DONE }?.count ?: 0,
+                            todayNote = todayLog?.note,
+                            month = m,
+                            weeks = monthGrid(habit, logs, m, day, weekStart, schedule),
+                            canGoBack = m > range.start,
+                            canGoForward = m < range.endInclusive,
                             currentStreak = current,
                             bestStreak = best,
-                            today = day,
-                            openToday = stamp == StampState.Due || stamp == StampState.Partial,
-                        ),
-                        monthPercent = WeeklyStats.rate(
-                            listOf(history),
-                            List(thisMonth.lengthOfMonth()) { thisMonth.atDay(it + 1) },
-                            day,
-                        ).percent,
-                        remindTime = reminder?.takeIf { it.enabled }?.time,
-                    )
+                            milestones = Milestones.of(current, best),
+                            comeback = Comeback.of(
+                                habit = habit,
+                                currentStreak = current,
+                                bestStreak = best,
+                                today = day,
+                                openToday = stamp == StampState.Due || stamp == StampState.Partial,
+                            ),
+                            monthPercent = WeeklyStats.rate(
+                                listOf(history),
+                                List(thisMonth.lengthOfMonth()) { thisMonth.atDay(it + 1) },
+                                day,
+                            ).percent,
+                            remindTime = reminder?.takeIf { it.enabled }?.time,
+                        )
+                    }
                 }
-            }
-            .catch { emit(HabitDetailState.Failed) }
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitDetailState.Loading)
+
+    fun retry() = loader.retry()
 
     private val _events = Channel<HabitDetailEvent>(Channel.BUFFERED)
 
@@ -209,7 +216,7 @@ constructor(
     private fun run(block: suspend () -> HabitDetailEvent?) {
         viewModelScope.launch {
             val event = try {
-                block()
+                dataCall(failed = HabitDetailEvent.Failed(null), block)
             } catch (e: HabitRuleException) {
                 HabitDetailEvent.Failed(e.errors.firstOrNull())
             }

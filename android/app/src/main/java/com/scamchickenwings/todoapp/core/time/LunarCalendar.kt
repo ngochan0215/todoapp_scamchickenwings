@@ -25,9 +25,10 @@ object LunarCalendar {
 
     fun fromSolar(date: LocalDate): LunarDate {
         val dayNumber = julianDay(date)
-        val k = floor((dayNumber - 2415021.076998695) / 29.530588853).toInt()
-        var monthStart = newMoonDay(k + 1)
-        if (monthStart > dayNumber) monthStart = newMoonDay(k)
+        // Counted with the mean month, so it can be one off either way: 7 May 2054 is a day before new moon k.
+        var k = floor((dayNumber - 2415021.076998695) / 29.530588853).toInt() + 1
+        while (newMoonDay(k) > dayNumber) k--
+        val monthStart = newMoonDay(k)
         var a11 = lunarMonth11(date.year)
         var b11 = a11
         var lunarYear: Int

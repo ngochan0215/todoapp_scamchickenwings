@@ -132,7 +132,7 @@ fun DateSticker(date: LocalDate, modifier: Modifier = Modifier, onTearOff: (() -
     }
     Box(
         modifier
-            .width(116.dp)
+            .width(116.dp.withFontScale())
             .clearAndSetSemantics {
                 contentDescription = spoken
                 if (onTearOff != null) {
@@ -281,7 +281,7 @@ private fun WeekFrame(day: WeekFrameDay, showCount: Boolean, modifier: Modifier 
     }
     Column(
         modifier
-            .height(70.dp)
+            .height(70.dp.withFontScale())
             .then(frame)
             .clearAndSetSemantics { contentDescription = spoken }
             .padding(top = Spacing.x4, bottom = 5.dp),

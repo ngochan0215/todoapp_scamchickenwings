@@ -15,6 +15,8 @@ import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
+import com.scamchickenwings.todoapp.ui.dataCall
+import com.scamchickenwings.todoapp.ui.keepForm
 import com.scamchickenwings.todoapp.ui.navigation.HabitEditRoute
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,6 +44,10 @@ data class HabitEditState(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val notFound: Boolean = false,
+    /** F12: the form could not be read; "Try again" does it afresh. */
+    val loadFailed: Boolean = false,
+    /** F12: the database did not take it. What was typed is still in the form. */
+    val saveFailed: Boolean = false,
     /** The saved start date; null for a new habit. */
     val savedStartDate: LocalDate? = null,
     val todayCheckedIn: Boolean = false,
@@ -64,6 +70,14 @@ data class HabitEditState(
         get() = todayCheckedIn && !DaysMask.contains(form.daysMask, today.dayOfWeek)
 }
 
+/** The form may have been open past midnight: a new habit nobody picked a start date for starts on [day]. */
+private fun HabitEditState.onDay(day: LocalDate): HabitEditState = when {
+    day == today -> this
+    isNew && form.startDate == initial.startDate ->
+        copy(today = day, form = form.copy(startDate = day), initial = initial.copy(startDate = day))
+    else -> copy(today = day)
+}
+
 /** S08 for A01 (new habit) and A04 (edit), with A06 days, the D01 reminder and F06 field errors. */
 @HiltViewModel
 class HabitEditViewModel
@@ -73,9 +87,13 @@ constructor(
     private val repository: HabitRepository,
     private val reminders: ReminderRepository,
     settings: SettingsRepository,
-    todayProvider: TodayProvider,
+    private val todayProvider: TodayProvider,
 ) : ViewModel() {
     private val habitId: Long? = savedStateHandle.toRoute<HabitEditRoute>().habitId
+
+    /** What was typed before Android stopped the app in the background. */
+    private val kept: HabitForm? =
+        savedStateHandle.keepForm(HabitForm::class.java) { state.value.let { if (it.dirty) it.form else null } }
 
     private val _state: MutableStateFlow<HabitEditState>
     val state: StateFlow<HabitEditState>
@@ -83,8 +101,10 @@ constructor(
     init {
         val today = todayProvider.today()
         val blank = HabitForm(startDate = today)
+        // Kept overnight, a new habit can no longer start on the day it was typed.
+        val form = kept?.let { it.copy(startDate = maxOf(it.startDate, today)) } ?: blank
         _state = MutableStateFlow(
-            HabitEditState(isNew = habitId == null, today = today, loading = habitId != null, form = blank, initial = blank),
+            HabitEditState(isNew = habitId == null, today = today, loading = habitId != null, form = form, initial = blank),
         )
         state = _state.asStateFlow()
         if (habitId != null) load(habitId, today)
@@ -96,21 +116,30 @@ constructor(
 
     private fun load(id: Long, today: LocalDate) {
         viewModelScope.launch {
-            val habit = repository.observeHabit(id).first()
-            if (habit == null) {
-                _state.update { it.copy(loading = false, notFound = true) }
-                return@launch
+            val read = dataCall(failed = false) {
+                val habit = repository.observeHabit(id).first()
+                if (habit == null) {
+                    _state.update { it.copy(loading = false, notFound = true) }
+                    return@dataCall true
+                }
+                val checkedIn = repository.observeLogsOn(today).first()
+                    .any { it.habitId == id && it.status == HabitLogStatus.DONE }
+                val form = HabitForm.from(habit, reminders.observeForHabit(id).first())
+                _state.update {
+                    it.copy(
+                        loading = false, form = kept ?: form, initial = form,
+                        savedStartDate = habit.startDate, todayCheckedIn = checkedIn,
+                    )
+                }
+                true
             }
-            val checkedIn = repository.observeLogsOn(today).first()
-                .any { it.habitId == id && it.status == HabitLogStatus.DONE }
-            val form = HabitForm.from(habit, reminders.observeForHabit(id).first())
-            _state.update {
-                it.copy(
-                    loading = false, form = form, initial = form,
-                    savedStartDate = habit.startDate, todayCheckedIn = checkedIn,
-                )
-            }
+            if (!read) _state.update { it.copy(loadFailed = true) }
         }
+    }
+
+    fun retry() {
+        _state.update { it.copy(loadFailed = false) }
+        if (habitId != null) load(habitId, todayProvider.today())
     }
 
     fun setName(value: String) = edit { copy(name = value) }
@@ -136,18 +165,22 @@ constructor(
     }
 
     fun save() {
+        if (_state.value.let { it.saving || it.loading }) return
+        _state.update { it.onDay(todayProvider.today()) }
         val current = _state.value
-        if (current.saving || current.loading) return
         if (current.errors.isNotEmpty()) {
             _state.update { it.copy(showErrors = true) }
             return
         }
-        _state.update { it.copy(saving = true, showErrors = true) }
+        _state.update { it.copy(saving = true, showErrors = true, saveFailed = false) }
         viewModelScope.launch {
             try {
                 val draft = current.form.toDraft()
-                if (habitId == null) repository.create(draft) else repository.update(habitId, draft)
-                _state.update { it.copy(saving = false, saved = true) }
+                val saved = dataCall(failed = false) {
+                    if (habitId == null) repository.create(draft) else repository.update(habitId, draft)
+                    true
+                }
+                _state.update { it.copy(saving = false, saved = saved, saveFailed = !saved) }
             } catch (e: HabitRuleException) {
                 _state.update {
                     it.copy(

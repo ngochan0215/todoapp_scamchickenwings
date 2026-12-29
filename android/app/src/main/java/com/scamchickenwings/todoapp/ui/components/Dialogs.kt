@@ -1,5 +1,7 @@
 package com.scamchickenwings.todoapp.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -9,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 
 /** Dialogs are only for what can't be undone: dropping what was typed on a form is one of those. */
@@ -27,9 +30,19 @@ fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
     )
 }
 
-/** Dialog "Info" (P02, P03): says why something is needed before Android asks for it. [confirm] goes on. */
+/**
+ * Dialog "Info" (P02, P03, P09): says why something is needed before Android asks for it, or what a
+ * step will do. [confirm] goes on.
+ */
 @Composable
-fun InfoDialog(title: String, body: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun InfoDialog(
+    title: String,
+    body: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    dismiss: String = stringResource(R.string.dialog_not_now),
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = TodoTheme.type.headingSection) },
@@ -41,7 +54,7 @@ fun InfoDialog(title: String, body: String, confirm: String, onConfirm: () -> Un
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_not_now), style = TodoTheme.type.labelLarge)
+                Text(dismiss, style = TodoTheme.type.labelLarge)
             }
         },
     )
@@ -49,14 +62,26 @@ fun InfoDialog(title: String, body: String, confirm: String, onConfirm: () -> Un
 
 /**
  * Dialog "Danger" (P01): for what can't be undone. [body] names the item and what goes with it;
- * [confirm] is the red button, e.g. "Delete habit".
+ * [confirm] is the red button, e.g. "Delete habit". [extra] goes under the body, e.g. a [CheckRow].
  */
 @Composable
-fun DangerDialog(title: String, body: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun DangerDialog(
+    title: String,
+    body: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    extra: (@Composable () -> Unit)? = null,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = TodoTheme.type.headingSection) },
-        text = { Text(body, style = TodoTheme.type.bodyDefault) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
+                Text(body, style = TodoTheme.type.bodyDefault)
+                extra?.invoke()
+            }
+        },
         confirmButton = {
             Button(
                 onClick = onConfirm,
