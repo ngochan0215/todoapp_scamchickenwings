@@ -3,6 +3,7 @@ package com.scamchickenwings.todoapp.data.repository
 import androidx.room.Room
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.util.DaysMask
+import com.scamchickenwings.todoapp.data.calendar.FakeCalendarSyncScheduler
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.CheckConstraints
 import com.scamchickenwings.todoapp.data.local.entity.HabitLogEntity
@@ -54,7 +55,7 @@ class HabitRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
             .addCallback(CheckConstraints)
             .build()
-        repository = HabitRepository(db, TodayProvider(clock), clock, FakeReminders(db, clock).repository)
+        repository = HabitRepository(db, TodayProvider(clock), clock, FakeReminders(db, clock).repository, FakeCalendarSyncScheduler())
     }
 
     @After fun tearDown() = db.close()

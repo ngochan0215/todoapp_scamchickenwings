@@ -46,5 +46,25 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3, FROM_3_TO_4)
+    /** Adds habit_breaks (G03), and habit times with their repeating calendar events (G08). */
+    private val FROM_4_TO_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `habit_breaks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`start_date` TEXT NOT NULL, `end_date` TEXT NOT NULL, `created_at` INTEGER NOT NULL)",
+            )
+            CheckConstraints.statementsFor("habit_breaks").forEach(db::execSQL)
+            db.execSQL("ALTER TABLE `habits` ADD COLUMN `start_time` TEXT")
+            db.execSQL("ALTER TABLE `habits` ADD COLUMN `end_time` TEXT")
+            db.execSQL("DROP TRIGGER IF EXISTS habits_check_insert")
+            db.execSQL("DROP TRIGGER IF EXISTS habits_check_update")
+            CheckConstraints.statementsFor("habits").forEach(db::execSQL)
+            for (column in listOf("title", "start_date", "until_date", "start_time", "end_time")) {
+                db.execSQL("ALTER TABLE `calendar_events` ADD COLUMN `$column` TEXT")
+            }
+            db.execSQL("ALTER TABLE `calendar_events` ADD COLUMN `days_mask` INTEGER")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3, FROM_3_TO_4, FROM_4_TO_5)
 }

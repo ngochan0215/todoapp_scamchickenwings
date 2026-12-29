@@ -1,9 +1,11 @@
 package com.scamchickenwings.todoapp.data.repository
 
+import com.scamchickenwings.todoapp.data.local.entity.HabitBreakEntity
 import com.scamchickenwings.todoapp.data.local.entity.HabitEntity
 import com.scamchickenwings.todoapp.data.local.entity.HabitLogEntity
 import com.scamchickenwings.todoapp.data.local.entity.HabitScheduleEntity
 import com.scamchickenwings.todoapp.domain.model.Habit
+import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import com.scamchickenwings.todoapp.domain.model.HabitLog
 import com.scamchickenwings.todoapp.domain.model.HabitLogStatus
 import com.scamchickenwings.todoapp.domain.model.HabitSchedule
@@ -19,6 +21,8 @@ internal fun HabitEntity.toModel() = Habit(
     targetCount = targetCount,
     isArchived = isArchived,
     updatedAt = updatedAt,
+    startTime = startTime,
+    endTime = endTime,
 )
 
 internal fun HabitLogEntity.toModel() = HabitLog(
@@ -29,6 +33,8 @@ internal fun HabitLogEntity.toModel() = HabitLog(
     note = note,
     loggedAt = loggedAt,
 )
+
+internal fun HabitBreakEntity.toModel() = HabitBreak(startDate, endDate)
 
 internal fun HabitScheduleEntity.toModel() = HabitSchedule(
     habitId = habitId,

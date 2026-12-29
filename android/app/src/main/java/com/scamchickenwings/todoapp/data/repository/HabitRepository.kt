@@ -3,6 +3,7 @@ package com.scamchickenwings.todoapp.data.repository
 import androidx.room.withTransaction
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.util.DaysMask
+import com.scamchickenwings.todoapp.data.calendar.CalendarSyncScheduler
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.entity.HabitEntity
 import com.scamchickenwings.todoapp.data.local.entity.HabitLogEntity
@@ -13,11 +14,14 @@ import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitLog
 import com.scamchickenwings.todoapp.domain.model.HabitSchedule
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
+import com.scamchickenwings.todoapp.domain.stats.withBreakDays
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
@@ -32,10 +36,12 @@ constructor(
         private val todayProvider: TodayProvider,
         private val clock: Clock,
         private val reminders: ReminderRepository,
+        private val calendarSync: CalendarSyncScheduler,
 ) {
     private val habitDao = db.habitDao()
     private val scheduleDao = db.habitScheduleDao()
     private val logDao = db.habitLogDao()
+    private val breakDao = db.habitBreakDao()
 
     /** habits that are not archived, in display order. */
     fun observeHabits(): Flow<List<Habit>> =
@@ -48,9 +54,13 @@ constructor(
     /** A03: emits null once the habit is deleted. */
     fun observeHabit(id: Long): Flow<Habit?> = habitDao.observeById(id).map { it?.toModel() }
 
-    /** Every log of one habit, for its streaks and calendar (S07). */
-    fun observeLogsOf(habitId: Long): Flow<List<HabitLog>> =
-            logDao.observeForHabit(habitId).map { list -> list.map { it.toModel() } }
+    /** Every log of one habit, for its streaks and calendar (S07), with its days off (G03). */
+    fun observeLogsOf(habitId: Long): Flow<List<HabitLog>> = withBreaks(
+            logDao.observeForHabit(habitId),
+            FIRST_DATE,
+            LocalDate.MAX,
+            habitDao.observeById(habitId).map { listOfNotNull(it) },
+    )
 
     /** Schedule history of every habit (section 2a): past days are judged by the schedule they had. */
     fun observeSchedules(): Flow<List<HabitSchedule>> =
@@ -60,9 +70,31 @@ constructor(
     fun observeLogsOn(date: LocalDate): Flow<List<HabitLog>> =
             observeLogsBetween(date, date)
 
-    /** Logs of every habit from [from] to [to], both included: the week marks on the habit list. */
+    /**
+     * Logs of every habit from [from] to [to], both included: the week marks on the habit list. Habit
+     * days in a break (G03) come as skipped, like every log this repository gives out.
+     */
     fun observeLogsBetween(from: LocalDate, to: LocalDate): Flow<List<HabitLog>> =
-            logDao.observeBetween(from, to).map { list -> list.map { it.toModel() } }
+            withBreaks(logDao.observeBetween(from, to), from, to, habitDao.observeEvery())
+
+    private fun withBreaks(
+            logs: Flow<List<HabitLogEntity>>,
+            from: LocalDate,
+            to: LocalDate,
+            habits: Flow<List<HabitEntity>>,
+    ): Flow<List<HabitLog>> =
+            combine(logs, breakDao.observeAll(), habits, scheduleDao.observeAll()) { rows, breaks, all, schedules ->
+                withBreakDays(
+                        logs = rows.map { it.toModel() },
+                        breaks = breaks.map { it.toModel() },
+                        habits = all.map { it.toModel() },
+                        schedules = schedules.map { it.toModel() },
+                        from = from,
+                        to = to,
+                        today = todayProvider.today(),
+                )
+            }
+                    .distinctUntilChanged()
 
     /** A01, A06. Returns the new habit's id. */
     suspend fun create(draft: HabitDraft): Long {
@@ -82,6 +114,8 @@ constructor(
                                     sortOrder = habitDao.nextSortOrder(),
                                     createdAt = now,
                                     updatedAt = now,
+                                    startTime = draft.startTime,
+                                    endTime = draft.endTime,
                             ),
                     )
             scheduleDao.insert(
@@ -97,6 +131,7 @@ constructor(
             id
         }
         reminders.refreshHabit(newId)
+        calendarSync.requestSync()
         return newId
     }
 
@@ -129,12 +164,15 @@ constructor(
                             startDate = draft.startDate,
                             targetCount = draft.targetCount,
                             updatedAt = now,
+                            startTime = draft.startTime,
+                            endTime = draft.endTime,
                     ),
             )
             reminders.saveForHabit(id, draft.reminder)
         }
         removedReminder?.let { reminders.cancel(it) }
         reminders.refreshHabit(id)
+        calendarSync.requestSync()
     }
 
     /**
@@ -144,6 +182,7 @@ constructor(
     suspend fun delete(id: Long) {
         reminders.cancelForHabit(id)
         habitDao.deleteById(id)
+        calendarSync.requestSync()
     }
 
     /**
@@ -233,6 +272,7 @@ constructor(
         getOrThrow(id)
         habitDao.setArchived(id, archived, clock.millis())
         reminders.refreshHabit(id)
+        calendarSync.requestSync()
     }
 
     /** Every log of every habit up to [date]: streaks and the monthly heatmap look back to the start. */

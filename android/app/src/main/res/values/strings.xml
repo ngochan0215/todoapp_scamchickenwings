@@ -571,6 +571,7 @@
     <string name="settings_week_start">Week starts on</string>
     <string name="settings_remind_time">Default reminder time</string>
     <string name="settings_remind_time_support">New reminders start at %1$s</string>
+    <string name="settings_break_none">Pause every habit and keep your streaks</string>
     <string name="settings_archived_support">Restore or delete them</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
@@ -636,7 +637,7 @@
     <string name="calendar_name">Todo App</string>
     <string name="calendar_off_title">See your todos in Google Calendar</string>
     <string name="calendar_off_body">Todos with a deadline appear in a separate “%1$s” calendar, next to your other plans.</string>
-    <string name="calendar_off_privacy">Todo titles and deadlines are sent to Google. Descriptions and habits stay on this phone. Nothing is sent until you connect.</string>
+    <string name="calendar_off_privacy">Todo titles and deadlines are sent to Google. Habits are sent only if you turn that on, and descriptions never are. Nothing is sent until you connect.</string>
     <string name="calendar_connect">Connect Google Calendar</string>
     <string name="calendar_connecting">Connecting…</string>
     <string name="calendar_connected_title">“%1$s” calendar</string>
@@ -651,6 +652,8 @@
     <string name="calendar_problem_permission">Google needs you to allow access again.</string>
     <string name="calendar_problem_deleted">The calendar was deleted in Google Calendar. Reconnect to make a new one.</string>
     <string name="calendar_problem_failed">Google Calendar couldn’t be updated. Your todos are safe on this phone.</string>
+    <string name="calendar_habits">Show habits too</string>
+    <string name="calendar_habits_support">Habits with a time repeat on their days. Their names and times are sent to Google.</string>
     <string name="calendar_reconnect">Reconnect</string>
     <string name="calendar_disconnect">Disconnect</string>
     <string name="calendar_disconnect_title">Disconnect Google Calendar?</string>
@@ -732,6 +735,35 @@
     <string name="demo_todo_course">Register for next term’s courses</string>
     <string name="demo_todo_bike">Get the bike fixed</string>
 
+    <!-- G03 Break from habits -->
+    <string name="break_title">Take a break</string>
+    <string name="break_intro">For Tết, a trip or a sick week. Every habit pauses on these days: no reminders, your streaks stay as they are, and the days don’t count in your rates. You can still check in.</string>
+    <string name="break_first_day">First day off</string>
+    <string name="break_last_day">Last day off</string>
+    <plurals name="break_length">
+        <item quantity="one">%d day off</item>
+        <item quantity="other">%d days off</item>
+    </plurals>
+    <string name="break_range">%1$s – %2$s</string>
+    <string name="break_tet">Tết holiday: %1$s</string>
+    <string name="break_use">Use</string>
+    <string name="break_on_until">On a break. Last day off: %1$s</string>
+    <string name="break_planned">Break planned: %1$s</string>
+    <string name="break_start">Start the break</string>
+    <string name="break_plan">Plan the break</string>
+    <string name="break_save">Save changes</string>
+    <string name="break_end_now">End the break now</string>
+    <string name="break_call_off">Call off the break</string>
+    <string name="break_saved">Break saved. Your streaks are safe.</string>
+    <string name="break_ended">Your habits are back on</string>
+    <string name="break_called_off">Break called off</string>
+    <string name="break_change">Change</string>
+    <string name="break_habit_today">On a break today. You can still check in, and it counts.</string>
+    <string name="break_error_start_in_past">Pick today or a later day</string>
+    <string name="break_error_end">Pick a day on or after the first day off</string>
+    <string name="break_error_end_in_past">Pick today or a later day</string>
+    <string name="break_error_too_long" tools:ignore="PluralsCandidate">Keep a break to %1$d days. For longer, archive the habit.</string>
+
     <!-- G04 Focus timer -->
     <string name="focus_title">Focus timer</string>
     <string name="focus_channel_description">When a focus session or its break is over</string>
@@ -773,6 +805,9 @@
     <!-- G05 Quick add -->
     <string name="quick_add_found">%1$s: “%2$s”</string>
     <string name="quick_add_use">Use</string>
+
+    <!-- G08 Habit time -->
+    <string name="habit_time_hint">Shown in Google Calendar when you turn habits on there</string>
 
     <!-- W01 home screen widget -->
     <string name="widget_name">Today’s habits</string>

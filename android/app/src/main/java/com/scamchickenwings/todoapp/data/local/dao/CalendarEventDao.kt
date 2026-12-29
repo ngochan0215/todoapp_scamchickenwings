@@ -20,6 +20,9 @@ interface CalendarEventDao {
     @Query("SELECT * FROM calendar_events WHERE todo_id IS NOT NULL")
     suspend fun getForTodos(): List<CalendarEventEntity>
 
+    @Query("SELECT * FROM calendar_events WHERE habit_id IS NOT NULL ORDER BY id")
+    suspend fun getForHabits(): List<CalendarEventEntity>
+
     @Query("DELETE FROM calendar_events")
     suspend fun deleteAll()
 }

@@ -15,6 +15,7 @@ import com.scamchickenwings.todoapp.data.local.CheckConstraints
 import com.scamchickenwings.todoapp.data.local.entity.HabitLogEntity
 import com.scamchickenwings.todoapp.data.repository.CalendarRepository
 import com.scamchickenwings.todoapp.data.repository.CategoryRepository
+import com.scamchickenwings.todoapp.data.repository.HabitBreakRepository
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
@@ -59,6 +60,7 @@ abstract class ViewModelTest {
     protected lateinit var db: AppDatabase
     internal lateinit var reminders: FakeReminders
     protected lateinit var habits: HabitRepository
+    protected lateinit var breaks: HabitBreakRepository
     internal lateinit var focus: FakeFocus
     protected lateinit var todos: TodoRepository
     protected lateinit var categories: CategoryRepository
@@ -76,7 +78,8 @@ abstract class ViewModelTest {
             .addCallback(CheckConstraints)
             .build()
         reminders = FakeReminders(db, clock)
-        habits = HabitRepository(db, today, clock, reminders.repository)
+        habits = HabitRepository(db, today, clock, reminders.repository, sync)
+        breaks = HabitBreakRepository(db, today, clock, reminders.repository, sync)
         focus = FakeFocus(reminders.settings, habits, clock)
         todos = TodoRepository(db, clock, reminders.repository, sync)
         categories = CategoryRepository(db, clock)

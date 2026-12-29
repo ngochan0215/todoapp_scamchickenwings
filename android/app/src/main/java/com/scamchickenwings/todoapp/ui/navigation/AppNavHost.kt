@@ -34,6 +34,7 @@ import com.scamchickenwings.todoapp.ui.habit.archived.ArchivedHabitsRoute as Arc
 import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
+import com.scamchickenwings.todoapp.ui.habit.rest.HabitBreakRoute as HabitBreakScreenRoute
 import com.scamchickenwings.todoapp.ui.report.stickers.StickerPageRoute as StickerPageScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.PermissionsRoute as PermissionsScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.SettingsRoute as SettingsScreenRoute
@@ -96,6 +97,7 @@ fun AppNavHost(
                     onAddTodo = { navController.navigate(TodoEditRoute()) },
                     onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
                     onOpenHabit = { id -> navController.navigate(HabitDetailRoute(id)) },
+                    onOpenBreak = { navController.navigate(HabitBreakRoute) },
                     onOpenFocus = { navController.navigate(FocusRoute()) },
                 )
             }
@@ -182,8 +184,12 @@ fun AppNavHost(
                         onOpenCalendar = { navController.navigate(GoogleCalendarRoute) },
                         onOpenBackup = { navController.navigate(BackupRoute) },
                         onOpenArchived = { navController.navigate(ArchivedHabitsRoute) },
+                        onOpenBreak = { navController.navigate(HabitBreakRoute) },
                     )
                 }
+            }
+            composable<HabitBreakRoute> {
+                Box(belowStatusBar) { HabitBreakScreenRoute(onBack = { navController.popBackStack() }) }
             }
             composable<FocusRoute> {
                 Box(belowStatusBar) {

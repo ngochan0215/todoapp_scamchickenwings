@@ -29,6 +29,8 @@ sealed interface CalendarStatus {
         val activity: CalendarActivity,
         val problem: CalendarProblem?,
         val lastSyncedAt: Long?,
+        /** G08: habits with a time are shown too. */
+        val habits: Boolean = false,
     ) : CalendarStatus
 }
 

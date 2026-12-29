@@ -53,6 +53,11 @@ class GoogleCalendarViewModel @Inject constructor(private val repository: Calend
         viewModelScope.launch { dataCall(Unit) { repository.retry() } }
     }
 
+    /** G08 */
+    fun setHabitsShown(on: Boolean) {
+        viewModelScope.launch { dataCall(Unit) { repository.setHabitsShown(on) } }
+    }
+
     fun disconnect(deleteCalendar: Boolean) = whenFree(GoogleCalendarEvent.DisconnectFailed) {
         if (!repository.disconnect(deleteCalendar)) _events.send(GoogleCalendarEvent.DisconnectFailed)
     }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.time.TodayTicker
+import com.scamchickenwings.todoapp.data.repository.HabitBreakRepository
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
 import com.scamchickenwings.todoapp.data.repository.ReminderRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
@@ -80,6 +81,8 @@ sealed interface HabitDetailState {
         val monthPercent: Int?,
         /** D01: null when there is none or it is off. */
         val remindTime: LocalTime?,
+        /** G03: skipped only because today is a day off, so there is no skip to undo. */
+        val onBreak: Boolean = false,
     ) : HabitDetailState
 }
 
@@ -101,6 +104,7 @@ constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: HabitRepository,
     reminders: ReminderRepository,
+    breaks: HabitBreakRepository,
     settings: SettingsRepository,
     todayProvider: TodayProvider,
     ticker: TodayTicker,
@@ -127,7 +131,8 @@ constructor(
                         repository.observeLogsOf(habitId),
                         repository.observeSchedules(),
                         reminders.observeForHabit(habitId),
-                    ) { habit, logs, allSchedules, reminder ->
+                        breaks.observeOpen(day),
+                    ) { habit, logs, allSchedules, reminder, rest ->
                         if (habit == null) return@combine HabitDetailState.Gone
                         val todayLog = logs.firstOrNull { it.date == day }
                         val schedules = allSchedules.filter { it.habitId == habitId }
@@ -158,6 +163,7 @@ constructor(
                                 bestStreak = best,
                                 today = day,
                                 openToday = stamp == StampState.Due || stamp == StampState.Partial,
+                                rest = rest,
                             ),
                             monthPercent = WeeklyStats.rate(
                                 listOf(history),
@@ -165,6 +171,7 @@ constructor(
                                 day,
                             ).percent,
                             remindTime = reminder?.takeIf { it.enabled }?.time,
+                            onBreak = todayLog?.onBreak == true,
                         )
                     }
                 }

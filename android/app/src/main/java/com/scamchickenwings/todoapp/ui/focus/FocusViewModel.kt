@@ -132,7 +132,7 @@ class FocusViewModel @Inject constructor(
                     target = FocusTarget(FocusTarget.Kind.HABIT, id, it.name),
                     countsOne = it.targetCount > 1,
                     // A day in a break (G03) can still be checked in.
-                    open = stampState(it, log, today) == StampState.Due,
+                    open = stampState(it, log?.takeUnless { l -> l.onBreak }, today) == StampState.Due,
                 )
             }
         }

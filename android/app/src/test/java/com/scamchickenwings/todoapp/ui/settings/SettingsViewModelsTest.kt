@@ -47,7 +47,7 @@ class SettingsViewModelsTest : ViewModelTest() {
     // S06
 
     @Test fun `settings are written and read back`() {
-        val vm = SettingsViewModel(calendar, settings, userData())
+        val vm = SettingsViewModel(calendar, settings, userData(), breaks, ticker)
         val state = vm.settings.watch()
         assertEquals(CalendarStatus.NotConnected, vm.calendar.watch().await { it != null })
         vm.setThemeMode(ThemeMode.DARK)
@@ -59,7 +59,7 @@ class SettingsViewModelsTest : ViewModelTest() {
     }
 
     @Test fun `demo data goes in once, however often it is tapped, and everything can be deleted`() {
-        val vm = SettingsViewModel(calendar, settings, userData())
+        val vm = SettingsViewModel(calendar, settings, userData(), breaks, ticker)
         val state = vm.settings.watch()
         val events = vm.events.record()
         vm.loadDemoData()
@@ -78,7 +78,7 @@ class SettingsViewModelsTest : ViewModelTest() {
     }
 
     @Test fun `delete all says when the Google calendar stayed, and when the database refused`() {
-        val vm = SettingsViewModel(calendar, settings, userData())
+        val vm = SettingsViewModel(calendar, settings, userData(), breaks, ticker)
         val events = vm.events.record()
         assertTrue(await { calendar.connect(AccessResult.Granted("good"), "Todo App") })
         google.offline = true

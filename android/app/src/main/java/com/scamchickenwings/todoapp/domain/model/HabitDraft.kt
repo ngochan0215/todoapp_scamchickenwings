@@ -2,6 +2,7 @@ package com.scamchickenwings.todoapp.domain.model
 
 import com.scamchickenwings.todoapp.core.util.DaysMask
 import java.time.LocalDate
+import java.time.LocalTime
 
 /** What the user enters on the add/edit habit form. */
 data class HabitDraft(
@@ -15,6 +16,9 @@ data class HabitDraft(
         val targetCount: Int = 1,
         /** D01: null for no reminder. */
         val reminder: HabitReminder? = null,
+        /** G08: null for any time. */
+        val startTime: LocalTime? = null,
+        val endTime: LocalTime? = null,
 ) {
     /**
      * All broken rules at once, so the form can show an error at each field. [currentStartDate] is
@@ -33,6 +37,9 @@ data class HabitDraft(
                         if (currentStartDate != null) minOf(today, currentStartDate) else today
                 if (startDate < earliest) add(HabitError.START_DATE_IN_PAST)
                 if (targetCount !in 1..MAX_TARGET_COUNT) add(HabitError.TARGET_OUT_OF_RANGE)
+                if (endTime != null && startTime == null) add(HabitError.END_WITHOUT_TIME)
+                if (endTime != null && startTime != null && endTime <= startTime)
+                        add(HabitError.END_NOT_AFTER_START)
             }
 
     companion object {

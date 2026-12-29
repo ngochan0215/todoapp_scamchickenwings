@@ -123,6 +123,7 @@ constructor(
         val habits = db.habitDao().getAll()
         val scheduled = db.habitScheduleDao().getAll().mapTo(HashSet()) { it.habitId }
         db.habitLogDao().getAll()
+        db.habitBreakDao().getAll()
         db.todoDao().getAll()
         val reminderRows = db.reminderDao().getAll()
         val complete = habits.all { it.id in scheduled } && reminderRows.all { it.todoId == null || it.remindDate != null }

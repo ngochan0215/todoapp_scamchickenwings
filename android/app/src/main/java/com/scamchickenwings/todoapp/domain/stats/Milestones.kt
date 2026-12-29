@@ -2,6 +2,7 @@ package com.scamchickenwings.todoapp.domain.stats
 
 import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.Habit
+import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import java.time.LocalDate
 
 /** One milestone sticker of a habit (G10): [days] completed in a row. */
@@ -32,15 +33,16 @@ data class Comeback(val bestStreak: Int, val startAgainOn: LocalDate) {
          * Null while a streak is running, or when [habit] was never completed. [openToday]: today is a
          * habit day that can still be completed; otherwise it is the next day of the current schedule.
          */
-        fun of(habit: Habit, currentStreak: Int, bestStreak: Int, today: LocalDate, openToday: Boolean): Comeback? {
+        fun of(habit: Habit, currentStreak: Int, bestStreak: Int, today: LocalDate, openToday: Boolean, rest: HabitBreak? = null): Comeback? {
             if (currentStreak > 0 || bestStreak == 0) return null
-            val day = if (openToday) today else nextHabitDay(habit, today) ?: return null
+            val day = if (openToday) today else nextHabitDay(habit, today, rest) ?: return null
             return Comeback(bestStreak, day)
         }
 
-        private fun nextHabitDay(habit: Habit, today: LocalDate): LocalDate? {
+        /** Not in [rest], the break under way or ahead (G03). */
+        private fun nextHabitDay(habit: Habit, today: LocalDate, rest: HabitBreak?): LocalDate? {
             val from = maxOf(today.plusDays(1), habit.startDate)
-            return List(7) { from.plusDays(it.toLong()) }.firstOrNull { DaysMask.contains(habit.daysMask, it.dayOfWeek) }
+            return generateSequence(from) { it.plusDays(1) }.filterNot { rest != null && it in rest }.take(7).firstOrNull { DaysMask.contains(habit.daysMask, it.dayOfWeek) }
         }
     }
 }

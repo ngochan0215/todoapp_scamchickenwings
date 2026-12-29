@@ -29,7 +29,7 @@ import org.junit.Test
 /** S03, S07, S08 and S09 from tap to database and back. */
 class HabitViewModelsTest : ViewModelTest() {
     private fun list() = HabitListViewModel(habits, settings, today, ticker)
-    private fun detail(id: Long) = HabitDetailViewModel(args("habitId" to id), habits, reminders.repository, settings, today, ticker)
+    private fun detail(id: Long) = HabitDetailViewModel(args("habitId" to id), habits, reminders.repository, breaks, settings, today, ticker)
     private fun edit(id: Long?) = edit(args("habitId" to id))
     private fun edit(handle: SavedStateHandle) = HabitEditViewModel(handle, habits, reminders.repository, settings, today)
 

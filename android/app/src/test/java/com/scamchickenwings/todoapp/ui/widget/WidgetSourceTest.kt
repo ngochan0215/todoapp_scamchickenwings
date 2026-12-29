@@ -3,6 +3,7 @@ package com.scamchickenwings.todoapp.ui.widget
 import androidx.room.Room
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.time.TodayTicker
+import com.scamchickenwings.todoapp.data.calendar.FakeCalendarSyncScheduler
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.CheckConstraints
 import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
@@ -44,7 +45,7 @@ class WidgetSourceTest {
             .addCallback(CheckConstraints)
             .build()
         val reminders = FakeReminders(db, clock)
-        habits = HabitRepository(db, TodayProvider(clock), clock, reminders.repository)
+        habits = HabitRepository(db, TodayProvider(clock), clock, reminders.repository, FakeCalendarSyncScheduler())
         settings = SettingsRepository(SettingsDataStore(InMemoryDataStore())) { }
         source = WidgetSource(habits, settings, TodayTicker(clock) { emptyFlow() })
     }

@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.domain.model.FocusPhase
 import com.scamchickenwings.todoapp.domain.model.FocusSession
+import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import com.scamchickenwings.todoapp.domain.stats.StreakHighlight
 import com.scamchickenwings.todoapp.ui.components.AddButton
 import com.scamchickenwings.todoapp.ui.components.Banner
@@ -70,6 +71,7 @@ import com.scamchickenwings.todoapp.ui.components.TodoRowPlaceholder
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
 import com.scamchickenwings.todoapp.ui.habit.CheckInSheet
 import com.scamchickenwings.todoapp.ui.habit.checkInMessage
+import com.scamchickenwings.todoapp.ui.habit.formatDate
 import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
@@ -93,6 +95,7 @@ fun DashboardRoute(
     onAddTodo: () -> Unit,
     onOpenTodo: (Long) -> Unit,
     onOpenHabit: (Long) -> Unit,
+    onOpenBreak: () -> Unit,
     onOpenFocus: () -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
@@ -100,6 +103,7 @@ fun DashboardRoute(
     val today by viewModel.today.collectAsStateWithLifecycle()
     val dayPart by viewModel.dayPart.collectAsStateWithLifecycle()
     val tearOff by viewModel.tearOff.collectAsStateWithLifecycle()
+    val habitBreak by viewModel.habitBreak.collectAsStateWithLifecycle()
     val focus by viewModel.focus.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -165,6 +169,7 @@ fun DashboardRoute(
         dayPart = dayPart,
         tearOff = tearOff,
         state = state,
+        habitBreak = habitBreak,
         focus = focus,
         topInset = topInset,
         snackbar = snackbar,
@@ -175,6 +180,7 @@ fun DashboardRoute(
             onToggleTodo = viewModel::toggleTodo,
             onOpenTodo = onOpenTodo,
             onOpenHabit = onOpenHabit,
+            onOpenBreak = onOpenBreak,
             onOpenFocus = onOpenFocus,
             onAddTodo = onAddTodo,
             onRetry = viewModel::retry,
@@ -192,6 +198,8 @@ class DashboardActions(
     val onOpenTodo: (Long) -> Unit,
     /** C07: from the streak line. */
     val onOpenHabit: (Long) -> Unit,
+    /** G03 */
+    val onOpenBreak: () -> Unit,
     /** G04 */
     val onOpenFocus: () -> Unit,
     val onAddTodo: () -> Unit,
@@ -206,6 +214,7 @@ fun DashboardScreen(
     dayPart: DayPart,
     tearOff: TearOff,
     state: DashboardState,
+    habitBreak: HabitBreak?,
     focus: FocusSession?,
     topInset: Dp,
     snackbar: SnackbarHostState,
@@ -274,7 +283,7 @@ fun DashboardScreen(
                     }
                     DashboardState.Failed -> LoadFailedBanner(actions.onRetry, Modifier.padding(horizontal = Spacing.screenMargin))
                     is DashboardState.Loaded -> {
-                        FocusNote(focus, actions)
+                        TodayNotes(habitBreak, focus, actions)
                         LoadedBody(today, state, actions)
                     }
                 }
@@ -283,25 +292,39 @@ fun DashboardScreen(
     }
 }
 
-/** G04: the focus timer that is on. */
+/** What is going on besides today's list: the focus timer (G04) and a break from habits (G03). */
 @Composable
-private fun FocusNote(focus: FocusSession?, actions: DashboardActions) {
-    if (focus == null) return
-    val name = focus.target.name
-    val end = focus.endsAt?.let { formatTime(it) }
-    Banner(
-        text = when {
-            end != null && focus.phase == FocusPhase.BREAK -> stringResource(R.string.focus_today_break, end)
-            end != null -> stringResource(R.string.focus_today_running, name, end)
-            focus.isPaused -> stringResource(R.string.focus_today_paused, name)
-            focus.phase == FocusPhase.BREAK_OVER -> stringResource(R.string.focus_break_over_title)
-            else -> stringResource(R.string.focus_today_over, name)
-        },
-        modifier = Modifier.padding(horizontal = Spacing.screenMargin),
-        tone = BannerTone.Info,
-        action = stringResource(R.string.focus_open),
-        onAction = actions.onOpenFocus,
-    )
+private fun TodayNotes(habitBreak: HabitBreak?, focus: FocusSession?, actions: DashboardActions) {
+    if (habitBreak == null && focus == null) return
+    Column(
+        Modifier.padding(horizontal = Spacing.screenMargin),
+        verticalArrangement = Arrangement.spacedBy(Spacing.x8),
+    ) {
+        focus?.let {
+            val name = it.target.name
+            val end = it.endsAt?.let { at -> formatTime(at) }
+            Banner(
+                text = when {
+                    end != null && it.phase == FocusPhase.BREAK -> stringResource(R.string.focus_today_break, end)
+                    end != null -> stringResource(R.string.focus_today_running, name, end)
+                    it.isPaused -> stringResource(R.string.focus_today_paused, name)
+                    it.phase == FocusPhase.BREAK_OVER -> stringResource(R.string.focus_break_over_title)
+                    else -> stringResource(R.string.focus_today_over, name)
+                },
+                tone = BannerTone.Info,
+                action = stringResource(R.string.focus_open),
+                onAction = actions.onOpenFocus,
+            )
+        }
+        habitBreak?.let {
+            Banner(
+                text = stringResource(R.string.break_on_until, formatDate(it.end)),
+                tone = BannerTone.Info,
+                action = stringResource(R.string.break_change),
+                onAction = actions.onOpenBreak,
+            )
+        }
+    }
 }
 
 @Composable
@@ -406,10 +429,11 @@ private fun HabitsRow(today: LocalDate, state: DashboardState.Loaded, actions: D
             onDismiss = { sheetFor = null },
         )
     }
-    val trailing = if (state.progress.left == 0) {
-        stringResource(R.string.today_all_done)
-    } else {
-        pluralStringResource(R.plurals.today_left, state.progress.left, state.progress.left)
+    val trailing = when {
+        state.progress.left > 0 -> pluralStringResource(R.plurals.today_left, state.progress.left, state.progress.left)
+        state.progress.done > 0 -> stringResource(R.string.today_all_done)
+        // All skipped, or on a break (G03): nothing was done.
+        else -> null
     }
     // A new day starts the row from its first tile. A habit that lands in front of the first tile
     // (a new day, a new habit) would otherwise sit off-screen, because the row keeps its tile in place.

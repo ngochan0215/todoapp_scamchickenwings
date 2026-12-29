@@ -57,6 +57,14 @@ class SettingsDataStore @Inject constructor(
         it.putOrRemove(CALENDAR_SYNCED_AT, link.lastSyncedAt)
     }
 
+    /**
+     * G08: also show habits in Google Calendar. Apart from [calendarLink], because a sync that is under
+     * way writes that one back when it ends.
+     */
+    val calendarHabits: Flow<Boolean> = preference { it[CALENDAR_HABITS] ?: false }
+
+    suspend fun setCalendarHabits(on: Boolean) = set { it[CALENDAR_HABITS] = on }
+
     /** G04: the timer, so it goes on when Android stops the app. */
     val focusSession: Flow<FocusSession?> = preference { saved ->
         saved[FOCUS_SESSION]?.let { runCatching { Json.decodeFromString(FocusSession.serializer(), it) }.getOrNull() }
@@ -146,6 +154,7 @@ class SettingsDataStore @Inject constructor(
         val CALENDAR_ENABLED = booleanPreferencesKey("calendar_enabled")
         val CALENDAR_ID = stringPreferencesKey("calendar_id")
         val CALENDAR_PROBLEM = stringPreferencesKey("calendar_problem")
+        val CALENDAR_HABITS = booleanPreferencesKey("calendar_habits")
         val FOCUS_SESSION = stringPreferencesKey("focus_session")
         val CALENDAR_SYNCED_AT = longPreferencesKey("calendar_synced_at")
     }

@@ -14,6 +14,7 @@ import com.scamchickenwings.todoapp.domain.model.BackupError
 import com.scamchickenwings.todoapp.domain.model.BackupException
 import com.scamchickenwings.todoapp.domain.model.ExportFormat
 import com.scamchickenwings.todoapp.domain.model.FocusTarget
+import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitReminder
 import com.scamchickenwings.todoapp.domain.model.Settings
@@ -73,7 +74,7 @@ class BackupRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).addCallback(CheckConstraints).build()
         reminders = FakeReminders(db, clock)
         todos = TodoRepository(db, clock, reminders.repository, calendarSync)
-        habits = HabitRepository(db, TodayProvider(clock), clock, reminders.repository)
+        habits = HabitRepository(db, TodayProvider(clock), clock, reminders.repository, calendarSync)
         focus = FakeFocus(store, habits, clock)
         categories = CategoryRepository(db, clock)
         calendar = CalendarRepository(db, store, FakeCalendarAccess(), google, calendarSync, TodayProvider(clock), clock)
@@ -203,7 +204,7 @@ class BackupRepositoryTest {
             generateSequence { zip.nextEntry }.associate { it.name to zip.readBytes().decodeToString() }
         }
         assertEquals(
-            setOf("habits.csv", "habit_schedules.csv", "habit_logs.csv", "categories.csv", "todos.csv", "reminders.csv"),
+            setOf("habits.csv", "habit_schedules.csv", "habit_logs.csv", "habit_breaks.csv", "categories.csv", "todos.csv", "reminders.csv"),
             files.keys,
         )
         val todoFile = files.getValue("todos.csv")
@@ -276,13 +277,24 @@ class BackupRepositoryTest {
         assertEquals(true, store.settings.first().demoDataLoaded)
     }
 
-    @Test fun `a running timer does not come back`() = runBlocking {
-        val id = habits.create(HabitDraft(name = "Gym", icon = "star", color = "#FF5C93", startDate = monday))
+    @Test fun `a break and a habit's time come back, and a running timer does not`() = runBlocking {
+        val breaks = HabitBreakRepository(db, TodayProvider(clock), clock, reminders.repository, calendarSync)
+        val id = habits.create(
+            HabitDraft(
+                name = "Gym", icon = "star", color = "#FF5C93", startDate = monday,
+                startTime = LocalTime.of(18, 0), endTime = LocalTime.of(19, 0),
+            ),
+        )
+        breaks.save(HabitBreak(monday, monday.plusDays(3)))
         val file = backup.read(json().encodeToByteArray())
+        habits.delete(id)
+        breaks.end()
         focus.repository.start(FocusTarget(FocusTarget.Kind.HABIT, id, "Gym"), 25)
 
         backup.restore(file)
 
+        assertEquals(LocalTime.of(18, 0) to LocalTime.of(19, 0), habits.observeHabit(id).first()!!.let { it.startTime to it.endTime })
+        assertEquals(HabitBreak(monday, monday.plusDays(3)), breaks.observeOpen(monday).first())
         assertNull(focus.repository.session.first())
         assertNull(focus.alarmAt)
     }

@@ -82,6 +82,7 @@ import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.StickerColor
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 import com.scamchickenwings.todoapp.ui.todo.formatDueDate
+import com.scamchickenwings.todoapp.ui.todo.formatTimes
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -245,6 +246,7 @@ private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActio
 
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
             ScheduleLine(R.drawable.ic_repeat, scheduleText(habit, state.today, short = false))
+            habit.startTime?.let { ScheduleLine(R.drawable.ic_clock, formatTimes(it, habit.endTime)) }
             state.remindTime?.let {
                 ScheduleLine(R.drawable.ic_bell, stringResource(R.string.habit_reminder_at, formatTime(it)))
             }
@@ -278,17 +280,9 @@ private fun ScheduleLine(icon: Int, text: String) {
  */
 @Composable
 private fun BottomActions(state: HabitDetailState.Loaded, actions: HabitDetailActions, onSkip: () -> Unit) {
-    val target = state.habit.targetCount
     when (state.stamp) {
         StampState.Due, StampState.Partial -> ActionBar {
-            PrimaryButton(
-                if (target > 1) {
-                    stringResource(R.string.habit_add_one, state.todayCount, target)
-                } else {
-                    stringResource(R.string.habit_check_in_today)
-                },
-                onClick = actions.checkIn,
-            )
+            CheckInButton(state, actions.checkIn)
             TextActionButton(
                 stringResource(R.string.habit_skip_today),
                 onClick = onSkip,
@@ -299,10 +293,24 @@ private fun BottomActions(state: HabitDetailState.Loaded, actions: HabitDetailAc
             SecondaryButton(stringResource(R.string.habit_undo_today), onClick = actions.undoCheckIn)
         }
         StampState.Skipped -> ActionBar {
-            SecondaryButton(stringResource(R.string.habit_undo_skip), onClick = actions.undoCheckIn)
+            if (state.onBreak) CheckInButton(state, actions.checkIn)
+            else SecondaryButton(stringResource(R.string.habit_undo_skip), onClick = actions.undoCheckIn)
         }
         StampState.NotToday -> Unit
     }
+}
+
+@Composable
+private fun CheckInButton(state: HabitDetailState.Loaded, onCheckIn: () -> Unit) {
+    val target = state.habit.targetCount
+    PrimaryButton(
+        if (target > 1) {
+            stringResource(R.string.habit_add_one, state.todayCount, target)
+        } else {
+            stringResource(R.string.habit_check_in_today)
+        },
+        onClick = onCheckIn,
+    )
 }
 
 /** "Checked in today at 07:40" or "Skipped today", then today's note (A14) when there is one. */
@@ -313,7 +321,7 @@ private fun TodayBanner(state: HabitDetailState.Loaded) {
             state.checkedInAt?.let { stringResource(R.string.habit_checked_in_at, formatTime(it)) }
         // Not done until the target: the count, not "Checked in" (A16).
         StampState.Partial -> stringResource(R.string.habit_partial_today, state.todayCount, state.habit.targetCount)
-        StampState.Skipped -> stringResource(R.string.habit_skipped_today)
+        StampState.Skipped -> stringResource(if (state.onBreak) R.string.break_habit_today else R.string.habit_skipped_today)
         else -> null
     } ?: return
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {

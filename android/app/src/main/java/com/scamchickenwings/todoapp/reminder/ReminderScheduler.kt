@@ -7,6 +7,7 @@ import com.scamchickenwings.todoapp.data.local.entity.HabitLogEntity
 import com.scamchickenwings.todoapp.data.local.entity.ReminderEntity
 import com.scamchickenwings.todoapp.data.local.entity.TodoEntity
 import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
+import com.scamchickenwings.todoapp.data.repository.toModel
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -43,6 +44,7 @@ constructor(
     private val reminderDao = db.reminderDao()
     private val habitDao = db.habitDao()
     private val logDao = db.habitLogDao()
+    private val breakDao = db.habitBreakDao()
     private val todoDao = db.todoDao()
 
     // The app, the receivers and the worker share one process but not one thread.
@@ -115,11 +117,14 @@ constructor(
         val today = now.toLocalDate()
         val log = logDao.get(habit.id, today)
         // Fewer check-ins than the target (A16) is not done yet, so it still gets its reminder.
-        val handled = log != null && (log.status == HabitLogEntity.STATUS_SKIPPED || log.count >= habit.targetCount)
+        // A day off (G03) is like a skipped one.
+        val breaks = breakDao.getAll().map { it.toModel() }
+        val handled = breaks.any { today in it } ||
+            (log != null && (log.status == HabitLogEntity.STATUS_SKIPPED || log.count >= habit.targetCount))
         if (handled) notifier.cancel(reminder.id)
         val open = !handled && today >= habit.startDate && DaysMask.contains(habit.daysMask, today.dayOfWeek)
         val regular = NextTrigger
-            .forHabit(reminder.remindTime, habit.daysMask, habit.startDate, now, skipToday = handled)
+            .forHabit(reminder.remindTime, habit.daysMask, habit.startDate, now, skipToday = handled, breaks)
             ?.toEpochMilli()
 
         // Only today can be checked in, so a reminder owed from an earlier day is dropped.

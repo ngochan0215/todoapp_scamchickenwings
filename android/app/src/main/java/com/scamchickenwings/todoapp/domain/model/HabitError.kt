@@ -9,6 +9,8 @@ enum class HabitError {
     START_DATE_IN_PAST,
     START_DATE_AFTER_CHECK_IN,
     TARGET_OUT_OF_RANGE,
+    END_WITHOUT_TIME,
+    END_NOT_AFTER_START,
 
     // Check-in
     NOT_TODAY,
