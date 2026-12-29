@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.scamchickenwings.todoapp.data.repository.FocusRepository
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
@@ -39,9 +40,15 @@ class ReminderReceiver : BroadcastReceiver() {
 @AndroidEntryPoint
 class ReminderRestoreReceiver : BroadcastReceiver() {
     @Inject lateinit var scheduler: ReminderScheduler
+    @Inject lateinit var focus: FocusRepository
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action in ACTIONS) runAsync { scheduler.refreshAll() }
+        if (intent.action in ACTIONS) {
+            runAsync {
+                scheduler.refreshAll()
+                focus.refresh()
+            }
+        }
     }
 
     private companion object {
@@ -93,7 +100,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
 }
 
 /** Keeps the process alive until [block] ends; a failure is logged, and the daily check sets things right. */
-private fun BroadcastReceiver.runAsync(block: suspend () -> Unit) {
+internal fun BroadcastReceiver.runAsync(block: suspend () -> Unit) {
     val pending = goAsync()
     CoroutineScope(Dispatchers.Default).launch {
         try {

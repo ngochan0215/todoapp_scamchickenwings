@@ -45,6 +45,7 @@ constructor(
     private val store: SettingsDataStore,
     private val reminders: ReminderRepository,
     private val calendarSync: CalendarSyncScheduler,
+    private val focus: FocusRepository,
     private val clock: Clock,
 ) {
     private val files: ContentResolver = context.contentResolver
@@ -110,6 +111,8 @@ constructor(
             }
         }
         store.setPreferences(backup.settings.toSettings())
+        // Ids now belong to the rows of the backup, so a running timer would count for another habit (G04).
+        focus.clear()
         old.forEach { reminders.cancel(it) }
         reminders.refreshAll()
         calendarSync.requestSync()

@@ -16,7 +16,7 @@ import org.junit.Test
 
 /** S02: the day's page, its stamps and boxes, the evening tear-off, and midnight. */
 class DashboardViewModelTest : ViewModelTest() {
-    private fun dashboard() = DashboardViewModel(habits, settings, todos, clock, today, ticker)
+    private fun dashboard() = DashboardViewModel(habits, settings, todos, focus.repository, clock, today, ticker)
 
     private fun add(title: String, date: LocalDate? = monday, time: LocalTime? = null) =
         await { todos.create(TodoDraft(title = title, dueDate = date, dueTime = time)) }

@@ -1,6 +1,8 @@
 package com.scamchickenwings.todoapp.ui.todo.edit
 
+import com.scamchickenwings.todoapp.core.time.TimeSpan
 import com.scamchickenwings.todoapp.core.util.DaysMask
+import com.scamchickenwings.todoapp.core.util.QuickAddResult
 import com.scamchickenwings.todoapp.domain.model.Todo
 import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.domain.model.TodoError
@@ -8,7 +10,6 @@ import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.domain.model.TodoReminder
 import java.io.Serializable
 import java.time.DayOfWeek
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -43,18 +44,15 @@ data class TodoForm(
     )
 
     /** Moving the start moves the end with it, so the length stays, unless that would pass midnight. */
-    fun withTime(time: LocalTime?): TodoForm {
-        if (time == null) return copy(dueTime = null, endTime = null)
-        if (dueTime == null || endTime == null) return copy(dueTime = time)
-        val movedEnd = time.plus(Duration.between(dueTime, endTime))
-        return copy(dueTime = time, endTime = if (movedEnd > time) movedEnd else endTime)
-    }
+    fun withTime(time: LocalTime?): TodoForm =
+        copy(dueTime = time, endTime = TimeSpan.endAfterMove(dueTime, endTime, time))
+
+    /** G05 */
+    fun withQuickAdd(found: QuickAddResult): TodoForm =
+        copy(title = found.title, dueDate = found.date, dueTime = found.time, endTime = found.endTime)
 
     /** Where the end picker opens: the chosen end, or an hour after the start. Nothing is set until OK. */
-    fun suggestedEnd(): LocalTime {
-        val start = dueTime ?: return LocalTime.NOON
-        return endTime ?: start.plusHours(1).takeIf { it > start } ?: LocalTime.of(23, 59)
-    }
+    fun suggestedEnd(): LocalTime = TimeSpan.suggestedEnd(dueTime, endTime)
 
     /**
      * D05. Turning it on keeps the time it had if that can still ring, otherwise suggests one.

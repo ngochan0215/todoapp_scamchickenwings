@@ -732,6 +732,48 @@
     <string name="demo_todo_course">Register for next term’s courses</string>
     <string name="demo_todo_bike">Get the bike fixed</string>
 
+    <!-- G04 Focus timer -->
+    <string name="focus_title">Focus timer</string>
+    <string name="focus_channel_description">When a focus session or its break is over</string>
+    <string name="focus_row_support">Work on it without distractions</string>
+    <string name="focus_length">How long</string>
+    <string name="focus_minutes">%1$d min</string>
+    <string name="focus_break_after" tools:ignore="PluralsCandidate">Then a break of %1$d minutes, if you want one.</string>
+    <string name="focus_counts_one">A finished session adds one to today’s count.</string>
+    <string name="focus_notifications_off">Notifications are off, so you won’t hear when the time is up.</string>
+    <string name="focus_may_be_late">Android may tell you a few minutes late that the time is up.</string>
+    <string name="focus_turn_on">Turn on</string>
+    <string name="focus_start">Start</string>
+    <string name="focus_pause">Pause</string>
+    <string name="focus_resume">Resume</string>
+    <string name="focus_stop">Stop</string>
+    <string name="focus_running">Focusing</string>
+    <string name="focus_on_break">Break</string>
+    <string name="focus_paused">Paused</string>
+    <string name="focus_time_up">Time’s up</string>
+    <string name="focus_break_up">Break’s over</string>
+    <string name="focus_left_spoken">%1$s left</string>
+    <string name="focus_over_title">Time’s up: %1$s</string>
+    <string name="focus_over_body" tools:ignore="PluralsCandidate">You focused for %1$d minutes. Tap to go on.</string>
+    <string name="focus_counted" tools:ignore="PluralsCandidate">Counted: %1$d of %2$d today</string>
+    <string name="focus_break_over_title">Break’s over</string>
+    <string name="focus_break_over_body">Ready for another session?</string>
+    <string name="focus_start_break">Take a %1$d-minute break</string>
+    <string name="focus_again">Focus again</string>
+    <string name="focus_finish">Finish</string>
+    <string name="focus_other_running">This timer is still on. Stop it to start another.</string>
+    <string name="focus_checked_in">Checked in for today</string>
+    <string name="focus_todo_done">Marked as done</string>
+    <string name="focus_today_running">Focusing on %1$s until %2$s</string>
+    <string name="focus_today_break">On a focus break until %1$s</string>
+    <string name="focus_today_paused">Focus paused: %1$s</string>
+    <string name="focus_today_over">Focus time is up: %1$s</string>
+    <string name="focus_open">Open</string>
+
+    <!-- G05 Quick add -->
+    <string name="quick_add_found">%1$s: “%2$s”</string>
+    <string name="quick_add_use">Use</string>
+
     <!-- W01 home screen widget -->
     <string name="widget_name">Today’s habits</string>
     <string name="widget_description">Check in your habits from the home screen</string>

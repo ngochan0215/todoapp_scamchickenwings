@@ -20,3 +20,5 @@ import kotlinx.serialization.Serializable
 @Serializable object PermissionsRoute
 @Serializable object GoogleCalendarRoute
 @Serializable object BackupRoute
+/** G04: with a habit or a todo to focus on, or neither to go back to the timer that is on. */
+@Serializable data class FocusRoute(val habitId: Long? = null, val todoId: Long? = null)

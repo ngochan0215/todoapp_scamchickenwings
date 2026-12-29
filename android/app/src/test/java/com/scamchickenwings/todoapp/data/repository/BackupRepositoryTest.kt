@@ -13,6 +13,7 @@ import com.scamchickenwings.todoapp.data.local.CheckConstraints
 import com.scamchickenwings.todoapp.domain.model.BackupError
 import com.scamchickenwings.todoapp.domain.model.BackupException
 import com.scamchickenwings.todoapp.domain.model.ExportFormat
+import com.scamchickenwings.todoapp.domain.model.FocusTarget
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.HabitReminder
 import com.scamchickenwings.todoapp.domain.model.Settings
@@ -21,6 +22,7 @@ import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.domain.model.TodoReminder
 import com.scamchickenwings.todoapp.domain.stats.HabitHistory
 import com.scamchickenwings.todoapp.domain.stats.StreakCalculator
+import com.scamchickenwings.todoapp.reminder.FakeFocus
 import com.scamchickenwings.todoapp.reminder.FakeReminders
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -58,6 +60,7 @@ class BackupRepositoryTest {
     private lateinit var reminders: FakeReminders
     private lateinit var todos: TodoRepository
     private lateinit var habits: HabitRepository
+    private lateinit var focus: FakeFocus
     private lateinit var categories: CategoryRepository
     private lateinit var calendar: CalendarRepository
     private lateinit var backup: BackupRepository
@@ -71,10 +74,11 @@ class BackupRepositoryTest {
         reminders = FakeReminders(db, clock)
         todos = TodoRepository(db, clock, reminders.repository, calendarSync)
         habits = HabitRepository(db, TodayProvider(clock), clock, reminders.repository)
+        focus = FakeFocus(store, habits, clock)
         categories = CategoryRepository(db, clock)
         calendar = CalendarRepository(db, store, FakeCalendarAccess(), google, calendarSync, TodayProvider(clock), clock)
-        backup = BackupRepository(context, db, store, reminders.repository, calendarSync, clock)
-        userData = UserDataRepository(db, store, reminders.repository, calendar, calendarSync, DemoContent(context), clock)
+        backup = BackupRepository(context, db, store, reminders.repository, calendarSync, focus.repository, clock)
+        userData = UserDataRepository(db, store, reminders.repository, calendar, calendarSync, DemoContent(context), focus.repository, clock)
     }
 
     @After fun tearDown() = db.close()
@@ -270,5 +274,16 @@ class BackupRepositoryTest {
         assertEquals(false, store.settings.first().demoDataLoaded)
         backup.restore(backup.read(with.encodeToByteArray()))
         assertEquals(true, store.settings.first().demoDataLoaded)
+    }
+
+    @Test fun `a running timer does not come back`() = runBlocking {
+        val id = habits.create(HabitDraft(name = "Gym", icon = "star", color = "#FF5C93", startDate = monday))
+        val file = backup.read(json().encodeToByteArray())
+        focus.repository.start(FocusTarget(FocusTarget.Kind.HABIT, id, "Gym"), 25)
+
+        backup.restore(file)
+
+        assertNull(focus.repository.session.first())
+        assertNull(focus.alarmAt)
     }
 }

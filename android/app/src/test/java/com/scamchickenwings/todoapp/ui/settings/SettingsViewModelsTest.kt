@@ -42,7 +42,7 @@ class SettingsViewModelsTest : ViewModelTest() {
     private val app: Application = RuntimeEnvironment.getApplication()
 
     private fun userData() =
-        UserDataRepository(db, reminders.settings, reminders.repository, calendar, sync, DemoContent(app), clock)
+        UserDataRepository(db, reminders.settings, reminders.repository, calendar, sync, DemoContent(app), focus.repository, clock)
 
     // S06
 
@@ -95,7 +95,7 @@ class SettingsViewModelsTest : ViewModelTest() {
     @Test fun `a backup is exported, checked, cancelled, confirmed and restored`() {
         newHabit("Kept")
         val vm = BackupViewModel(
-            BackupRepository(app, db, reminders.settings, reminders.repository, sync, clock), settings, today,
+            BackupRepository(app, db, reminders.settings, reminders.repository, sync, focus.repository, clock), settings, today,
         )
         val state = vm.state.watch()
         val events = vm.events.record()

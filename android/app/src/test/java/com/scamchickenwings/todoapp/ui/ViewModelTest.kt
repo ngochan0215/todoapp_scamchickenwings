@@ -20,6 +20,7 @@ import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
+import com.scamchickenwings.todoapp.reminder.FakeFocus
 import com.scamchickenwings.todoapp.reminder.FakeReminders
 import java.time.Clock
 import java.time.Instant
@@ -58,6 +59,7 @@ abstract class ViewModelTest {
     protected lateinit var db: AppDatabase
     internal lateinit var reminders: FakeReminders
     protected lateinit var habits: HabitRepository
+    internal lateinit var focus: FakeFocus
     protected lateinit var todos: TodoRepository
     protected lateinit var categories: CategoryRepository
     protected lateinit var settings: SettingsRepository
@@ -75,6 +77,7 @@ abstract class ViewModelTest {
             .build()
         reminders = FakeReminders(db, clock)
         habits = HabitRepository(db, today, clock, reminders.repository)
+        focus = FakeFocus(reminders.settings, habits, clock)
         todos = TodoRepository(db, clock, reminders.repository, sync)
         categories = CategoryRepository(db, clock)
         settings = SettingsRepository(reminders.settings, reminders.scheduler)

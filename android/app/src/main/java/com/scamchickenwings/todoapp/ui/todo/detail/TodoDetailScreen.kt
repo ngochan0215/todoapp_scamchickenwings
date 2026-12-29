@@ -42,6 +42,7 @@ import com.scamchickenwings.todoapp.ui.components.BackTopBar
 import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.DangerDialog
+import com.scamchickenwings.todoapp.ui.components.FocusRow
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.MoreMenu
@@ -59,7 +60,7 @@ import com.scamchickenwings.todoapp.ui.todo.label
 import java.time.LocalDate
 
 @Composable
-fun TodoDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: TodoDetailViewModel = hiltViewModel()) {
+fun TodoDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, onFocus: (Long) -> Unit, viewModel: TodoDetailViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -89,6 +90,7 @@ fun TodoDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: TodoD
             back = onBack,
             retry = viewModel::retry,
             edit = { (state as? TodoDetailState.Loaded)?.let { onEdit(it.todo.id) } },
+            focus = { (state as? TodoDetailState.Loaded)?.let { onFocus(it.todo.id) } },
             delete = viewModel::delete,
             setDone = viewModel::setDone,
         ),
@@ -99,6 +101,8 @@ class TodoDetailActions(
     val back: () -> Unit,
     val retry: () -> Unit,
     val edit: () -> Unit,
+    /** G04 */
+    val focus: () -> Unit,
     val delete: () -> Unit,
     val setDone: (Boolean) -> Unit,
 )
@@ -137,7 +141,7 @@ fun TodoDetailScreen(state: TodoDetailState, snackbar: SnackbarHostState, action
             when (state) {
                 TodoDetailState.Loading, TodoDetailState.Gone -> Unit
                 TodoDetailState.Failed -> LoadFailedBanner(actions.retry, Modifier.padding(horizontal = Spacing.screenMargin))
-                is TodoDetailState.Loaded -> DetailBody(state)
+                is TodoDetailState.Loaded -> DetailBody(state, actions.focus)
             }
         }
     }
@@ -157,7 +161,7 @@ fun TodoDetailScreen(state: TodoDetailState, snackbar: SnackbarHostState, action
 }
 
 @Composable
-private fun DetailBody(state: TodoDetailState.Loaded) {
+private fun DetailBody(state: TodoDetailState.Loaded, onFocus: () -> Unit) {
     val todo = state.todo
     Column(
         Modifier
@@ -223,6 +227,8 @@ private fun DetailBody(state: TodoDetailState.Loaded) {
                 DetailRow(icon = R.drawable.ic_notebook_pen, label = stringResource(R.string.todo_details_description), value = it)
             }
         }
+
+        if (!todo.isDone) FocusRow(onFocus)
     }
 }
 

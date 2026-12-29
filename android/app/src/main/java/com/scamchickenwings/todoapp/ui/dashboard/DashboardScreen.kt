@@ -53,8 +53,12 @@ import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.domain.model.FocusPhase
+import com.scamchickenwings.todoapp.domain.model.FocusSession
 import com.scamchickenwings.todoapp.domain.stats.StreakHighlight
 import com.scamchickenwings.todoapp.ui.components.AddButton
+import com.scamchickenwings.todoapp.ui.components.Banner
+import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.HabitStickerTile
@@ -89,12 +93,14 @@ fun DashboardRoute(
     onAddTodo: () -> Unit,
     onOpenTodo: (Long) -> Unit,
     onOpenHabit: (Long) -> Unit,
+    onOpenFocus: () -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
     val dayPart by viewModel.dayPart.collectAsStateWithLifecycle()
     val tearOff by viewModel.tearOff.collectAsStateWithLifecycle()
+    val focus by viewModel.focus.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val context = LocalContext.current
@@ -159,6 +165,7 @@ fun DashboardRoute(
         dayPart = dayPart,
         tearOff = tearOff,
         state = state,
+        focus = focus,
         topInset = topInset,
         snackbar = snackbar,
         actions = DashboardActions(
@@ -168,6 +175,7 @@ fun DashboardRoute(
             onToggleTodo = viewModel::toggleTodo,
             onOpenTodo = onOpenTodo,
             onOpenHabit = onOpenHabit,
+            onOpenFocus = onOpenFocus,
             onAddTodo = onAddTodo,
             onRetry = viewModel::retry,
             onTearOff = viewModel::tearOff,
@@ -184,6 +192,8 @@ class DashboardActions(
     val onOpenTodo: (Long) -> Unit,
     /** C07: from the streak line. */
     val onOpenHabit: (Long) -> Unit,
+    /** G04 */
+    val onOpenFocus: () -> Unit,
     val onAddTodo: () -> Unit,
     val onRetry: () -> Unit,
     /** G01: from "Wrap up today", with the todos to move to tomorrow. */
@@ -196,6 +206,7 @@ fun DashboardScreen(
     dayPart: DayPart,
     tearOff: TearOff,
     state: DashboardState,
+    focus: FocusSession?,
     topInset: Dp,
     snackbar: SnackbarHostState,
     actions: DashboardActions,
@@ -262,11 +273,35 @@ fun DashboardScreen(
                         }
                     }
                     DashboardState.Failed -> LoadFailedBanner(actions.onRetry, Modifier.padding(horizontal = Spacing.screenMargin))
-                    is DashboardState.Loaded -> LoadedBody(today, state, actions)
+                    is DashboardState.Loaded -> {
+                        FocusNote(focus, actions)
+                        LoadedBody(today, state, actions)
+                    }
                 }
             }
         }
     }
+}
+
+/** G04: the focus timer that is on. */
+@Composable
+private fun FocusNote(focus: FocusSession?, actions: DashboardActions) {
+    if (focus == null) return
+    val name = focus.target.name
+    val end = focus.endsAt?.let { formatTime(it) }
+    Banner(
+        text = when {
+            end != null && focus.phase == FocusPhase.BREAK -> stringResource(R.string.focus_today_break, end)
+            end != null -> stringResource(R.string.focus_today_running, name, end)
+            focus.isPaused -> stringResource(R.string.focus_today_paused, name)
+            focus.phase == FocusPhase.BREAK_OVER -> stringResource(R.string.focus_break_over_title)
+            else -> stringResource(R.string.focus_today_over, name)
+        },
+        modifier = Modifier.padding(horizontal = Spacing.screenMargin),
+        tone = BannerTone.Info,
+        action = stringResource(R.string.focus_open),
+        onAction = actions.onOpenFocus,
+    )
 }
 
 @Composable

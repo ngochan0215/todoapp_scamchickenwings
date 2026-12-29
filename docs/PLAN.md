@@ -17,7 +17,7 @@ Tracks progress only. Two sources define what to build:
 | | 6 | Reminders | Done |
 | | 7 | Reports, settings, demo data | Done |
 | Should have (priority 1) | 8 | 19 functions | Done |
-| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G11 | In progress: the 14, B14 and B15 done, G03 to G05 and G08 left |
+| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G11 | In progress: the 14, B14 and B15 done, G03 and G08 left |
 | Phase 2 (needs the server) | 10 | AI planner, H01 to H06 | Not started |
 
 ## How to use this file
@@ -228,8 +228,8 @@ Pick in any order.
 - [x] **G01** Evening tear-off (P12): from 18:00 the Today date sticker's corner peels; tapping it opens "Wrap up today" with today's open and overdue todos, each with a switch, to move to tomorrow keeping their time. Once a day, with Undo; habits are not touched. A reminder moves with its todo
 - [x] **G02** Lunar date on the date sticker: "Lunar 17/11" under the weekday, with a filled moon on day 15 and an outlined one on day 1. Computed offline at UTC+7 (`core/time/LunarCalendar`, Meeus's precise new moons and solar terms)
 - [ ] **G03** Tết break mode
-- [ ] **G04** Pomodoro that adds one to a counted habit
-- [ ] **G05** Natural-language quick add
+- [x] **G04** Focus timer (from S07 and S10): 15, 25 or 50 minutes, then a break if wanted. A finished session adds one to a habit counted more than once a day; other habits and todos get a button instead. One timer at a time. It keeps running when the app is closed, and a notification says when the time is up
+- [x] **G05** Natural-language quick add (S11): typing "nộp bài thứ 6 9h-11h" as the title of a new todo suggests the date and times; nothing changes until "Use" is tapped. Vietnamese (with or without accents) and English, worked out offline (`core/util/QuickAdd`)
 
 ### Stickers and streaks (G09 to G11)
 
@@ -324,7 +324,7 @@ Made after the sheet and design doc were written; where they differ, these apply
 
 1. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
 2. **AI budget (before step 10):** whose API account pays, and how many plans a day per user.
-3. **UI for S15, S16, S17, P14 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
+3. **UI for S15, S16, S17, P14, G04, G05 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
 
 ## Technical notes
 

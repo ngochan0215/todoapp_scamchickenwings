@@ -57,6 +57,7 @@ import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.DangerDialog
 import com.scamchickenwings.todoapp.ui.components.DayCell
+import com.scamchickenwings.todoapp.ui.components.FocusRow
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.IconTile
 import com.scamchickenwings.todoapp.ui.components.LegendItem
@@ -90,7 +91,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun HabitDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: HabitDetailViewModel = hiltViewModel()) {
+fun HabitDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, onFocus: (Long) -> Unit, viewModel: HabitDetailViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -126,6 +127,7 @@ fun HabitDetailRoute(onBack: () -> Unit, onEdit: (Long) -> Unit, viewModel: Habi
             back = onBack,
             retry = viewModel::retry,
             edit = { (state as? HabitDetailState.Loaded)?.let { onEdit(it.habit.id) } },
+            focus = { (state as? HabitDetailState.Loaded)?.let { onFocus(it.habit.id) } },
             delete = viewModel::delete,
             archive = viewModel::archive,
             checkIn = { viewModel.checkIn() },
@@ -142,6 +144,8 @@ class HabitDetailActions(
     val back: () -> Unit,
     val retry: () -> Unit,
     val edit: () -> Unit,
+    /** G04 */
+    val focus: () -> Unit,
     val delete: () -> Unit,
     val archive: () -> Unit,
     val checkIn: () -> Unit,
@@ -247,6 +251,8 @@ private fun DetailBody(state: HabitDetailState.Loaded, actions: HabitDetailActio
         }
 
         TodayBanner(state)
+
+        if (!habit.isArchived) FocusRow(actions.focus)
 
         StatsCard(state)
 
