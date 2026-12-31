@@ -1,8 +1,9 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["question", "category", "assumptions", "todos", "habits"],
+  "required": ["refused", "question", "category", "assumptions", "todos", "habits"],
   "properties": {
+    "refused": { "type": "boolean", "description": "True only for a goal that would hurt someone or is illegal" },
     "question": { "type": ["string", "null"], "description": "Only when there is no goal to plan for" },
     "category": {
       "type": "object",
@@ -41,7 +42,7 @@
           "name": { "type": "string", "description": "At most 50 characters" },
           "description": { "type": "string" },
           "icon": { "$ref": "#/$defs/icon" },
-          "weekdays": { "type": "array", "items": { "type": "integer", "enum": [1, 2, 3, 4, 5, 6, 7] }, "description": "1 is Monday, 7 is Sunday" },
+          "weekdays": { "type": "array", "items": { "type": "integer" }, "description": "From 1 to 7: 1 is Monday, 7 is Sunday" },
           "timesPerDay": { "type": "integer", "description": "1 for most habits, 8 for eight glasses of water" }
         }
       }

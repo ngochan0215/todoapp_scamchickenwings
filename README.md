@@ -32,10 +32,11 @@ Backend database settings come from `DB_URL`, `DB_USER` and `DB_PASSWORD` (defau
 
 ## AI planner
 
-The planner needs the backend and an Anthropic API key, which stays on the server. Start the backend with it:
+The planner needs the backend. By default the backend gives sample plans (mock), so no key is needed. For real
+plans from [Groq](https://console.groq.com/keys), set the key on the server only:
 
 ```sh
-ANTHROPIC_API_KEY=... ./gradlew bootRun
+AI_PROVIDER=groq GROQ_API_KEY=... ./gradlew bootRun
 ```
 
 A debug build on the emulator finds a backend on the same computer by itself. For a phone or a release build,

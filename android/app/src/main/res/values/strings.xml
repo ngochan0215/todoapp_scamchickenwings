@@ -817,7 +817,7 @@
     <string name="plan_privacy">Only this text is sent to an AI service, never your todos or habits. Leave out private details.</string>
     <string name="plan_draft">Draft a plan</string>
     <string name="plan_notice_title">Your goal goes to an AI service</string>
-    <string name="plan_notice_body">The text you type is sent over the internet to our server, and from there to Claude, an AI service by Anthropic, which writes the draft. Your todos, habits and check-ins stay on this phone.</string>
+    <string name="plan_notice_body">The text you type is sent over the internet to our server, and from there to Groq, an AI service, which writes the draft. Your todos, habits and check-ins stay on this phone.</string>
     <string name="plan_notice_accept">Continue</string>
     <string name="plan_drafting">Drafting your plan. This can take up to a minute.</string>
     <string name="plan_offline">You’re offline. The planner needs the internet; everything else works without it.</string>

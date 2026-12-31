@@ -17,9 +17,10 @@ app:
     access-token-ttl: 15m      # section A2
     refresh-token-ttl: 30d
   ai:                          # AI planner (H05)
-    model: ${AI_MODEL:claude-haiku-5-5}
-    api-key: ${ANTHROPIC_API_KEY:}   # empty: the SDK looks for other credentials, such as `ant auth login`
-    base-url: ${ANTHROPIC_BASE_URL:} # empty: Anthropic's own address
+    provider: ${AI_PROVIDER:mock}    # mock: sample plans, no key needed. groq: real ones, needs GROQ_API_KEY
+    model: ${AI_MODEL:openai/gpt-oss-120b} # must support strict structured outputs
+    api-key: ${GROQ_API_KEY:}
+    base-url: https://api.groq.com/openai/v1
     timeout: 60s
     daily-limit-per-caller: ${AI_DAILY_LIMIT:10}
     daily-limit-total: ${AI_DAILY_LIMIT_TOTAL:300} # for the whole server: the most the AI can cost in a day

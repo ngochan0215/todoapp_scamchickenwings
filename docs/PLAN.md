@@ -278,7 +278,7 @@ The user types or says a goal ("I'm going to Phu Quoc in 4 days, I'll swim and g
 
 ### Before users get it
 
-- [ ] Try the prompt by hand on about 10 real goals in Vietnamese and English with Haiku 5.5. Check that the plans are useful and not generic, that todos and habits are split sensibly, and the dates, wording and tokens used. If the plans are not good enough, stop here. Still open: it needs an API key
+- [ ] Try the prompt by hand on about 10 real goals in Vietnamese and English with the model on Groq. Check that the plans are useful and not generic, that todos and habits are split sensibly, and the dates, wording and tokens used. If the plans are not good enough, stop here. Still open: it needs an API key
 
 ### First version
 
@@ -315,7 +315,7 @@ Made after the sheet and design doc were written; where they differ, these apply
 - **Users choose a habit's start date** (S08), today or later: missed days cannot be checked in, so a past start date would add days that always count as missed.
 - **The week runs Monday to Sunday by default**, and users can change the start day in Settings (S06).
 - **Reminder duration is postponed.** It is not in the sheet or schema, and its meaning is still to be decided.
-- **The AI planner uses Claude Haiku 5.5** (`claude-haiku-5-5`), the cheapest current Claude model, because drafting a list is a simple task. Keep token use low: effort `low`, a short system prompt, a capped number of items and short descriptions. Keep the model name in the server config, so it can change without a code change.
+- **The AI planner uses Groq**, not Claude, and a mock for now. The server gives sample plans until `AI_PROVIDER=groq` and `GROQ_API_KEY` are set. The model is `openai/gpt-oss-120b`: a production model with strict structured outputs, so an answer always has the right shape. Keep token use low: effort `low`, a short system prompt, a capped number of items and short descriptions. The model name is in the server config, so it can change without a code change.
 - **The first planner works before accounts exist**, so the feature can be tried early. A phone is known only by a random id it could change, so the server also has a limit for all phones together: 10 plans a day per phone and 300 in all (`AI_DAILY_LIMIT`, `AI_DAILY_LIMIT_TOTAL`). Provisional: the report describes it for signed-in users.
 - **AI plans may suggest habits as well as todos** (H06), from the first version, because goals like "live healthier" are mostly habits.
 - **Google Calendar is one way, from the app to Google** (G06 to G08), in its own calendar and off by default. Two-way sync would bring conflicts and accidental deletions.
@@ -325,7 +325,7 @@ Made after the sheet and design doc were written; where they differ, these apply
 ## Open questions
 
 1. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
-2. **AI budget (before step 10):** whose API account pays, where the server runs, and whether the limits of 10 and 300 plans a day are right.
+2. **AI budget (before step 10):** whose Groq account is used, on which plan (its own limits may be lower than ours), where the server runs, and whether the limits of 10 and 300 plans a day are right.
 3. **UI for S15, S16, S17, P14, G03 to G05, G08 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. The break screen, focus timer, quick-add banner, habit time fields and the banners on Today follow S07, S08, S11 and S13. S16 follows the todo and habit forms and the Todos list, and S17 the patterns of S13 and S14; draw them in Figma to match, or change the app to the drawings.
 
 ## Technical notes

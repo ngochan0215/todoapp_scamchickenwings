@@ -40,6 +40,7 @@ data class PlanHabit(
 
 /** The AI's answer as it came. Dates and times are text here, because the AI can write anything in them. */
 data class RawPlan(
+    val refused: Boolean = false,
     val question: String? = null,
     val category: RawCategory? = null,
     val assumptions: List<String> = emptyList(),

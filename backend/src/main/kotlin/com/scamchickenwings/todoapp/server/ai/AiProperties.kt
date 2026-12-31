@@ -6,9 +6,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 
 @ConfigurationProperties("app.ai")
 data class AiProperties(
+    /** "mock" or "groq". */
+    val provider: String = "mock",
     val model: String,
     val apiKey: String = "",
-    val baseUrl: String = "",
+    val baseUrl: String,
     val timeout: Duration,
     val dailyLimitPerCaller: Int,
     val dailyLimitTotal: Int,
