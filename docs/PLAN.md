@@ -18,7 +18,7 @@ Tracks progress only. Two sources define what to build:
 | | 7 | Reports, settings, demo data | Done |
 | Should have (priority 1) | 8 | 19 functions | Done |
 | Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G11 | Done |
-| Phase 2 (needs the server) | 10 | AI planner, H01 to H06 | Not started |
+| Phase 2 (needs the server) | 10 | AI planner, H01 to H06 | In progress |
 
 ## How to use this file
 
@@ -274,22 +274,23 @@ Rules: one way only, from the app to Google, so edits made in Google Calendar do
 
 The user types or says a goal ("I'm going to Phu Quoc in 4 days, I'll swim and go around, help me plan"). The AI drafts a category with todos, plus habits for things done regularly; the user keeps, edits or drops each one; only then is anything created.
 
-**Needs first:** reminders and reports (steps 6 and 7), B08 (priority), B14, B15, and accounts from phase 2 (`/auth`). It does not need sync. The planner is optional: the rest of the app keeps working offline and without an account.
+**Needs first:** reminders and reports (steps 6 and 7), B08 (priority), B14 and B15. It does not need sync. The first version works without an account; sign-in comes with accounts from phase 2 (see Decisions). The planner is optional: the rest of the app keeps working offline and without an account.
 
-### First, before any server code
+### Before users get it
 
-- [ ] Try the prompt by hand on about 10 real goals in Vietnamese and English with Haiku 5.5. Check that the plans are useful and not generic, that todos and habits are split sensibly, and the dates, wording and tokens used. If the plans are not good enough, stop here
+- [ ] Try the prompt by hand on about 10 real goals in Vietnamese and English with Haiku 5.5. Check that the plans are useful and not generic, that todos and habits are split sensibly, and the dates, wording and tokens used. If the plans are not good enough, stop here. Still open: it needs an API key
 
 ### First version
 
-- [ ] **H05** Server package `ai`: `POST /ai/plans` (goal, today's date, time zone, language) returns a draft and creates nothing. Sign-in required, daily limit per user (table `ai_usage`: user, day, count)
-- [ ] **H01** Plan screen (S16): type a goal, get a draft with a category name, the assumptions made, and todos with title, description, deadline and priority
-- [ ] **H06** The draft also suggests habits for things done regularly ("sleep early", "drink water"): name, weekdays and daily target. One-off tasks stay todos. Habits start today and have no category; a draft with only habits creates no category
-- [ ] **H03** Review the draft: tick, untick or edit each todo and habit, then add the ticked ones. A use case creates the category, todos and habits through `TodoRepository` and `HabitRepository` in one transaction, with one Undo for all
-- [ ] States on S16: generating, offline, daily limit reached, signed out, AI error, goal too vague
-- [ ] Notice on first use: the text is sent to an AI service
-- [ ] **[test]** Extra, server: a draft with a past date, a title over 100 characters, a habit name over 50, no weekday, or too many items is corrected or rejected
-- [ ] **[test]** Extra, app: rejecting a draft leaves the database unchanged; approving adds only the ticked items; if one fails, none are added
+- [x] **H05** Server package `ai`: `POST /ai/plans` (goal, today's date, time zone, language) returns a draft and creates nothing. Daily limits per phone and for the whole server (table `ai_usage`: caller, day, count)
+- [x] **H01** Plan screen (S16): type a goal, get a draft with a category name, the assumptions made, and todos with title, description, deadline and priority
+- [x] **H06** The draft also suggests habits for things done regularly ("sleep early", "drink water"): name, weekdays and daily target. One-off tasks stay todos. Habits start today and have no category; a draft with only habits creates no category
+- [x] **H03** Review the draft: tick, untick or edit each todo and habit, then add the ticked ones. A use case creates the category, todos and habits through `TodoRepository` and `HabitRepository` in one transaction, with one Undo for all
+- [x] States on S16: generating, offline, daily limit reached, AI error, goal too vague, goal refused
+- [ ] Sign-in for the planner, the daily limit per user and the "signed out" state, once `/auth` exists. `callerOf` in `PlanController` is the place to change
+- [x] Notice on first use: the text is sent to an AI service
+- [x] **[test]** Extra, server: a draft with a past date, a title over 100 characters, a habit name over 50, no weekday, or too many items is corrected or rejected
+- [x] **[test]** Extra, app: rejecting a draft leaves the database unchanged; approving adds only the ticked items; if one fails, none are added
 
 ### After that
 
@@ -315,6 +316,7 @@ Made after the sheet and design doc were written; where they differ, these apply
 - **The week runs Monday to Sunday by default**, and users can change the start day in Settings (S06).
 - **Reminder duration is postponed.** It is not in the sheet or schema, and its meaning is still to be decided.
 - **The AI planner uses Claude Haiku 5.5** (`claude-haiku-5-5`), the cheapest current Claude model, because drafting a list is a simple task. Keep token use low: effort `low`, a short system prompt, a capped number of items and short descriptions. Keep the model name in the server config, so it can change without a code change.
+- **The first planner works before accounts exist**, so the feature can be tried early. A phone is known only by a random id it could change, so the server also has a limit for all phones together: 10 plans a day per phone and 300 in all (`AI_DAILY_LIMIT`, `AI_DAILY_LIMIT_TOTAL`). Provisional: the report describes it for signed-in users.
 - **AI plans may suggest habits as well as todos** (H06), from the first version, because goals like "live healthier" are mostly habits.
 - **Google Calendar is one way, from the app to Google** (G06 to G08), in its own calendar and off by default. Two-way sync would bring conflicts and accidental deletions.
 - **Importing a backup replaces the data in the app** (F13) instead of merging: rows have no id that is the same on two phones, so merging could only double them. The app asks first and shows what is in the file.
@@ -323,8 +325,8 @@ Made after the sheet and design doc were written; where they differ, these apply
 ## Open questions
 
 1. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
-2. **AI budget (before step 10):** whose API account pays, and how many plans a day per user.
-3. **UI for S15, S16, S17, P14, G03 to G05, G08 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. The break screen, focus timer, quick-add banner, habit time fields and the banners on Today follow S07, S08, S11 and S13. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
+2. **AI budget (before step 10):** whose API account pays, where the server runs, and whether the limits of 10 and 300 plans a day are right.
+3. **UI for S15, S16, S17, P14, G03 to G05, G08 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. The break screen, focus timer, quick-add banner, habit time fields and the banners on Today follow S07, S08, S11 and S13. S16 follows the todo and habit forms and the Todos list, and S17 the patterns of S13 and S14; draw them in Figma to match, or change the app to the drawings.
 
 ## Technical notes
 

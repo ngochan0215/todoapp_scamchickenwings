@@ -16,4 +16,12 @@ app:
   jwt:
     access-token-ttl: 15m      # section A2
     refresh-token-ttl: 30d
+  ai:                          # AI planner (H05)
+    model: ${AI_MODEL:claude-haiku-5-5}
+    api-key: ${ANTHROPIC_API_KEY:}   # empty: the SDK looks for other credentials, such as `ant auth login`
+    base-url: ${ANTHROPIC_BASE_URL:} # empty: Anthropic's own address
+    timeout: 60s
+    daily-limit-per-caller: ${AI_DAILY_LIMIT:10}
+    daily-limit-total: ${AI_DAILY_LIMIT_TOTAL:300} # for the whole server: the most the AI can cost in a day
+    zone: Asia/Ho_Chi_Minh     # when a new day of plans starts
   soft-delete-retention: 90d   # section A5: purge soft-deleted records after 90 days

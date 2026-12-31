@@ -809,6 +809,47 @@
     <!-- G08 Habit time -->
     <string name="habit_time_hint">Shown in Google Calendar when you turn habits on there</string>
 
+    <!-- S16 AI planner (H) -->
+    <string name="plan_title">Plan with AI</string>
+    <string name="plan_goal">Your goal</string>
+    <string name="plan_goal_hint">I’m going to Phu Quoc in 4 days. I’ll swim and go around, help me plan</string>
+    <string name="plan_intro">Say what you want to get done and when. You get a draft of todos and habits, and nothing is added until you choose.</string>
+    <string name="plan_privacy">Only this text is sent to an AI service, never your todos or habits. Leave out private details.</string>
+    <string name="plan_draft">Draft a plan</string>
+    <string name="plan_notice_title">Your goal goes to an AI service</string>
+    <string name="plan_notice_body">The text you type is sent over the internet to our server, and from there to Claude, an AI service by Anthropic, which writes the draft. Your todos, habits and check-ins stay on this phone.</string>
+    <string name="plan_notice_accept">Continue</string>
+    <string name="plan_drafting">Drafting your plan. This can take up to a minute.</string>
+    <string name="plan_offline">You’re offline. The planner needs the internet; everything else works without it.</string>
+    <string name="plan_unavailable">The planner isn’t available right now. Try again in a moment.</string>
+    <string name="plan_daily_limit">You’ve used all of today’s plans. Try again tomorrow.</string>
+    <string name="plan_too_vague">Say a little more about what you want to get done.</string>
+    <string name="plan_refused">The AI can’t help plan this. Try another goal.</string>
+    <string name="plan_review_title">Review the draft</string>
+    <string name="plan_review_body">Untick what you don’t want. Tap an item to change it. AI can be wrong, so check the dates.</string>
+    <string name="plan_assumed">Guessed: %1$s</string>
+    <string name="plan_category">Category for the todos (optional)</string>
+    <string name="plan_kept">%1$d of %2$d</string>
+    <string name="plan_keep_spoken">Add %1$s</string>
+    <plurals name="plan_add">
+        <item quantity="one">Add %1$d item</item>
+        <item quantity="other">Add %1$d items</item>
+    </plurals>
+    <string name="plan_add_none">Tick something to add</string>
+    <string name="plan_fix_first">Fix or untick the items marked in red first.</string>
+    <string name="plan_discard_title">Discard this draft?</string>
+    <string name="plan_discard_body">Another draft counts as one more of today’s plans.</string>
+    <string name="plan_edit_todo">Edit todo</string>
+    <string name="plan_edit_habit">Edit habit</string>
+    <string name="plan_edit_save">Save changes</string>
+    <string name="plan_added_title">Your plan is added</string>
+    <string name="plan_added_todos_in">%1$s in “%2$s”</string>
+    <string name="plan_added_both">%1$s and %2$s.</string>
+    <string name="plan_added_one">%1$s.</string>
+    <string name="plan_open_category">Open “%1$s”</string>
+    <string name="plan_undo">Undo all</string>
+    <string name="plan_undone">Nothing was kept. The draft is still here.</string>
+
     <!-- W01 home screen widget -->
     <string name="widget_name">Today’s habits</string>
     <string name="widget_description">Check in your habits from the home screen</string>

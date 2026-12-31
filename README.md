@@ -29,3 +29,15 @@ docker compose up -d
 ```
 
 Backend database settings come from `DB_URL`, `DB_USER` and `DB_PASSWORD` (defaults match `compose.yaml`).
+
+## AI planner
+
+The planner needs the backend and an Anthropic API key, which stays on the server. Start the backend with it:
+
+```sh
+ANTHROPIC_API_KEY=... ./gradlew bootRun
+```
+
+A debug build on the emulator finds a backend on the same computer by itself. For a phone or a release build,
+give the address when building: `./gradlew :app:assembleDebug -PplannerUrl=http://<computer's address>:8080`.
+A release build needs `https`, and hides the planner when it has no address.

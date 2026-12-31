@@ -97,10 +97,13 @@ constructor(
                     .distinctUntilChanged()
 
     /** A01, A06. Returns the new habit's id. */
-    suspend fun create(draft: HabitDraft): Long {
+    suspend fun create(draft: HabitDraft): Long = insert(draft).also { announce(it) }
+
+    /** [create] without [announce], as TodoRepository.insert. */
+    internal suspend fun insert(draft: HabitDraft): Long {
         requireValid(draft.validate(todayProvider.today()))
         val now = clock.millis()
-        val newId = db.withTransaction {
+        return db.withTransaction {
             val id =
                     habitDao.insert(
                             HabitEntity(
@@ -130,9 +133,12 @@ constructor(
             reminders.saveForHabit(id, draft.reminder)
             id
         }
-        reminders.refreshHabit(newId)
+    }
+
+    /** Sets the alarm of a habit made by [insert] and sends it to the calendar. */
+    internal suspend fun announce(id: Long) {
+        reminders.refreshHabit(id)
         calendarSync.requestSync()
-        return newId
     }
 
     /** A schedule change applies from today on, so statistics of earlier days stay the same. */
