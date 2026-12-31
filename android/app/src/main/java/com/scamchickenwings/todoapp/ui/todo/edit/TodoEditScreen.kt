@@ -35,6 +35,8 @@ import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.ui.category.CategoryEditSheet
 import com.scamchickenwings.todoapp.ui.category.CategoryPickerSheet
 import com.scamchickenwings.todoapp.ui.components.ActionBar
+import com.scamchickenwings.todoapp.ui.components.Banner
+import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.CloseTopBar
 import com.scamchickenwings.todoapp.ui.components.DiscardDialog
 import com.scamchickenwings.todoapp.ui.components.FieldError
@@ -50,6 +52,7 @@ import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.reminder.ReminderFields
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
+import com.scamchickenwings.todoapp.ui.todo.formatDue
 import com.scamchickenwings.todoapp.ui.todo.formatDueDate
 import com.scamchickenwings.todoapp.ui.todo.label
 import java.time.DayOfWeek
@@ -72,6 +75,7 @@ fun TodoEditRoute(onClose: () -> Unit, viewModel: TodoEditViewModel = hiltViewMo
         onClose = onClose,
         actions = TodoEditActions(
             title = viewModel::setTitle,
+            useQuickAdd = viewModel::useQuickAdd,
             description = viewModel::setDescription,
             date = viewModel::setDate,
             time = viewModel::setTime,
@@ -89,6 +93,8 @@ fun TodoEditRoute(onClose: () -> Unit, viewModel: TodoEditViewModel = hiltViewMo
 
 class TodoEditActions(
     val title: (String) -> Unit,
+    /** G05 */
+    val useQuickAdd: () -> Unit,
     val description: (String) -> Unit,
     val date: (LocalDate?) -> Unit,
     val time: (LocalTime?) -> Unit,
@@ -262,6 +268,14 @@ private fun FormBody(
             error = errors[TodoFormField.Title]?.let { stringResource(it.message) },
             modifier = Modifier.showIfFirst(TodoFormField.Title),
         )
+        state.quickAdd?.let {
+            Banner(
+                text = stringResource(R.string.quick_add_found, formatDue(it.date, it.time, state.today, it.endTime), it.title),
+                tone = BannerTone.Info,
+                action = stringResource(R.string.quick_add_use),
+                onAction = actions.useQuickAdd,
+            )
+        }
         TodoTextField(
             value = form.description,
             onValueChange = actions.description,

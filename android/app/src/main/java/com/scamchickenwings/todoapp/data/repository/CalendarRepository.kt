@@ -14,6 +14,7 @@ import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
 import com.scamchickenwings.todoapp.domain.model.CalendarLink
 import com.scamchickenwings.todoapp.domain.model.CalendarProblem
 import com.scamchickenwings.todoapp.domain.model.CalendarStatus
+import com.scamchickenwings.todoapp.domain.model.HabitSeries
 import com.scamchickenwings.todoapp.domain.model.startsInCalendar
 import com.scamchickenwings.todoapp.domain.model.toCalendarEvent
 import java.io.IOException
@@ -30,7 +31,7 @@ import kotlinx.coroutines.sync.withLock
 enum class CalendarSyncResult { DONE, RETRY, STOPPED }
 
 /**
- * Shows todos in a separate Google calendar (G06, G07). One way only: nothing is read back, so edits
+ * Shows todos, and habits with a time if the user wants (G08), in a separate Google calendar (G06, G07). One way only: nothing is read back, so edits
  * made in Google Calendar may be overwritten.
  */
 @Singleton
@@ -49,9 +50,9 @@ class CalendarRepository @Inject constructor(
     private val mutex = Mutex()
 
     val status: Flow<CalendarStatus> =
-        combine(store.calendarLink, scheduler.observeActivity()) { link, activity ->
+        combine(store.calendarLink, scheduler.observeActivity(), store.calendarHabits) { link, activity, habits ->
             if (link.enabled) {
-                CalendarStatus.Connected(activity, link.problem, link.lastSyncedAt)
+                CalendarStatus.Connected(activity, link.problem, link.lastSyncedAt, habits)
             } else {
                 CalendarStatus.NotConnected
             }
@@ -97,18 +98,27 @@ class CalendarRepository @Inject constructor(
                 scheduler.requestSync()
                 return@withLock false
             }
-            if (deleteCalendar) eventDao.deleteAll()
+            if (deleteCalendar) {
+                eventDao.deleteAll()
+                store.setCalendarHabits(false)
+            }
             store.setCalendarLink(CalendarLink(calendarId = link.calendarId.takeUnless { deleteCalendar }))
             giveBackPermission()
             true
         }
     }
 
+    /** G08. Off takes every habit event out of the calendar again. */
+    suspend fun setHabitsShown(on: Boolean) {
+        store.setCalendarHabits(on)
+        scheduler.requestSync()
+    }
+
     /** Tries again now, for the button on S17. */
     suspend fun retry() = scheduler.requestSync()
 
     /**
-     * Compares every todo with what Google last confirmed and sends the differences. Safe to stop at
+     * Compares every todo and habit with what Google last confirmed and sends the differences. Safe to stop at
      * any point and run again: the next run finds what is left.
      */
     suspend fun sync(): CalendarSyncResult = mutex.withLock {
@@ -122,7 +132,10 @@ class CalendarRepository @Inject constructor(
                 is AccessResult.NeedsConsent -> return@withLock stop(link, CalendarProblem.PERMISSION)
                 AccessResult.Cancelled, AccessResult.Failed -> return@withLock retryLater(link)
             }
-            withToken(token) { sendChanges(it, calendarId) }
+            withToken(token) {
+                sendChanges(it, calendarId)
+                sendHabitChanges(it, calendarId)
+            }
             store.setCalendarLink(link.copy(problem = null, lastSyncedAt = clock.millis()))
             CalendarSyncResult.DONE
         } catch (e: CalendarApiException) {
@@ -159,6 +172,49 @@ class CalendarRepository @Inject constructor(
         for (row in rows.values) {
             if (row.todoId !in todoIds) deleteEvent(token, calendarId, row)
         }
+    }
+
+    /**
+     * G08. What each habit's events should be is worked out and saved first, then sent, so a run that
+     * stops halfway ends an old event and starts its successor in the next one.
+     */
+    private suspend fun sendHabitChanges(token: String, calendarId: String) {
+        if (!store.calendarHabits.first()) {
+            eventDao.getForHabits().forEach { deleteEvent(token, calendarId, it) }
+            return
+        }
+        val today = todayProvider.today()
+        val habits = db.habitDao().getAll().associate { it.id to it.toModel() }
+        val running = eventDao.getForHabits().filter { it.untilDate == null }.associateBy { it.habitId!! }
+        for (habitId in habits.keys + running.keys) {
+            val row = running[habitId]
+            val plan = HabitSeries.plan(row?.toSeries(), habits[habitId], today)
+            if (row != null) {
+                val series = plan.running
+                if (series == null) deleteEvent(token, calendarId, row) else eventDao.update(row.with(series))
+            }
+            plan.next?.let {
+                eventDao.insert(CalendarEventEntity(habitId = habitId, googleEventId = newEventId()).with(it))
+            }
+        }
+        val breaks = db.habitBreakDao().getAll().map { it.toModel() }
+        for (row in eventDao.getForHabits()) {
+            val content = row.toSeries()?.toCalendarEvent(breaks)?.toJson(clock.zone) ?: continue
+            if (row.sentContent != content) sendEvent(token, calendarId, row, content)
+        }
+    }
+
+    private fun CalendarEventEntity.with(series: HabitSeries) = copy(
+        title = series.title,
+        startDate = series.start,
+        untilDate = series.until,
+        daysMask = series.daysMask,
+        startTime = series.time,
+        endTime = series.endTime,
+    )
+
+    private fun CalendarEventEntity.toSeries(): HabitSeries? {
+        return HabitSeries(title ?: return null, startDate ?: return null, untilDate, daysMask ?: return null, startTime ?: return null, endTime)
     }
 
     private suspend fun sendEvent(token: String, calendarId: String, row: CalendarEventEntity, content: String) {

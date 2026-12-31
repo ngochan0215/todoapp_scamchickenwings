@@ -150,6 +150,9 @@ constructor(
     fun toggleDay(day: DayOfWeek) = edit { toggleDay(day) }
     fun setTargetCount(value: Int) = edit { copy(targetCount = value.coerceIn(1, HabitDraft.MAX_TARGET_COUNT)) }
 
+    fun setStartTime(value: LocalTime?) = edit { withStartTime(value) }
+    fun setEndTime(value: LocalTime?) = edit { copy(endTime = value) }
+
     fun setReminderOn(value: Boolean) {
         _state.update { it.copy(form = it.form.withReminderOn(value, it.defaultRemindTime, it.initial.reminder)) }
     }

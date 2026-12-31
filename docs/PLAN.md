@@ -5,7 +5,7 @@ Tracks progress only. Two sources define what to build:
 - [Feature sheet](https://docs.google.com/spreadsheets/d/1WfqqmzT5cOBd4MzuH1n1hQPZ-qceF40WFUdZDl7aNYU/edit): functions (A01 to H06) and screens (S, P, N, W, L), with priorities.
 - [Design doc](https://docs.google.com/document/d/1iRgiNEcJtpfM0IxcTRX_Ihyk5BkHD7-5LY3fGRr58uQ/edit): schema, business rules and architecture. "Section" below refers to this doc.
 
-**Current step: 9** (steps 1 to 8 are done)
+**Current step: 10** (steps 1 to 9 are done)
 
 | Milestone | Step | Work | Status |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Tracks progress only. Two sources define what to build:
 | | 6 | Reminders | Done |
 | | 7 | Reports, settings, demo data | Done |
 | Should have (priority 1) | 8 | 19 functions | Done |
-| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G11 | In progress: the 14, B14 and B15 done, G03 to G05 and G08 left |
+| Nice to have (priority 2) | 9 | 14 functions, plus B14, B15 and G01 to G11 | Done |
 | Phase 2 (needs the server) | 10 | AI planner, H01 to H06 | Not started |
 
 ## How to use this file
@@ -227,9 +227,9 @@ Pick in any order.
 
 - [x] **G01** Evening tear-off (P12): from 18:00 the Today date sticker's corner peels; tapping it opens "Wrap up today" with today's open and overdue todos, each with a switch, to move to tomorrow keeping their time. Once a day, with Undo; habits are not touched. A reminder moves with its todo
 - [x] **G02** Lunar date on the date sticker: "Lunar 17/11" under the weekday, with a filled moon on day 15 and an outlined one on day 1. Computed offline at UTC+7 (`core/time/LunarCalendar`, Meeus's precise new moons and solar terms)
-- [ ] **G03** Tết break mode
-- [ ] **G04** Pomodoro that adds one to a counted habit
-- [ ] **G05** Natural-language quick add
+- [x] **G03** Break mode (from Settings, "Take a break"): a first and last day off, up to 90 days, with the Tết holiday (New Year's Eve to day 5) suggested. On those days every habit pauses: no reminders, streaks stay as they are, and the days do not count in the rates. Checking in still counts. One planned break at a time, and it can end early. Table `habit_breaks` (database version 5)
+- [x] **G04** Focus timer (from S07 and S10): 15, 25 or 50 minutes, then a break if wanted. A finished session adds one to a habit counted more than once a day; other habits and todos get a button instead. One timer at a time. It keeps running when the app is closed, and a notification says when the time is up
+- [x] **G05** Natural-language quick add (S11): typing "nộp bài thứ 6 9h-11h" as the title of a new todo suggests the date and times; nothing changes until "Use" is tapped. Vietnamese (with or without accents) and English, worked out offline (`core/util/QuickAdd`)
 
 ### Stickers and streaks (G09 to G11)
 
@@ -256,12 +256,12 @@ Shows deadlines, and habits if wanted, next to the user's other plans. Do it aft
 - [ ] Google Cloud project with the Calendar API and an OAuth client for the app. Check whether the `calendar.app.created` permission needs Google's review before a public release. In testing mode only 100 listed users can connect, and they must reconnect every 7 days
 - [x] **G06** Connect and disconnect (S17, from Settings): ask for permission with `AuthorizationClient`, then create a separate "Todo App" calendar. Off by default, with a notice that titles are sent to Google. Disconnecting asks whether to delete that calendar.
 - [x] **G07** Show todos: a date and time makes a timed event that lasts until the end time, or has no length without one (the app never makes one up), a date alone an all-day event, no deadline nothing. Editing or moving a todo updates its event, deleting removes it, and a done todo keeps its event with "✓" before the title. Todos done before the day of connecting are left out
-- [ ] **G08** Show habits with a time as events repeating on their weekdays. The user chooses the start and an optional end time on S08, as todos do in B07; no made-up length. Separate switch, off by default. Changing the schedule ends the old repeating event and starts a new one; archiving or deleting ends it
+- [x] **G08** Show habits with a time as events repeating on their weekdays. The user chooses the start and an optional end time on S08, as todos do in B07; no made-up length. Separate switch, off by default. Changing the schedule ends the old repeating event and starts a new one; archiving or deleting ends it
 - [x] Table `calendar_events` (database version 2) linking each todo or habit to its Google event. It stores what was last sent instead of a pending state, and each sync sends the differences, so nothing is missed when the app stops halfway. No cascade from todos or habits: the row must outlive a deleted item until its event is deleted too
 - [x] A WorkManager job sends pending changes when online and retries without creating duplicates
 - [x] States on S17: not connected, syncing, offline, permission needed again, error, calendar deleted in Google
 - [x] "Delete all data" (P10) also disconnects, and asks about the Google calendar
-- [ ] **[test]** Extra: mapping of todos and `days_mask` to events, in pure Kotlin. Todos done, `days_mask` comes with G08
+- [x] **[test]** Extra: mapping of todos and `days_mask` to events, in pure Kotlin
 - [x] **[test]** Extra: a todo created and deleted offline sends nothing; one deleted offline after syncing removes its event later
 
 Rules: one way only, from the app to Google, so edits made in Google Calendar do not come back and may be overwritten. Events have no Google alerts, because the app already reminds, and do not mark the user as busy.
@@ -324,7 +324,7 @@ Made after the sheet and design doc were written; where they differ, these apply
 
 1. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
 2. **AI budget (before step 10):** whose API account pays, and how many plans a day per user.
-3. **UI for S15, S16, S17, P14 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
+3. **UI for S15, S16, S17, P14, G03 to G05, G08 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. The break screen, focus timer, quick-add banner, habit time fields and the banners on Today follow S07, S08, S11 and S13. S17 is built from the patterns of S13 and S14; draw it in Figma to match, or change the app to the drawing.
 
 ## Technical notes
 

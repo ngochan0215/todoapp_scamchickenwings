@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.scamchickenwings.todoapp.core.time.TodayProvider
+import com.scamchickenwings.todoapp.core.util.QuickAdd
+import com.scamchickenwings.todoapp.core.util.QuickAddResult
 import com.scamchickenwings.todoapp.data.repository.CategoryRepository
 import com.scamchickenwings.todoapp.data.repository.ReminderRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
@@ -53,6 +55,8 @@ data class TodoEditState(
     val categories: List<Category> = emptyList(),
     /** The first weekday of "Repeat on", from the week start setting. */
     val weekStart: DayOfWeek = DayOfWeek.MONDAY,
+    /** G05: the day and time found in the title, until they are used or the title changes. */
+    val quickAdd: QuickAddResult? = null,
 ) {
     /** Where the date picker opens when there is no date yet, and how dates are written. */
     val today: LocalDate get() = now.toLocalDate()
@@ -103,6 +107,7 @@ constructor(
             loading = todoId != null,
             form = kept ?: emptyForm,
             initial = emptyForm,
+            quickAdd = kept?.title?.let(::readTitle),
         ),
     )
     val state: StateFlow<TodoEditState> = _state.asStateFlow()
@@ -145,7 +150,17 @@ constructor(
         if (todoId != null) load(todoId)
     }
 
-    fun setTitle(value: String) = edit { copy(title = value) }
+    fun setTitle(value: String) = _state.update { it.copy(form = it.form.copy(title = value), quickAdd = readTitle(value)) }
+
+    /** G05: what the title says about the deadline; only for a new todo, as an old one has its own. */
+    private fun readTitle(title: String): QuickAddResult? =
+        if (todoId == null) QuickAdd.parse(title, todayProvider.now()) else null
+
+    /** G05: puts the day and time in their fields and leaves the rest as the title. */
+    fun useQuickAdd() = _state.update { state ->
+        state.quickAdd?.let { state.copy(form = state.form.withQuickAdd(it), quickAdd = null) } ?: state
+    }
+
     fun setDescription(value: String) = edit { copy(description = value) }
     fun setDate(value: LocalDate?) = edit { withDate(value) }
     fun setTime(value: LocalTime?) = edit { withTime(value) }

@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -50,6 +51,7 @@ import com.scamchickenwings.todoapp.ui.components.DeadlineTag
 import com.scamchickenwings.todoapp.ui.components.DeadlineTone
 import com.scamchickenwings.todoapp.ui.components.PrimaryButton
 import com.scamchickenwings.todoapp.ui.components.SecondaryButton
+import com.scamchickenwings.todoapp.ui.components.SwitchRow
 import com.scamchickenwings.todoapp.ui.components.detailCard
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
 import com.scamchickenwings.todoapp.ui.habit.formatMoment
@@ -86,6 +88,7 @@ fun GoogleCalendarRoute(onBack: () -> Unit, viewModel: GoogleCalendarViewModel =
         onBack = onBack,
         onConnect = { viewModel.connect(calendarName) },
         onRetry = viewModel::retry,
+        onHabits = viewModel::setHabitsShown,
         onDisconnect = viewModel::disconnect,
     )
 }
@@ -101,6 +104,7 @@ fun GoogleCalendarScreen(
     onBack: () -> Unit,
     onConnect: () -> Unit,
     onRetry: () -> Unit,
+    onHabits: (Boolean) -> Unit,
     onDisconnect: (deleteCalendar: Boolean) -> Unit,
 ) {
     var askDisconnect by rememberSaveable { mutableStateOf(false) }
@@ -124,7 +128,7 @@ fun GoogleCalendarScreen(
                 null -> Unit
                 CalendarStatus.NotConnected -> NotConnected(state.busy, onConnect)
                 is CalendarStatus.Connected ->
-                    Connected(status, state.busy, onConnect, onRetry, onDisconnect = { askDisconnect = true })
+                    Connected(status, state.busy, onConnect, onRetry, onHabits, onDisconnect = { askDisconnect = true })
             }
         }
     }
@@ -169,6 +173,7 @@ private fun Connected(
     busy: Boolean,
     onConnect: () -> Unit,
     onRetry: () -> Unit,
+    onHabits: (Boolean) -> Unit,
     onDisconnect: () -> Unit,
 ) {
     // While sending or offline the last problem may already be out of date
@@ -225,6 +230,16 @@ private fun Connected(
             },
         )
         SecondaryButton(stringResource(R.string.calendar_disconnect), onClick = onDisconnect, enabled = !busy)
+    }
+    // G08
+    Column(Modifier.detailCard().clip(TodoTheme.shapes.page)) {
+        SwitchRow(
+            label = stringResource(R.string.calendar_habits),
+            checked = status.habits,
+            onCheckedChange = onHabits,
+            icon = R.drawable.ic_repeat,
+            support = stringResource(R.string.calendar_habits_support),
+        )
     }
     SupportText(stringResource(R.string.calendar_one_way))
 }

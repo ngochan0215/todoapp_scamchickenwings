@@ -14,10 +14,16 @@ import com.scamchickenwings.todoapp.data.local.CheckConstraints
 import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
 import com.scamchickenwings.todoapp.domain.model.CalendarLink
 import com.scamchickenwings.todoapp.domain.model.CalendarProblem
+import com.scamchickenwings.todoapp.domain.model.CalendarStatus
+import com.scamchickenwings.todoapp.domain.model.HabitBreak
+import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.TodoDraft
 import com.scamchickenwings.todoapp.reminder.FakeReminders
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -36,7 +42,12 @@ import org.robolectric.RuntimeEnvironment
 class CalendarRepositoryTest {
     private val offset = ZoneOffset.ofHours(7)
     private val today = LocalDate.of(2026, 12, 14)
-    private val clock = Clock.fixed(today.atTime(9, 0).toInstant(offset), offset)
+    private var day = today
+    private val clock = object : Clock() {
+        override fun getZone(): ZoneId = offset
+        override fun withZone(zone: ZoneId): Clock = this
+        override fun instant(): Instant = day.atTime(9, 0).toInstant(offset)
+    }
 
     private val api = FakeGoogleCalendarApi()
     private val access = FakeCalendarAccess()
@@ -327,5 +338,99 @@ class CalendarRepositoryTest {
         api.failWith = null
         assertEquals(CalendarSyncResult.DONE, sync())
         assertTrue(rows().isEmpty())
+    }
+
+    // Habits (G08)
+
+    private val reminders by lazy { FakeReminders(db, clock).repository }
+    private val habits by lazy { HabitRepository(db, TodayProvider(clock), clock, reminders, scheduler) }
+    private val breaks by lazy { HabitBreakRepository(db, TodayProvider(clock), clock, reminders, scheduler) }
+    private val gym = HabitDraft(
+        name = "Gym", icon = "star", color = "#FF5C93", startDate = today,
+        startTime = LocalTime.of(18, 0), endTime = LocalTime.of(19, 0),
+    )
+
+    private suspend fun connectWithHabits() {
+        connect()
+        repository.setHabitsShown(true)
+    }
+
+    @Test fun `habits are sent only when turned on, and taken out when turned off`() = runBlocking {
+        connect()
+        habits.create(gym)
+        habits.create(gym.copy(name = "Any time", startTime = null, endTime = null))
+        todos.create(TodoDraft(title = "A", dueDate = today))
+        sync()
+        assertEquals(listOf("A"), titles())
+        repository.setHabitsShown(true)
+        sync()
+        assertEquals(listOf("A", "Gym"), titles())
+        assertTrue("BYDAY=MO,TU,WE,TH,FR,SA,SU" in api.events.single { "Gym" in it })
+        assertTrue((repository.status.first() as CalendarStatus.Connected).habits)
+        api.calls.clear()
+        sync()
+        assertTrue(api.calls.isEmpty())
+        repository.setHabitsShown(false)
+        sync()
+        assertEquals(listOf("A"), titles())
+        assertTrue(db.calendarEventDao().getForHabits().isEmpty())
+    }
+
+    @Test fun `a new time ends the old event and starts another`() = runBlocking {
+        connectWithHabits()
+        val id = habits.create(gym)
+        sync()
+        day = today.plusDays(3)
+        habits.update(id, gym.copy(startTime = LocalTime.of(20, 0), endTime = null))
+        api.offline = true
+        assertEquals(CalendarSyncResult.RETRY, sync())
+        api.offline = false
+        sync()
+        val (old, new) = api.events
+        assertTrue(old, "18:00:00" in old && "UNTIL=20261216T165959Z" in old)
+        assertTrue(new, "2026-12-17T20:00:00" in new && "UNTIL" !in new)
+        api.calls.clear()
+        sync()
+        assertTrue(api.calls.isEmpty())
+    }
+
+    @Test fun `archiving or deleting ends the event, and a habit that never ran leaves none`() = runBlocking {
+        connectWithHabits()
+        val archived = habits.create(gym)
+        val deleted = habits.create(gym.copy(name = "Run"))
+        sync()
+        day = today.plusDays(1)
+        val unused = habits.create(gym.copy(name = "Swim", startDate = day))
+        sync()
+        assertEquals(3, api.events.size)
+        habits.archive(archived)
+        habits.delete(deleted)
+        habits.delete(unused)
+        sync()
+        assertEquals(listOf("Gym", "Run"), titles())
+        assertTrue(api.events.all { "UNTIL=20261214T165959Z" in it })
+        habits.restore(archived)
+        sync()
+        assertEquals(listOf("Gym", "Gym", "Run"), titles())
+    }
+
+    @Test fun `a break leaves its days out, and ending it puts them back`() = runBlocking {
+        connectWithHabits()
+        habits.create(gym)
+        breaks.save(HabitBreak(today, today.plusDays(1)))
+        sync()
+        assertTrue("20261214T180000,20261215T180000" in api.events.single())
+        breaks.end()
+        sync()
+        assertFalse("EXDATE" in api.events.single())
+    }
+
+    @Test fun `every habit write asks for a sync`() = runBlocking {
+        val id = habits.create(gym)
+        habits.update(id, gym)
+        habits.archive(id)
+        habits.restore(id)
+        habits.delete(id)
+        assertEquals(5, scheduler.requests)
     }
 }

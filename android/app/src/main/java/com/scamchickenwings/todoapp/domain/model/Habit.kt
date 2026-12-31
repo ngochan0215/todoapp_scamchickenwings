@@ -1,6 +1,7 @@
 package com.scamchickenwings.todoapp.domain.model
 
 import java.time.LocalDate
+import java.time.LocalTime
 
 /** [daysMask] and [targetCount] are the current schedule; past days must use the schedule history instead. */
 data class Habit(
@@ -15,4 +16,7 @@ data class Habit(
     val isArchived: Boolean,
     /** Last change, epoch ms. For an archived habit this is when it was archived (S09). */
     val updatedAt: Long = 0,
+    /** G08: when it is done, on each of its days; null for any time. [endTime] only with a [startTime]. */
+    val startTime: LocalTime? = null,
+    val endTime: LocalTime? = null,
 )

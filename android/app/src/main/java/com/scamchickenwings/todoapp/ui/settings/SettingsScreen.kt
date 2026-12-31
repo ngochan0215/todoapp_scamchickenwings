@@ -35,6 +35,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.domain.model.CalendarStatus
+import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
 import com.scamchickenwings.todoapp.ui.components.CheckRow
@@ -49,6 +50,7 @@ import com.scamchickenwings.todoapp.ui.components.detailCard
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
 import com.scamchickenwings.todoapp.ui.habit.formatMoment
 import com.scamchickenwings.todoapp.ui.habit.formatTime
+import com.scamchickenwings.todoapp.ui.habit.rest.breakRange
 import com.scamchickenwings.todoapp.ui.reminder.ReminderStatusViewModel
 import com.scamchickenwings.todoapp.ui.theme.Spacing
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
@@ -61,11 +63,13 @@ fun SettingsRoute(
     onOpenCalendar: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenArchived: () -> Unit,
+    onOpenBreak: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
     reminderViewModel: ReminderStatusViewModel = hiltViewModel(),
 ) {
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val habitBreak by viewModel.habitBreak.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val reminders by reminderViewModel.status.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -85,6 +89,7 @@ fun SettingsRoute(
     SettingsScreen(
         calendar = calendar,
         settings = settings,
+        habitBreak = habitBreak,
         remindersOn = reminders?.remindersOn,
         busy = busy,
         snackbar = snackbar,
@@ -93,6 +98,7 @@ fun SettingsRoute(
             openCalendar = onOpenCalendar,
             openBackup = onOpenBackup,
             openArchived = onOpenArchived,
+            openBreak = onOpenBreak,
             themeMode = viewModel::setThemeMode,
             weekStart = viewModel::setWeekStart,
             defaultRemindTime = viewModel::setDefaultRemindTime,
@@ -107,6 +113,7 @@ class SettingsActions(
     val openCalendar: () -> Unit,
     val openBackup: () -> Unit,
     val openArchived: () -> Unit,
+    val openBreak: () -> Unit,
     val themeMode: (ThemeMode) -> Unit,
     val weekStart: (DayOfWeek) -> Unit,
     val defaultRemindTime: (LocalTime) -> Unit,
@@ -121,6 +128,7 @@ private enum class SettingsDialog { RemindTime, Demo, DeleteAll }
 fun SettingsScreen(
     calendar: CalendarStatus?,
     settings: Settings?,
+    habitBreak: HabitBreak?,
     remindersOn: Boolean?,
     busy: Boolean,
     snackbar: SnackbarHostState,
@@ -168,6 +176,14 @@ fun SettingsScreen(
                     icon = R.drawable.ic_clock,
                     onClick = { dialog = SettingsDialog.RemindTime },
                     enabled = settings != null,
+                )
+            }
+            SettingsGroup(stringResource(R.string.nav_habits)) {
+                SettingsRow(
+                    label = stringResource(R.string.break_title),
+                    support = habitBreak?.let { breakRange(it) } ?: stringResource(R.string.settings_break_none),
+                    icon = R.drawable.ic_moon,
+                    onClick = actions.openBreak,
                 )
             }
             SettingsGroup(stringResource(R.string.settings_your_data)) {

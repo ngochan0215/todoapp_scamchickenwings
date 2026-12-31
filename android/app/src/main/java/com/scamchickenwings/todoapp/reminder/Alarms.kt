@@ -22,18 +22,8 @@ class SystemAlarms @Inject constructor(
 ) : Alarms {
     private val alarmManager = context.getSystemService(AlarmManager::class.java)
 
-    override fun set(reminderId: Int, triggerAt: Long) {
-        val operation = operation(reminderId)
-        if (permissions.exactAlarmsAllowed()) {
-            try {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, operation)
-                return
-            } catch (_: SecurityException) {
-                // The permission was taken away between the check and the call.
-            }
-        }
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, operation)
-    }
+    override fun set(reminderId: Int, triggerAt: Long) =
+        alarmManager.setOnTime(triggerAt, operation(reminderId), permissions.exactAlarmsAllowed())
 
     override fun cancel(reminderId: Int) = alarmManager.cancel(operation(reminderId))
 
@@ -44,6 +34,19 @@ class SystemAlarms @Inject constructor(
         Intent(context, ReminderReceiver::class.java).putExtra(EXTRA_REMINDER_ID, reminderId),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+}
+
+/** Exact when [exact] alarms are allowed, close to [triggerAt] when not. */
+internal fun AlarmManager.setOnTime(triggerAt: Long, operation: PendingIntent, exact: Boolean) {
+    if (exact) {
+        try {
+            setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, operation)
+            return
+        } catch (_: SecurityException) {
+            // The permission was taken away between the check and the call.
+        }
+    }
+    setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, operation)
 }
 
 internal const val EXTRA_REMINDER_ID = "reminder_id"

@@ -9,7 +9,7 @@ import com.scamchickenwings.todoapp.data.repository.CalendarSyncResult
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
-/** Sends pending todo changes to Google Calendar (G07). The rules are in [CalendarRepository.sync]. */
+/** Sends pending changes to Google Calendar (G07, G08). The rules are in [CalendarRepository.sync]. */
 @HiltWorker
 class CalendarSyncWorker @AssistedInject constructor(
     @Assisted context: Context,

@@ -1,17 +1,22 @@
 package com.scamchickenwings.todoapp.data.calendar
 
+import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.CalendarEvent
+import com.scamchickenwings.todoapp.domain.model.CalendarRepeat
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -157,10 +162,27 @@ internal fun CalendarEvent.toJson(zone: ZoneId): String = buildJsonObject {
             put("timeZone", zone.id)
         }
     }
+    repeat?.let { put("recurrence", JsonArray(it.toRules(time, zone).map(::JsonPrimitive))) }
     putJsonObject("reminders") { put("useDefault", false) }
     put("transparency", "transparent")
     put("status", "confirmed")
 }.toString()
+
+/** RFC 5545 lines. UNTIL has to be in UTC, and EXDATE must name the exact start of each day left out. */
+private fun CalendarRepeat.toRules(time: LocalTime?, zone: ZoneId): List<String> = buildList {
+    val days = DaysMask.toDays(daysMask).joinToString(",") { it.name.take(2) }
+    val end = until?.let {
+        ";UNTIL=" + it.atTime(LAST_SECOND).atZone(zone).withZoneSameInstant(ZoneOffset.UTC).format(UntilFormat)
+    }.orEmpty()
+    add("RRULE:FREQ=WEEKLY;BYDAY=$days$end")
+    if (except.isNotEmpty() && time != null) {
+        add("EXDATE;TZID=${zone.id}:" + except.joinToString(",") { it.atTime(time).format(ExceptFormat) })
+    }
+}
+
+private val LAST_SECOND = LocalTime.of(23, 59, 59)
+private val UntilFormat = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
+private val ExceptFormat = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss")
 
 /** `error.errors[0].reason` of a Google error body, or null when it has another shape. */
 internal fun errorReason(body: String): String? = try {

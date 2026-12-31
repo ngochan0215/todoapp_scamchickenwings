@@ -16,6 +16,10 @@ object CheckConstraints : RoomDatabase.Callback() {
             trim(NEW.name) <> ''
             AND NEW.days_mask BETWEEN 1 AND 127
             AND NEW.target_count >= 1
+            AND (NEW.end_time IS NULL OR (NEW.start_time IS NOT NULL AND NEW.end_time > NEW.start_time))
+        """,
+        "habit_breaks" to """
+            NEW.end_date >= NEW.start_date
         """,
         "habit_logs" to """
             (NEW.status = 1 AND NEW.count >= 1) OR (NEW.status = 2 AND NEW.count = 0)

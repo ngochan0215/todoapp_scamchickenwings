@@ -4,9 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.core.time.TodayProvider
 import com.scamchickenwings.todoapp.core.time.TodayTicker
+import com.scamchickenwings.todoapp.data.repository.FocusRepository
+import com.scamchickenwings.todoapp.data.repository.HabitBreakRepository
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.TodoRepository
+import com.scamchickenwings.todoapp.domain.model.FocusSession
+import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import com.scamchickenwings.todoapp.domain.model.HabitError
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import com.scamchickenwings.todoapp.domain.model.TodoRuleException
@@ -111,6 +115,8 @@ constructor(
     private val repository: HabitRepository,
     private val settings: SettingsRepository,
     private val todos: TodoRepository,
+    breaks: HabitBreakRepository,
+    focus: FocusRepository,
     private val clock: Clock,
     todayProvider: TodayProvider,
     ticker: TodayTicker,
@@ -136,6 +142,17 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TearOff.NOT_YET)
 
     private val loader = DataLoader()
+
+    /** G03: today's break. Extra to the page, so it is left out when it cannot be read. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val habitBreak: StateFlow<HabitBreak?> =
+        today.flatMapLatest { day -> breaks.observeOpen(day).map { rest -> rest?.takeIf { day in it } } }
+            .catch { emit(null) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** G04: the timer that is on. */
+    val focus: StateFlow<FocusSession?> =
+        focus.session.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val state: StateFlow<DashboardState> =
         loader.load<DashboardState>(DashboardState.Loading, DashboardState.Failed) {

@@ -13,6 +13,7 @@ import com.scamchickenwings.todoapp.core.time.DateTimeText
 import com.scamchickenwings.todoapp.domain.model.CalendarLink
 import com.scamchickenwings.todoapp.domain.model.CalendarProblem
 import com.scamchickenwings.todoapp.domain.model.ExportFormat
+import com.scamchickenwings.todoapp.domain.model.FocusSession
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +26,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.serialization.json.Json
 
 /** Reads and writes the settings keys in section 5. Corrupt or missing values fall back to defaults instead of crashing the app. */
 @Singleton
@@ -54,6 +56,28 @@ class SettingsDataStore @Inject constructor(
         it.putOrRemove(CALENDAR_PROBLEM, link.problem?.name)
         it.putOrRemove(CALENDAR_SYNCED_AT, link.lastSyncedAt)
     }
+
+    /**
+     * G08: also show habits in Google Calendar. Apart from [calendarLink], because a sync that is under
+     * way writes that one back when it ends.
+     */
+    val calendarHabits: Flow<Boolean> = preference { it[CALENDAR_HABITS] ?: false }
+
+    suspend fun setCalendarHabits(on: Boolean) = set { it[CALENDAR_HABITS] = on }
+
+    /** G04: the timer, so it goes on when Android stops the app. */
+    val focusSession: Flow<FocusSession?> = preference { saved ->
+        saved[FOCUS_SESSION]?.let { runCatching { Json.decodeFromString(FocusSession.serializer(), it) }.getOrNull() }
+    }
+
+    suspend fun setFocusSession(session: FocusSession?) = set {
+        it.putOrRemove(FOCUS_SESSION, session?.let { value -> Json.encodeToString(FocusSession.serializer(), value) })
+    }
+
+    private fun <T> preference(read: (Preferences) -> T): Flow<T> = dataStore.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map(read)
+        .distinctUntilChanged()
 
     /** F13: the settings a backup holds, in one write. */
     suspend fun setPreferences(settings: Settings) = set {
@@ -130,6 +154,8 @@ class SettingsDataStore @Inject constructor(
         val CALENDAR_ENABLED = booleanPreferencesKey("calendar_enabled")
         val CALENDAR_ID = stringPreferencesKey("calendar_id")
         val CALENDAR_PROBLEM = stringPreferencesKey("calendar_problem")
+        val CALENDAR_HABITS = booleanPreferencesKey("calendar_habits")
+        val FOCUS_SESSION = stringPreferencesKey("focus_session")
         val CALENDAR_SYNCED_AT = longPreferencesKey("calendar_synced_at")
     }
 }

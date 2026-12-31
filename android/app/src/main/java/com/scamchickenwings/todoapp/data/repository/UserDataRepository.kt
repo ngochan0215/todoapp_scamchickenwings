@@ -25,6 +25,7 @@ constructor(
     private val calendar: CalendarRepository,
     private val calendarSync: CalendarSyncScheduler,
     private val demo: DemoContent,
+    private val focus: FocusRepository,
     private val clock: Clock,
 ) {
     /** P09: adds to what is already there. Past check-ins are written directly, because check-in is for today only. */
@@ -48,6 +49,7 @@ constructor(
             db.calendarEventDao().deleteAll()
         }
         old.forEach { reminders.cancel(it) }
+        focus.clear()
         store.clear()
         true
     }

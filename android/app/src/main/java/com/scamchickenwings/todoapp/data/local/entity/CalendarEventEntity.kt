@@ -4,6 +4,8 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * Table calendar_events (G07, G08): which Google Calendar event shows which todo or habit. Exactly one
@@ -30,4 +32,15 @@ data class CalendarEventEntity(
      * difference from the todo as it is now is a change still to send.
      */
     @ColumnInfo(name = "sent_content") val sentContent: String? = null,
+    /**
+     * G08, for habits only: the repeating event as it should be. Kept here because the habit itself only
+     * knows its present days and times, and an event that has ended must stay as it was.
+     */
+    val title: String? = null,
+    @ColumnInfo(name = "start_date") val startDate: LocalDate? = null,
+    /** The last day it repeats; NULL while it goes on. */
+    @ColumnInfo(name = "until_date") val untilDate: LocalDate? = null,
+    @ColumnInfo(name = "days_mask") val daysMask: Int? = null,
+    @ColumnInfo(name = "start_time") val startTime: LocalTime? = null,
+    @ColumnInfo(name = "end_time") val endTime: LocalTime? = null,
 )

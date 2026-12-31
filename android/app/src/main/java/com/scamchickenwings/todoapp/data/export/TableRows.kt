@@ -90,7 +90,7 @@ internal class TableRows(private val db: AppDatabase) {
 
     companion object {
         /** Parents before the rows that point at them. calendar_events is about this phone's connection only. */
-        val TABLES = listOf("habits", "habit_schedules", "habit_logs", "categories", "todos", "reminders")
+        val TABLES = listOf("habits", "habit_schedules", "habit_logs", "habit_breaks", "categories", "todos", "reminders")
 
         private const val TITLE_SEARCH = "title_search"
 

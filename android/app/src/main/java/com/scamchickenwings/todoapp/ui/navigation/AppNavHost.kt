@@ -29,10 +29,12 @@ import com.scamchickenwings.todoapp.ui.category.CategoryListRoute as CategoryLis
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBar
 import com.scamchickenwings.todoapp.ui.components.TodoBottomBarItem
 import com.scamchickenwings.todoapp.ui.dashboard.DashboardRoute as DashboardScreenRoute
+import com.scamchickenwings.todoapp.ui.focus.FocusRoute as FocusScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.archived.ArchivedHabitsRoute as ArchivedHabitsScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDetailScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
+import com.scamchickenwings.todoapp.ui.habit.rest.HabitBreakRoute as HabitBreakScreenRoute
 import com.scamchickenwings.todoapp.ui.report.stickers.StickerPageRoute as StickerPageScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.PermissionsRoute as PermissionsScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.SettingsRoute as SettingsScreenRoute
@@ -95,6 +97,8 @@ fun AppNavHost(
                     onAddTodo = { navController.navigate(TodoEditRoute()) },
                     onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
                     onOpenHabit = { id -> navController.navigate(HabitDetailRoute(id)) },
+                    onOpenBreak = { navController.navigate(HabitBreakRoute) },
+                    onOpenFocus = { navController.navigate(FocusRoute()) },
                 )
             }
             composable<HabitListRoute> {
@@ -114,6 +118,7 @@ fun AppNavHost(
                     HabitDetailScreenRoute(
                         onBack = { navController.popBackStack() },
                         onEdit = { id -> navController.navigate(HabitEditRoute(habitId = id)) },
+                        onFocus = { id -> navController.navigate(FocusRoute(habitId = id)) },
                     )
                 }
             }
@@ -154,6 +159,7 @@ fun AppNavHost(
                     TodoDetailScreenRoute(
                         onBack = { navController.popBackStack() },
                         onEdit = { id -> navController.navigate(TodoEditRoute(todoId = id)) },
+                        onFocus = { id -> navController.navigate(FocusRoute(todoId = id)) },
                     )
                 }
             }
@@ -178,6 +184,18 @@ fun AppNavHost(
                         onOpenCalendar = { navController.navigate(GoogleCalendarRoute) },
                         onOpenBackup = { navController.navigate(BackupRoute) },
                         onOpenArchived = { navController.navigate(ArchivedHabitsRoute) },
+                        onOpenBreak = { navController.navigate(HabitBreakRoute) },
+                    )
+                }
+            }
+            composable<HabitBreakRoute> {
+                Box(belowStatusBar) { HabitBreakScreenRoute(onBack = { navController.popBackStack() }) }
+            }
+            composable<FocusRoute> {
+                Box(belowStatusBar) {
+                    FocusScreenRoute(
+                        onBack = { navController.popBackStack() },
+                        onOpenPermissions = { navController.navigate(PermissionsRoute) },
                     )
                 }
             }
@@ -214,6 +232,7 @@ private fun NavHostController.open(link: ReminderLink) {
     when (link) {
         is ReminderLink.Habit -> navigate(HabitDetailRoute(link.id))
         is ReminderLink.Todo -> navigate(TodoDetailRoute(link.id))
+        ReminderLink.Focus -> navigate(FocusRoute())
     }
 }
 

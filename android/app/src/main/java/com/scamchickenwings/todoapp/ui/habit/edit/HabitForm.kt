@@ -1,5 +1,6 @@
 package com.scamchickenwings.todoapp.ui.habit.edit
 
+import com.scamchickenwings.todoapp.core.time.TimeSpan
 import com.scamchickenwings.todoapp.core.util.DaysMask
 import com.scamchickenwings.todoapp.domain.model.Habit
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
@@ -28,6 +29,9 @@ data class HabitForm(
     val targetCount: Int = 1,
     /** D01: null when the habit has none; one that is off keeps its time. */
     val reminder: HabitReminder? = null,
+    /** G08: null for any time. */
+    val startTime: LocalTime? = null,
+    val endTime: LocalTime? = null,
 ) : Serializable {
     val daysMask: Int get() = if (everyDay) DaysMask.EVERY_DAY else chosenDays
 
@@ -47,6 +51,11 @@ data class HabitForm(
 
     fun withReminderTime(time: LocalTime): HabitForm = copy(reminder = reminder?.copy(time = time))
 
+    fun withStartTime(time: LocalTime?): HabitForm =
+        copy(startTime = time, endTime = TimeSpan.endAfterMove(startTime, endTime, time))
+
+    fun suggestedEnd(): LocalTime = TimeSpan.suggestedEnd(startTime, endTime)
+
     fun toDraft() = HabitDraft(
         name = name,
         description = description,
@@ -56,6 +65,8 @@ data class HabitForm(
         startDate = startDate,
         targetCount = targetCount,
         reminder = reminder,
+        startTime = startTime,
+        endTime = endTime,
     )
 
     companion object {
@@ -69,12 +80,14 @@ data class HabitForm(
             startDate = habit.startDate,
             targetCount = habit.targetCount,
             reminder = reminder,
+            startTime = habit.startTime,
+            endTime = habit.endTime,
         )
     }
 }
 
 /** Which field shows each error. The banner counts fields, not rules. */
-enum class FormField { Name, Description, Days, StartDate }
+enum class FormField { Name, Description, Days, StartDate, EndTime }
 
 val HabitError.field: FormField?
     get() = when (this) {
@@ -82,6 +95,7 @@ val HabitError.field: FormField?
         HabitError.DESCRIPTION_TOO_LONG -> FormField.Description
         HabitError.NO_DAYS_SELECTED -> FormField.Days
         HabitError.START_DATE_IN_PAST, HabitError.START_DATE_AFTER_CHECK_IN -> FormField.StartDate
+        HabitError.END_WITHOUT_TIME, HabitError.END_NOT_AFTER_START -> FormField.EndTime
         else -> null
     }
 

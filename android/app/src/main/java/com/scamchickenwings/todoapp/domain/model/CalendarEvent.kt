@@ -7,7 +7,17 @@ import java.time.LocalTime
  * One event in Google Calendar. Without [time] it lasts all day; without [endTime] it ends the moment it
  * starts, because the app does not make up a length.
  */
-data class CalendarEvent(val title: String, val date: LocalDate, val time: LocalTime?, val endTime: LocalTime? = null)
+data class CalendarEvent(
+    val title: String,
+    val date: LocalDate,
+    val time: LocalTime?,
+    val endTime: LocalTime? = null,
+    /** G08: null for an event that happens once. */
+    val repeat: CalendarRepeat? = null,
+)
+
+/** Weekly on the days of [daysMask], up to and including [until], but not on the days in [except]. */
+data class CalendarRepeat(val daysMask: Int, val until: LocalDate? = null, val except: List<LocalDate> = emptyList())
 
 private const val DONE_MARK = "✓ "
 

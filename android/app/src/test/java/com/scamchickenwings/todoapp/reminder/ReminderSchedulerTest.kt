@@ -57,7 +57,7 @@ class ReminderSchedulerTest {
             .addCallback(CheckConstraints)
             .build()
         fake = FakeReminders(db, clock)
-        habits = HabitRepository(db, TodayProvider(clock), clock, fake.repository)
+        habits = HabitRepository(db, TodayProvider(clock), clock, fake.repository, FakeCalendarSyncScheduler())
         todos = TodoRepository(db, clock, fake.repository, FakeCalendarSyncScheduler())
         settings = SettingsRepository(fake.settings, fake.scheduler)
     }

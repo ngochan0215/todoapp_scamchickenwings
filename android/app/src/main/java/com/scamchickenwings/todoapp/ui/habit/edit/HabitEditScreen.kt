@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,6 +54,7 @@ import com.scamchickenwings.todoapp.ui.habit.formatDate
 import com.scamchickenwings.todoapp.ui.habit.formatTime
 import com.scamchickenwings.todoapp.ui.reminder.ReminderFields
 import com.scamchickenwings.todoapp.ui.theme.Spacing
+import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -76,6 +78,8 @@ fun HabitEditRoute(onClose: () -> Unit, viewModel: HabitEditViewModel = hiltView
             toggleDay = viewModel::toggleDay,
             targetCount = viewModel::setTargetCount,
             startDate = viewModel::setStartDate,
+            startTime = viewModel::setStartTime,
+            endTime = viewModel::setEndTime,
             reminderOn = viewModel::setReminderOn,
             reminderTime = viewModel::setReminderTime,
             save = viewModel::save,
@@ -93,6 +97,8 @@ class HabitEditActions(
     val toggleDay: (DayOfWeek) -> Unit,
     val targetCount: (Int) -> Unit,
     val startDate: (LocalDate) -> Unit,
+    val startTime: (LocalTime?) -> Unit,
+    val endTime: (LocalTime?) -> Unit,
     val reminderOn: (Boolean) -> Unit,
     val reminderTime: (LocalTime) -> Unit,
     val save: () -> Unit,
@@ -104,6 +110,8 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     var showSheet by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var showStartPicker by rememberSaveable { mutableStateOf(false) }
+    var showEndPicker by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     var saveTaps by remember { mutableIntStateOf(0) }
@@ -137,6 +145,8 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
                 actions = actions,
                 onOpenSheet = { showSheet = true },
                 onOpenDatePicker = { showDatePicker = true },
+                onOpenStartPicker = { showStartPicker = true },
+                onOpenEndPicker = { showEndPicker = true },
                 onOpenTimePicker = { showTimePicker = true },
                 modifier = Modifier.padding(padding),
             )
@@ -160,6 +170,24 @@ fun HabitEditScreen(state: HabitEditState, onClose: () -> Unit, actions: HabitEd
             onDismiss = { showDatePicker = false },
         )
     }
+    if (showStartPicker) {
+        TodoTimePickerDialog(
+            selected = state.form.startTime ?: state.form.reminder?.time ?: state.defaultRemindTime,
+            onPick = { actions.startTime(it); showStartPicker = false },
+            onDismiss = { showStartPicker = false },
+            clearLabel = stringResource(R.string.todo_remove_time),
+            onClear = state.form.startTime?.let { { actions.startTime(null); showStartPicker = false } },
+        )
+    }
+    if (showEndPicker) {
+        TodoTimePickerDialog(
+            selected = state.form.suggestedEnd(),
+            onPick = { actions.endTime(it); showEndPicker = false },
+            onDismiss = { showEndPicker = false },
+            clearLabel = stringResource(R.string.todo_remove_end_time),
+            onClear = state.form.endTime?.let { { actions.endTime(null); showEndPicker = false } },
+        )
+    }
     if (showTimePicker) {
         TodoTimePickerDialog(
             selected = state.form.reminder?.time ?: state.defaultRemindTime,
@@ -179,6 +207,8 @@ private fun FormBody(
     actions: HabitEditActions,
     onOpenSheet: () -> Unit,
     onOpenDatePicker: () -> Unit,
+    onOpenStartPicker: () -> Unit,
+    onOpenEndPicker: () -> Unit,
     onOpenTimePicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -247,6 +277,29 @@ private fun FormBody(
             onClick = onOpenDatePicker,
             error = errors[FormField.StartDate]?.let { stringResource(it.message) },
         )
+        // G08: not in the design; as the Time and End time fields of S11.
+        Column {
+            PickerField(
+                icon = R.drawable.ic_clock,
+                label = stringResource(R.string.todo_time),
+                value = form.startTime?.let { formatTime(it) } ?: stringResource(R.string.todo_any_time),
+                onClick = onOpenStartPicker,
+            )
+            PickerField(
+                icon = R.drawable.ic_clock,
+                label = stringResource(R.string.todo_end_time),
+                value = form.endTime?.let { formatTime(it) } ?: stringResource(R.string.todo_no_end_time),
+                onClick = onOpenEndPicker,
+                enabled = form.startTime != null,
+                error = errors[FormField.EndTime]?.let { stringResource(it.message) },
+            )
+            Text(
+                stringResource(R.string.habit_time_hint),
+                modifier = Modifier.padding(horizontal = Spacing.x4, vertical = Spacing.x8),
+                style = TodoTheme.type.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         ReminderFields(on = form.reminder?.enabled == true, onChange = actions.reminderOn) {
             PickerField(
                 icon = R.drawable.ic_clock,
@@ -275,5 +328,7 @@ private val HabitError.message: Int
         HabitError.NO_DAYS_SELECTED -> R.string.habit_error_no_days
         HabitError.START_DATE_IN_PAST -> R.string.habit_error_start_in_past
         HabitError.START_DATE_AFTER_CHECK_IN -> R.string.habit_error_start_after_check_in
+        HabitError.END_WITHOUT_TIME -> R.string.todo_error_end_without_time
+        HabitError.END_NOT_AFTER_START -> R.string.todo_error_end_not_after_start
         else -> R.string.error_generic
     }

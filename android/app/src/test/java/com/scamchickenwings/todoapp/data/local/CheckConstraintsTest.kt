@@ -40,7 +40,7 @@ class CheckConstraintsTest {
             .query("SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name")
         val names = buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
         cursor.close()
-        val expected = listOf("calendar_events", "categories", "habit_logs", "habit_schedules", "habits", "reminders", "todos")
+        val expected = listOf("calendar_events", "categories", "habit_breaks", "habit_logs", "habit_schedules", "habits", "reminders", "todos")
             .flatMap { listOf("${it}_check_insert", "${it}_check_update") }
         assertEquals(expected.sorted(), names)
     }

@@ -1,6 +1,7 @@
 package com.scamchickenwings.todoapp.reminder
 
 import com.scamchickenwings.todoapp.core.util.DaysMask
+import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -17,14 +18,23 @@ object NextTrigger {
 
     /**
      * D12: the first habit day whose [time] is after [now], from [startDate] on. With [skipToday]
-     * (today is already done or skipped, D16) the search starts tomorrow.
+     * (today is already done or skipped, D16) the search starts tomorrow. Days in [breaks] are passed
+     * over (G03).
      */
-    fun forHabit(time: LocalTime, daysMask: Int, startDate: LocalDate, now: ZonedDateTime, skipToday: Boolean): Instant? {
+    fun forHabit(
+        time: LocalTime,
+        daysMask: Int,
+        startDate: LocalDate,
+        now: ZonedDateTime,
+        skipToday: Boolean,
+        breaks: List<HabitBreak> = emptyList(),
+    ): Instant? {
         val today = now.toLocalDate()
         val first = maxOf(startDate, if (skipToday) today.plusDays(1) else today)
         // Eight days: today's time may have passed on a habit that is on once a week.
-        return (0L..7L).asSequence()
-            .map { first.plusDays(it) }
+        return generateSequence(first) { it.plusDays(1) }
+            .filterNot { day -> breaks.any { day in it } }
+            .take(8)
             .filter { DaysMask.contains(daysMask, it.dayOfWeek) }
             .map { instantOf(it.atTime(time), now.zone) }
             .firstOrNull { it > now.toInstant() }
