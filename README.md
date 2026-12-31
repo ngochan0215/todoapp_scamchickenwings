@@ -32,12 +32,16 @@ Backend database settings come from `DB_URL`, `DB_USER` and `DB_PASSWORD` (defau
 
 ## AI planner
 
-The planner needs the backend. By default the backend gives sample plans (mock), so no key is needed. For real
-plans from [Groq](https://console.groq.com/keys), set the key on the server only:
+The planner needs the backend. To try it without Docker, with real plans from [Groq](https://console.groq.com/keys):
 
 ```sh
-AI_PROVIDER=groq GROQ_API_KEY=... ./gradlew bootRun
+cd backend
+cp .env.example .env   # then put your key after GROQ_API_KEY=
+./gradlew bootRun
 ```
+
+`.env` stays on your computer: git ignores it, and the key never goes into the app. Without a `.env`, the backend
+uses PostgreSQL and gives sample plans (mock).
 
 A debug build on the emulator finds a backend on the same computer by itself. For a phone or a release build,
 give the address when building: `./gradlew :app:assembleDebug -PplannerUrl=http://<computer's address>:8080`.

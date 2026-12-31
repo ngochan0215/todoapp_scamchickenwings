@@ -25,7 +25,7 @@ import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
 
 /** The whole server on a real PostgreSQL, with only the AI replaced. Skipped where Docker is not running. */
-@SpringBootTest(properties = ["app.ai.daily-limit-per-caller=2", "app.ai.daily-limit-total=5"])
+@SpringBootTest(properties = ["app.ai.provider=mock", "spring.profiles.active=", "app.ai.daily-limit-per-caller=2", "app.ai.daily-limit-total=5"])
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 @Import(PlanApiTest.Beans::class)
