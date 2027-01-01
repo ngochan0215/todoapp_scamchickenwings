@@ -5,9 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.scamchickenwings.todoapp.data.local.entity.HabitEntity
-import com.scamchickenwings.todoapp.data.local.entity.HabitWithLog
 import kotlinx.coroutines.flow.Flow
-import java.time.LocalDate
 
 @Dao
 interface HabitDao {
@@ -39,23 +37,6 @@ interface HabitDao {
 
     @Query("SELECT * FROM habits")
     suspend fun getAll(): List<HabitEntity>
-
-    /**
-     * C02: habits due on [date], with that day's log.
-     * [dayBit] = DaysMask.bitOf(date.dayOfWeek).
-     */
-    @Query(
-        """
-        SELECT h.*,
-            l.id AS log_id, l.habit_id AS log_habit_id, l.log_date AS log_log_date,
-            l.status AS log_status, l.count AS log_count, l.note AS log_note, l.logged_at AS log_logged_at
-        FROM habits h
-        LEFT JOIN habit_logs l ON l.habit_id = h.id AND l.log_date = :date
-        WHERE h.is_archived = 0 AND h.start_date <= :date AND (h.days_mask & :dayBit) != 0
-        ORDER BY h.sort_order, h.id
-        """,
-    )
-    fun observeDueOn(date: LocalDate, dayBit: Int): Flow<List<HabitWithLog>>
 
     @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM habits")
     suspend fun nextSortOrder(): Int
