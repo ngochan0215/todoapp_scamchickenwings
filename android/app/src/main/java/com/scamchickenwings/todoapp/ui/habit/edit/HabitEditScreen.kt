@@ -320,7 +320,7 @@ private fun SaveBar(enabled: Boolean, failed: Boolean, onSave: () -> Unit) {
     }
 }
 
-private val HabitError.message: Int
+internal val HabitError.message: Int
     get() = when (this) {
         HabitError.NAME_EMPTY -> R.string.habit_error_name_empty
         HabitError.NAME_TOO_LONG -> R.string.habit_error_name_too_long

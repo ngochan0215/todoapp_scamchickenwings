@@ -1,6 +1,8 @@
 spring:
   application:
     name: todoapp-server
+  config:
+    import: optional:file:.env[.properties]   # backend/.env, see .env.example. Real environment variables win
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/todoapp}
     username: ${DB_USER:todoapp}
@@ -16,4 +18,13 @@ app:
   jwt:
     access-token-ttl: 15m      # section A2
     refresh-token-ttl: 30d
+  ai:                          # AI planner (H05)
+    provider: ${AI_PROVIDER:mock}    # mock: sample plans, no key needed. groq: real ones, needs GROQ_API_KEY
+    model: ${AI_MODEL:openai/gpt-oss-120b} # must support strict structured outputs
+    api-key: ${GROQ_API_KEY:}
+    base-url: https://api.groq.com/openai/v1
+    timeout: 60s
+    daily-limit-per-caller: ${AI_DAILY_LIMIT:10}
+    daily-limit-total: ${AI_DAILY_LIMIT_TOTAL:300} # for the whole server: the most the AI can cost in a day
+    zone: Asia/Ho_Chi_Minh     # when a new day of plans starts
   soft-delete-retention: 90d   # section A5: purge soft-deleted records after 90 days

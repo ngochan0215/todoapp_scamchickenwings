@@ -84,11 +84,17 @@ constructor(
         todoDao.observeDoneCount(startOf(from), startOf(toExclusive))
 
     /** B01, B07. Returns the new todo's id. */
-    suspend fun create(draft: TodoDraft): Long {
+    suspend fun create(draft: TodoDraft): Long = insert(draft).also { announce(it) }
+
+    /**
+     * [create] without [announce], for a caller that adds several things in one transaction (H03) and
+     * announces them after it, because the scheduler has its own lock.
+     */
+    internal suspend fun insert(draft: TodoDraft): Long {
         requireValid(draft.validate(LocalDateTime.now(clock)))
         val now = clock.millis()
         val title = draft.title.trim()
-        val id = db.withTransaction {
+        return db.withTransaction {
             todoDao.insert(
                 TodoEntity(
                     title = title,
@@ -105,9 +111,12 @@ constructor(
                 ),
             ).also { reminders.saveForTodo(it, draft.reminder) }
         }
+    }
+
+    /** Sets the alarm of a todo made by [insert] and sends it to the calendar. */
+    internal suspend fun announce(id: Long) {
         reminders.refreshTodo(id)
         calendarSync.requestSync()
-        return id
     }
 
     /** B04. Done state stays as it is. */

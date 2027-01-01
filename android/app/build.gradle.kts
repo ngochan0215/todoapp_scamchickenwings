@@ -19,8 +19,17 @@ android {
         versionName = "0.1.0"
     }
 
+    // The AI planner's server (backend/). Set plannerUrl in ~/.gradle/gradle.properties or with -PplannerUrl=...
+    val plannerUrl = providers.gradleProperty("plannerUrl").orNull?.trimEnd('/')
+
     buildTypes {
+        debug {
+            // 10.0.2.2 is the dev machine, seen from the emulator
+            buildConfigField("String", "PLANNER_URL", "\"${plannerUrl ?: "http://10.0.2.2:8080"}\"")
+        }
         release {
+            // Empty: the planner is left out of the app
+            buildConfigField("String", "PLANNER_URL", "\"${plannerUrl.orEmpty()}\"")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -37,6 +46,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

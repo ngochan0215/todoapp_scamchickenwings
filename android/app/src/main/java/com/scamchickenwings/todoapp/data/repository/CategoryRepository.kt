@@ -26,6 +26,10 @@ class CategoryRepository @Inject constructor(private val db: AppDatabase, privat
     fun observeCategory(id: Long): Flow<Category?> =
         observeCategories().map { list -> list.firstOrNull { it.id == id } }
 
+    /** The category with this name, whatever its case, or null. */
+    suspend fun findByName(name: String): Long? =
+        dao.getAll().firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }?.id
+
     suspend fun create(name: String, icon: String): Long = db.withTransaction {
         val valid = requireValidName(name, id = null)
         val now = clock.millis()

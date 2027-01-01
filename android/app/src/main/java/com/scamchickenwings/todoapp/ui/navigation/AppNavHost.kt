@@ -22,6 +22,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.scamchickenwings.todoapp.BuildConfig
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.reminder.ReminderLink
 import com.scamchickenwings.todoapp.ui.category.CategoryDetailRoute as CategoryDetailScreenRoute
@@ -35,6 +36,7 @@ import com.scamchickenwings.todoapp.ui.habit.detail.HabitDetailRoute as HabitDet
 import com.scamchickenwings.todoapp.ui.habit.edit.HabitEditRoute as HabitEditScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.list.HabitListRoute as HabitListScreenRoute
 import com.scamchickenwings.todoapp.ui.habit.rest.HabitBreakRoute as HabitBreakScreenRoute
+import com.scamchickenwings.todoapp.ui.plan.PlanRoute as PlanScreenRoute
 import com.scamchickenwings.todoapp.ui.report.stickers.StickerPageRoute as StickerPageScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.PermissionsRoute as PermissionsScreenRoute
 import com.scamchickenwings.todoapp.ui.settings.SettingsRoute as SettingsScreenRoute
@@ -134,6 +136,15 @@ fun AppNavHost(
                         onAddTodo = { navController.navigate(TodoEditRoute()) },
                         onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
                         onOpenCategories = { navController.navigate(CategoryListRoute) },
+                        onOpenPlanner = if (BuildConfig.PLANNER_URL.isEmpty()) null else ({ navController.navigate(PlanRoute) }),
+                    )
+                }
+            }
+            composable<PlanRoute> {
+                Box(belowStatusBar) {
+                    PlanScreenRoute(
+                        onClose = { navController.popBackStack() },
+                        onOpenCategory = { id -> navController.navigate(CategoryDetailRoute(id)) },
                     )
                 }
             }
@@ -227,7 +238,7 @@ private fun NavDestination?.isOn(tab: TopLevelDestination): Boolean =
  * instead: what was typed is not lost, and Back returns to it.
  */
 private fun NavHostController.open(link: ReminderLink) {
-    val onForm = currentDestination?.let { it.hasRoute<HabitEditRoute>() || it.hasRoute<TodoEditRoute>() } == true
+    val onForm = currentDestination?.let { it.hasRoute<HabitEditRoute>() || it.hasRoute<TodoEditRoute>() || it.hasRoute<PlanRoute>() } == true
     if (!onForm) popBackStack(DashboardRoute, inclusive = false)
     when (link) {
         is ReminderLink.Habit -> navigate(HabitDetailRoute(link.id))

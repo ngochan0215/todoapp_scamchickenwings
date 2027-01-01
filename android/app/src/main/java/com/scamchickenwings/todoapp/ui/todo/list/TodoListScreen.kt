@@ -78,6 +78,8 @@ class TodoListActions(
     val onRetry: () -> Unit,
     val onOpenTodo: (Long) -> Unit,
     val onOpenCategories: () -> Unit,
+    /** H01; null when the app was built without a planner server. */
+    val onOpenPlanner: (() -> Unit)?,
     val onToggleDone: (TodoListItem) -> Unit,
     val onFilter: (TodoFilter) -> Unit,
     val onLoadEarlier: () -> Unit,
@@ -93,6 +95,7 @@ fun TodoListRoute(
     onAddTodo: () -> Unit,
     onOpenTodo: (Long) -> Unit,
     onOpenCategories: () -> Unit,
+    onOpenPlanner: (() -> Unit)?,
     viewModel: TodoListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -131,6 +134,7 @@ fun TodoListRoute(
             onRetry = viewModel::retry,
             onOpenTodo = onOpenTodo,
             onOpenCategories = onOpenCategories,
+            onOpenPlanner = onOpenPlanner,
             onToggleDone = viewModel::toggleDone,
             onFilter = viewModel::selectFilter,
             onLoadEarlier = viewModel::loadEarlier,
@@ -203,6 +207,15 @@ fun TodoListScreen(state: TodoListState, query: String?, snackbar: SnackbarHostS
             item(key = "title") {
                 if (query == null) {
                     RootTopBar(title = stringResource(R.string.nav_todos)) {
+                        actions.onOpenPlanner?.let {
+                            IconButton(onClick = it) {
+                                Icon(
+                                    painterResource(R.drawable.ic_sparkles),
+                                    contentDescription = stringResource(R.string.plan_title),
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                )
+                            }
+                        }
                         IconButton(onClick = actions.onOpenCategories) {
                             Icon(
                                 painterResource(R.drawable.ic_folder),

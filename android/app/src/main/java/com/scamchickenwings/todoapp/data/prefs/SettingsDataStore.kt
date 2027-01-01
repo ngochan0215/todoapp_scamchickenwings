@@ -24,6 +24,7 @@ import java.io.IOException
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
@@ -73,6 +74,15 @@ class SettingsDataStore @Inject constructor(
     suspend fun setFocusSession(session: FocusSession?) = set {
         it.putOrRemove(FOCUS_SESSION, session?.let { value -> Json.encodeToString(FocusSession.serializer(), value) })
     }
+
+    /** H01: the user knows that goals are sent to an AI service. */
+    val planNoticeAccepted: Flow<Boolean> = preference { it[PLAN_NOTICE_ACCEPTED] ?: false }
+
+    suspend fun setPlanNoticeAccepted() = set { it[PLAN_NOTICE_ACCEPTED] = true }
+
+    /** H05: a random id the server counts the daily plans by. Made at the first plan; says nothing about the phone. */
+    suspend fun plannerDeviceId(): String =
+        dataStore.edit { if (it[PLANNER_DEVICE_ID] == null) it[PLANNER_DEVICE_ID] = UUID.randomUUID().toString() }[PLANNER_DEVICE_ID]!!
 
     private fun <T> preference(read: (Preferences) -> T): Flow<T> = dataStore.data
         .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
@@ -156,6 +166,8 @@ class SettingsDataStore @Inject constructor(
         val CALENDAR_PROBLEM = stringPreferencesKey("calendar_problem")
         val CALENDAR_HABITS = booleanPreferencesKey("calendar_habits")
         val FOCUS_SESSION = stringPreferencesKey("focus_session")
+        val PLAN_NOTICE_ACCEPTED = booleanPreferencesKey("plan_notice_accepted")
+        val PLANNER_DEVICE_ID = stringPreferencesKey("planner_device_id")
         val CALENDAR_SYNCED_AT = longPreferencesKey("calendar_synced_at")
     }
 }
