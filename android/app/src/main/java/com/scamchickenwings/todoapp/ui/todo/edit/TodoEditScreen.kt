@@ -347,7 +347,7 @@ private fun FormBody(
 
 /** B08 */
 @Composable
-private fun PriorityChoice(selected: TodoPriority, onSelect: (TodoPriority) -> Unit) {
+internal fun PriorityChoice(selected: TodoPriority, onSelect: (TodoPriority) -> Unit) {
     // Highest first, as the list is sorted.
     val levels = TodoPriority.entries.reversed()
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.x8)) {
@@ -364,7 +364,7 @@ private fun PriorityChoice(selected: TodoPriority, onSelect: (TodoPriority) -> U
     }
 }
 
-private val TodoError.message: Int
+internal val TodoError.message: Int
     get() = when (this) {
         TodoError.TITLE_EMPTY -> R.string.todo_error_title_empty
         TodoError.TITLE_TOO_LONG -> R.string.todo_error_title_too_long

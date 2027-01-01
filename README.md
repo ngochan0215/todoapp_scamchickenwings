@@ -29,3 +29,20 @@ docker compose up -d
 ```
 
 Backend database settings come from `DB_URL`, `DB_USER` and `DB_PASSWORD` (defaults match `compose.yaml`).
+
+## AI planner
+
+The planner needs the backend. To try it without Docker, with real plans from [Groq](https://console.groq.com/keys):
+
+```sh
+cd backend
+cp .env.example .env   # then put your key after GROQ_API_KEY=
+./gradlew bootRun
+```
+
+`.env` stays on your computer: git ignores it, and the key never goes into the app. Without a `.env`, the backend
+uses PostgreSQL and gives sample plans (mock).
+
+A debug build on the emulator finds a backend on the same computer by itself. For a phone or a release build,
+give the address when building: `./gradlew :app:assembleDebug -PplannerUrl=http://<computer's address>:8080`.
+A release build needs `https`, and hides the planner when it has no address.
