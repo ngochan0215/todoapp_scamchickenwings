@@ -58,6 +58,8 @@ fun AppNavHost(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val currentTab = TopLevelDestination.entries.firstOrNull { destination.isOn(it) }
+    // H01; null when the app was built without a planner server
+    val onOpenPlanner: (() -> Unit)? = if (BuildConfig.PLANNER_URL.isEmpty()) null else ({ navController.navigate(PlanRoute) })
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -109,6 +111,7 @@ fun AppNavHost(
                         onAddHabit = { navController.navigate(HabitEditRoute()) },
                         onOpenHabit = { id -> navController.navigate(HabitDetailRoute(id)) },
                         onOpenArchived = { navController.navigate(ArchivedHabitsRoute) },
+                        onOpenPlanner = onOpenPlanner,
                     )
                 }
             }
@@ -136,7 +139,7 @@ fun AppNavHost(
                         onAddTodo = { navController.navigate(TodoEditRoute()) },
                         onOpenTodo = { id -> navController.navigate(TodoDetailRoute(id)) },
                         onOpenCategories = { navController.navigate(CategoryListRoute) },
-                        onOpenPlanner = if (BuildConfig.PLANNER_URL.isEmpty()) null else ({ navController.navigate(PlanRoute) }),
+                        onOpenPlanner = onOpenPlanner,
                     )
                 }
             }

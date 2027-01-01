@@ -69,7 +69,6 @@ import com.scamchickenwings.todoapp.ui.components.PriorityTag
 import com.scamchickenwings.todoapp.ui.components.SecondaryButton
 import com.scamchickenwings.todoapp.ui.components.SectionHeader
 import com.scamchickenwings.todoapp.ui.components.TextActionButton
-import com.scamchickenwings.todoapp.ui.components.TodoRowPlaceholder
 import com.scamchickenwings.todoapp.ui.components.TodoTextField
 import com.scamchickenwings.todoapp.ui.habit.daysText
 import com.scamchickenwings.todoapp.ui.habit.edit.message
@@ -185,9 +184,7 @@ private fun GoalStep(state: PlanState, actions: PlanActions) {
                     style = TodoTheme.type.bodyDefault,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.betweenCards)) {
-                    repeat(PLACEHOLDERS) { TodoRowPlaceholder() }
-                }
+                DraftingCards()
             } else {
                 state.problem?.let { ProblemBanner(it, state.question, actions.draft) }
                 SupportText(stringResource(R.string.plan_intro))
@@ -502,5 +499,3 @@ private fun addedText(added: AddedPlan): String {
 private fun SupportText(text: String) {
     Text(text, style = TodoTheme.type.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
-
-private const val PLACEHOLDERS = 5

@@ -127,6 +127,9 @@ client exists yet.
 Snackbar stays 4 s, or 10 s when TalkBack is on. Honour "remove animations": state changes instantly,
 the sticker appears in place.
 
+While the AI planner drafts (S16, up to a minute), blank slots become draft cards one by one: each line
+is written in one motion/move, and the pauses between cards grow. It does not claim real progress.
+
 ## 6. Icons
 
 Lucide 0.469.0 (ISC), 24 px, 2 px stroke, as `icon/<name>` components (40). Icon-only buttons always

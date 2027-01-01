@@ -50,6 +50,7 @@ import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.FilterChip
 import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
+import com.scamchickenwings.todoapp.ui.components.PlannerButton
 import com.scamchickenwings.todoapp.ui.components.RootTopBar
 import com.scamchickenwings.todoapp.ui.components.SearchField
 import com.scamchickenwings.todoapp.ui.components.SectionHeader
@@ -207,15 +208,7 @@ fun TodoListScreen(state: TodoListState, query: String?, snackbar: SnackbarHostS
             item(key = "title") {
                 if (query == null) {
                     RootTopBar(title = stringResource(R.string.nav_todos)) {
-                        actions.onOpenPlanner?.let {
-                            IconButton(onClick = it) {
-                                Icon(
-                                    painterResource(R.drawable.ic_sparkles),
-                                    contentDescription = stringResource(R.string.plan_title),
-                                    tint = MaterialTheme.colorScheme.onBackground,
-                                )
-                            }
-                        }
+                        actions.onOpenPlanner?.let { PlannerButton(it) }
                         IconButton(onClick = actions.onOpenCategories) {
                             Icon(
                                 painterResource(R.drawable.ic_folder),

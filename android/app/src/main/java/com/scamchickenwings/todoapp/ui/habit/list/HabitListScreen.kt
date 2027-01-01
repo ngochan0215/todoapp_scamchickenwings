@@ -47,6 +47,7 @@ import com.scamchickenwings.todoapp.ui.components.EmptyState
 import com.scamchickenwings.todoapp.ui.components.HabitCard
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
+import com.scamchickenwings.todoapp.ui.components.PlannerButton
 import com.scamchickenwings.todoapp.ui.components.RootTopBar
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
 import com.scamchickenwings.todoapp.ui.habit.checkInMessage
@@ -62,6 +63,7 @@ fun HabitListRoute(
     onAddHabit: () -> Unit,
     onOpenHabit: (Long) -> Unit,
     onOpenArchived: () -> Unit,
+    onOpenPlanner: (() -> Unit)?,
     viewModel: HabitListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -96,6 +98,7 @@ fun HabitListRoute(
         onOpenHabit = onOpenHabit,
         onToggleStamp = viewModel::toggleStamp,
         onOpenArchived = onOpenArchived,
+        onOpenPlanner = onOpenPlanner,
         onRetry = viewModel::retry,
         onReorder = viewModel::reorder,
     )
@@ -109,6 +112,8 @@ fun HabitListScreen(
     onOpenHabit: (Long) -> Unit,
     onToggleStamp: (HabitListItem) -> Unit,
     onOpenArchived: () -> Unit,
+    /** H01; null when the app was built without a planner server. */
+    onOpenPlanner: (() -> Unit)?,
     onRetry: () -> Unit,
     onReorder: (List<Long>) -> Unit,
 ) {
@@ -159,6 +164,7 @@ fun HabitListScreen(
                         if (it.size > 1) stringResource(R.string.habits_reorder_hint, count) else count
                     },
                 ) {
+                    onOpenPlanner?.let { PlannerButton(it) }
                     IconButton(onClick = onOpenArchived) {
                         Icon(
                             painterResource(R.drawable.ic_archive),

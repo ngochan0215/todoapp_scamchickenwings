@@ -324,7 +324,7 @@ Text and picker fields (Empty, Focus, Filled, Error, Disabled) with Control Outl
 - **Do** pair every status colour with an icon, word or shape (tick, dashed outline, skip icon, ×, clock).
 - **Do** keep todos as square checkboxes (7dp corner) on flat white 20dp cards, and habits as stickers.
 - **Do** set dates, screen titles and big numbers in Baloo 2 ExtraBold and everything else in Be Vietnam Pro, checked with Vietnamese text.
-- **Do** reserve motion for the sticker landing (200ms: scale 1.15 to 1, rotate to -6°, shadow grows) and make it appear in place when animations are removed.
+- **Do** reserve motion for the sticker landing (200ms: scale 1.15 to 1, rotate to -6°, shadow grows) and make it appear in place when animations are removed. The one other effect is the AI planner's wait: blank slots turn into draft cards one by one, in Motion/Move steps with growing pauses, and all at once when animations are removed.
 - **Do** keep text at 4.5:1 and outlines and focus rings at 3:1 in light and dark.
 
 ### Don't:

@@ -284,10 +284,10 @@ The user types or says a goal ("I'm going to Phu Quoc in 4 days, I'll swim and g
 ### First version
 
 - [x] **H05** Server package `ai`: `POST /ai/plans` (goal, today's date, time zone, language) returns a draft and creates nothing. Daily limits per phone and for the whole server (table `ai_usage`: caller, day, count)
-- [x] **H01** Plan screen (S16): type a goal, get a draft with a category name, the assumptions made, and todos with title, description, deadline and priority
+- [x] **H01** Plan screen (S16): type a goal, get a draft with a category name, the assumptions made, and todos with title, description, deadline and priority. Opened from the top bar of Todos (S04) and Habits (S03)
 - [x] **H06** The draft also suggests habits for things done regularly ("sleep early", "drink water"): name, weekdays and daily target. One-off tasks stay todos. Habits start today and have no category; a draft with only habits creates no category
 - [x] **H03** Review the draft: tick, untick or edit each todo and habit, then add the ticked ones. A use case creates the category, todos and habits through `TodoRepository` and `HabitRepository` in one transaction, with one Undo for all
-- [x] States on S16: generating, offline, daily limit reached, AI error, goal too vague, goal refused
+- [x] States on S16: generating (draft cards fill in one by one), offline, daily limit reached, AI error, goal too vague, goal refused
 - [ ] Sign-in for the planner, the daily limit per user and the "signed out" state, once `/auth` exists. `callerOf` in `PlanController` is the place to change
 - [x] Notice on first use: the text is sent to an AI service
 - [x] **[test]** Extra, server: a draft with a past date, a title over 100 characters, a habit name over 50, no weekday, or too many items is corrected or rejected
