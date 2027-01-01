@@ -46,3 +46,16 @@ uses PostgreSQL and gives sample plans (mock).
 A debug build on the emulator finds a backend on the same computer by itself. For a phone or a release build,
 give the address when building: `./gradlew :app:assembleDebug -PplannerUrl=http://<computer's address>:8080`.
 A release build needs `https`, and hides the planner when it has no address.
+
+### Server online (Render)
+
+So the APK's planner works on any phone. `render.yaml` and `backend/Dockerfile` describe the server; it runs without
+a database, so the daily limits start again when it restarts.
+
+1. Push the branch. On [Render](https://dashboard.render.com), choose New, then Blueprint, and pick this repo and branch.
+2. Paste the Groq key when Render asks for `GROQ_API_KEY`. It is never stored in the repo.
+3. When the service is live, open `https://<service>.onrender.com/actuator/health`: it answers `UP`.
+4. Build the APK with that address: `./gradlew :app:assembleDebug -PplannerUrl=https://<service>.onrender.com`.
+
+A free service sleeps after 15 minutes without requests, and the next one waits one to two minutes while it wakes up.
+Before showing the app, open the health address and wait for `UP`.

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon in one colour, for themed icons (Android 13). The system tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-4">
+        <path
+            android:pathData="M39 28h30a8 8 0 0 1 8 8v34a8 8 0 0 1 -8 8h-30a8 8 0 0 1 -8 -8v-34a8 8 0 0 1 8 -8ZM35.5 44v25.5a4 4 0 0 0 4 4h29a4 4 0 0 0 4 -4v-25.5Z"
+            android:fillColor="#FF000000"
+            android:fillType="evenOdd" />
+        <path
+            android:pathData="M44.5 58.5l6.8 6.8L64 52.5"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

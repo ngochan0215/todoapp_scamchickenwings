@@ -35,6 +35,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
 import com.scamchickenwings.todoapp.domain.model.AppLanguage
+import com.scamchickenwings.todoapp.domain.model.AppStyle
 import com.scamchickenwings.todoapp.domain.model.CalendarStatus
 import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import com.scamchickenwings.todoapp.domain.model.Settings
@@ -103,6 +104,7 @@ fun SettingsRoute(
             openArchived = onOpenArchived,
             openBreak = onOpenBreak,
             themeMode = viewModel::setThemeMode,
+            style = viewModel::setStyle,
             language = viewModel::setLanguage,
             weekStart = viewModel::setWeekStart,
             defaultRemindTime = viewModel::setDefaultRemindTime,
@@ -119,6 +121,7 @@ class SettingsActions(
     val openArchived: () -> Unit,
     val openBreak: () -> Unit,
     val themeMode: (ThemeMode) -> Unit,
+    val style: (AppStyle) -> Unit,
     val language: (AppLanguage) -> Unit,
     val weekStart: (DayOfWeek) -> Unit,
     val defaultRemindTime: (LocalTime) -> Unit,
@@ -159,6 +162,8 @@ fun SettingsScreen(
             RootTopBar(stringResource(R.string.nav_settings))
             SettingsGroup(stringResource(R.string.settings_appearance)) {
                 ThemeChoice(settings?.themeMode, actions.themeMode)
+                RowDivider()
+                StyleChoice(settings?.style, actions.style)
                 RowDivider()
                 LanguageChoice(language, actions.language)
                 RowDivider()
@@ -371,6 +376,18 @@ private fun WeekStartChoice(weekStart: DayOfWeek?, onWeekStart: (DayOfWeek) -> U
         options = days.map { names[it.value - 1] },
         selectedIndex = weekStart?.let(days::indexOf) ?: -1,
         onSelect = { onWeekStart(days[it]) },
+    )
+}
+
+/** G12, G13 */
+@Composable
+private fun StyleChoice(style: AppStyle?, onStyle: (AppStyle) -> Unit) {
+    val styles = listOf(AppStyle.BASIC, AppStyle.TET, AppStyle.SEN)
+    LabelledSegment(
+        label = stringResource(R.string.settings_style),
+        options = listOf(R.string.settings_style_basic, R.string.settings_style_tet, R.string.settings_style_sen).map { stringResource(it) },
+        selectedIndex = style?.let(styles::indexOf) ?: -1,
+        onSelect = { onStyle(styles[it]) },
     )
 }
 

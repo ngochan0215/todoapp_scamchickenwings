@@ -1,0 +1,19 @@
+# Render Blueprint: the AI planner's server for the class demo (https://render.com/docs/blueprint-spec).
+# Runs without a database, so the daily limits start again when the server restarts.
+services:
+  - type: web
+    name: habittodo-planner
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: nodb
+      - key: AI_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false # Render asks for it; never written here

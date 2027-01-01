@@ -2,6 +2,8 @@
 <resources>
     <!-- Window colour shown before Compose draws: bg/page, so there is no white flash. -->
     <color name="window_background">#F4F5FB</color>
+    <!-- Behind the app icon: brand-field -->
+    <color name="launcher_background">#2D5BFF</color>
 
     <style name="Theme.TodoApp" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>

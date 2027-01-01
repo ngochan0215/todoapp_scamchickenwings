@@ -12,6 +12,7 @@ import com.scamchickenwings.todoapp.data.repository.BackupRepository
 import com.scamchickenwings.todoapp.data.repository.LanguageRepository
 import com.scamchickenwings.todoapp.data.repository.UserDataRepository
 import com.scamchickenwings.todoapp.domain.model.AppLanguage
+import com.scamchickenwings.todoapp.domain.model.AppStyle
 import com.scamchickenwings.todoapp.domain.model.BackupError
 import com.scamchickenwings.todoapp.domain.model.CalendarStatus
 import com.scamchickenwings.todoapp.domain.model.ExportFormat
@@ -55,9 +56,10 @@ class SettingsViewModelsTest : ViewModelTest() {
         val state = vm.settings.watch()
         assertEquals(CalendarStatus.NotConnected, vm.calendar.watch().await { it != null })
         vm.setThemeMode(ThemeMode.DARK)
+        vm.setStyle(AppStyle.SEN)
         vm.setWeekStart(DayOfWeek.SUNDAY)
         vm.setDefaultRemindTime(LocalTime.of(5, 45))
-        val saved = state.await { it?.defaultRemindTime == LocalTime.of(5, 45) }!!
+        val saved = state.await { it?.defaultRemindTime == LocalTime.of(5, 45) && it?.style == AppStyle.SEN }!!
         assertEquals(ThemeMode.DARK, saved.themeMode)
         assertEquals(DayOfWeek.SUNDAY, saved.weekStartDay)
     }

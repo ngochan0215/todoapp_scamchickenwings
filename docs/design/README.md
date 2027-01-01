@@ -33,6 +33,8 @@ one yellow highlighter), which felt too serious. See [visual-direction.md](visua
 - 92 variables: `Primitives`, `Color` (Light/Dark, incl. new `brand/*`, `sticker/*`, `fab/*`),
   `Spacing`, `Radius`.
 - 11 text styles: Baloo 2 ExtraBold (display) + Be Vietnam Pro (UI); both Vietnamese-ready.
+- Styles: 5 more variables each in `Style · Tết` and `Style · Sen` (Light/Dark), with 9 and 8 artwork
+  components.
 - 3 effect styles; motion tokens 100 / 200 / 250 / 150 ms; one signature moment (sticker lands).
 - 27 component sets (new: Week frame) + Date sticker + 40 Lucide icon components, with Auto Layout and
   token bindings.
@@ -64,6 +66,8 @@ Codes follow the feature sheet. Mobile frames are 412 × 917.
 | P09 | Load demo data dialog | – |
 | P10 | Delete all data dialog | – |
 | P11, P12, P13 | Undo snackbar, error banner, empty states | Inside the screens above |
+| G12 | Tết style | Today light, dark and all done; the Style choice in Settings |
+| G13 | Sen style | Today light, dark and all done; the Style choice in Settings |
 | – | Tablet Today, Desktop Today, Desktop Todos with detail | **Proposal** |
 
 Not designed: P02/P03 permission rationale (use the Info dialog), P06/P07 date and time pickers (use
@@ -87,8 +91,8 @@ themed M3 pickers), import preview, onboarding, phase-2 accounts and sync.
 | 00 Overview | Cover, principles, page guide, screen inventory with Designed / Proposal / Not designed |
 | 01 Moodboard | Six reference apps (screenshots, inspiration only), other references, directions A/B/C |
 | 02 Foundations | Colour light and dark, typography, spacing, radius, elevation, layout and breakpoints, motion, icons |
-| 03 Components | Icons, atoms, composed components with variants |
-| 04 Mobile | All mobile screens in sections by feature; sheets and dialogs section |
+| 03 Components | Icons, atoms, composed components with variants, Tết and Sen style artwork |
+| 04 Mobile | All mobile screens in sections by feature, incl. G12 Tết and G13 Sen styles; sheets and dialogs section |
 | 05 Tablet & Desktop | Adaptive layouts (proposal) |
 | 06 Prototypes | Flow 1 "Today: check in, undo, add todo, go to Todos"; Flow 2 "Todos: filter, sort, open, mark done, edit" |
 

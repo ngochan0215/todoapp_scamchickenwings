@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma "sen/la-sen" (page 03 Components). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="92dp"
+    android:height="48dp"
+    android:viewportWidth="92"
+    android:viewportHeight="48">
+    <group android:translateX="44" android:translateY="24" android:rotation="0">
+        <path
+            android:pathData="M0 0L35.72 -5.78A38 17 0 1 0 35.72 5.78Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="44" android:translateY="24" android:rotation="0">
+        <path
+            android:pathData="M0 0L35.72 -5.78A38 17 0 1 0 35.72 5.78Z"
+            android:fillColor="#FF57A56B" />
+        <path
+            android:pathData="M0 0L-28.5 0M0 0L-19.0 -10.54M0 0L-19.0 10.54M0 0L5.7 -13.26M0 0L5.7 13.26"
+            android:strokeColor="#FF2F7448"
+            android:strokeWidth="1.6"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

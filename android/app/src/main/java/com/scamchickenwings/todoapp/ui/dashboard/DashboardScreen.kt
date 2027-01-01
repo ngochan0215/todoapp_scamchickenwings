@@ -31,8 +31,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
@@ -53,14 +56,17 @@ import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.domain.model.AppStyle
 import com.scamchickenwings.todoapp.domain.model.FocusPhase
 import com.scamchickenwings.todoapp.domain.model.FocusSession
 import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import com.scamchickenwings.todoapp.domain.stats.StreakHighlight
 import com.scamchickenwings.todoapp.ui.components.AddButton
+import com.scamchickenwings.todoapp.ui.components.AllDoneArt
 import com.scamchickenwings.todoapp.ui.components.Banner
 import com.scamchickenwings.todoapp.ui.components.BannerTone
 import com.scamchickenwings.todoapp.ui.components.EmptyState
+import com.scamchickenwings.todoapp.ui.components.FallingPetals
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
 import com.scamchickenwings.todoapp.ui.components.HabitStickerTile
 import com.scamchickenwings.todoapp.ui.components.HabitStickerTilePlaceholder
@@ -68,6 +74,7 @@ import com.scamchickenwings.todoapp.ui.components.LoadFailedBanner
 import com.scamchickenwings.todoapp.ui.components.SectionHeader
 import com.scamchickenwings.todoapp.ui.components.TodayHeader
 import com.scamchickenwings.todoapp.ui.components.TodoRowPlaceholder
+import com.scamchickenwings.todoapp.ui.components.rememberPetalFall
 import com.scamchickenwings.todoapp.ui.components.snackbarDuration
 import com.scamchickenwings.todoapp.ui.habit.CheckInSheet
 import com.scamchickenwings.todoapp.ui.habit.checkInMessage
@@ -236,11 +243,21 @@ fun DashboardScreen(
             }
         },
     ) { padding ->
+        val scroll = rememberScrollState()
+        val allDone = (state as? DashboardState.Loaded)?.allDone == true
+        // G12, G13: on "All done" the fireworks or the lotus take the petals' place.
+        val petals = rememberPetalFall(enabled = !allDone)
+        var screenHeight by remember { mutableIntStateOf(0) }
+        // Something was still open today, so finishing it is worth a celebration; opening a finished day is not.
+        var hadOpen by rememberSaveable(today) { mutableStateOf(false) }
+        if (state is DashboardState.Loaded && !state.isEmpty && !allDone) SideEffect { hadOpen = true }
+        petals?.let { FallingPetals(it, { screenHeight }, Modifier.fillMaxSize().padding(padding)) }
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .onSizeChanged { screenHeight = it.height }
+                .verticalScroll(scroll)
                 .padding(bottom = ListEndPadding),
         ) {
             val (headline, status) = headerText(state)
@@ -267,6 +284,9 @@ fun DashboardScreen(
                 week = (state as? DashboardState.Loaded)?.week,
                 topInset = topInset,
                 onTearOff = if (ready) ({ wrapUpOpen = true }) else null,
+                behind = {
+                    petals?.let { FallingPetals(it, { screenHeight }, Modifier.matchParentSize(), scrolled = { scroll.value }) }
+                },
             )
             Column(
                 Modifier.padding(top = Spacing.x16),
@@ -284,7 +304,7 @@ fun DashboardScreen(
                     DashboardState.Failed -> LoadFailedBanner(actions.onRetry, Modifier.padding(horizontal = Spacing.screenMargin))
                     is DashboardState.Loaded -> {
                         TodayNotes(habitBreak, focus, actions)
-                        LoadedBody(today, state, actions)
+                        LoadedBody(today, state, actions, celebrate = hadOpen, onCelebrated = { hadOpen = false })
                     }
                 }
             }
@@ -328,7 +348,13 @@ private fun TodayNotes(habitBreak: HabitBreak?, focus: FocusSession?, actions: D
 }
 
 @Composable
-private fun LoadedBody(today: LocalDate, state: DashboardState.Loaded, actions: DashboardActions) {
+private fun LoadedBody(
+    today: LocalDate,
+    state: DashboardState.Loaded,
+    actions: DashboardActions,
+    celebrate: Boolean,
+    onCelebrated: () -> Unit,
+) {
     if (state.isEmpty) {
         EmptyState(
             title = stringResource(R.string.today_empty_title),
@@ -338,11 +364,14 @@ private fun LoadedBody(today: LocalDate, state: DashboardState.Loaded, actions: 
         return
     }
     if (state.allDone) {
-        EmptyState(
-            title = stringResource(R.string.today_done_title),
-            body = doneBody(state),
-            modifier = Modifier.padding(horizontal = Spacing.screenMargin),
-        )
+        val title = stringResource(R.string.today_done_title)
+        val modifier = Modifier.padding(horizontal = Spacing.screenMargin)
+        val style = TodoTheme.style
+        if (style == AppStyle.BASIC) {
+            EmptyState(title, doneBody(state), modifier)
+        } else {
+            EmptyState(title, doneBody(state), modifier) { AllDoneArt(style, celebrate, onCelebrated) }
+        }
     }
     if (state.habits.isNotEmpty()) HabitsRow(today, state, actions)
     state.streak?.let { streak ->

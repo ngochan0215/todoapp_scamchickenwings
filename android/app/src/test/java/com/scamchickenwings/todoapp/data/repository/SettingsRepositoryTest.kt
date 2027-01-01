@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
+import com.scamchickenwings.todoapp.domain.model.AppStyle
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
 import java.time.DayOfWeek
@@ -36,12 +37,14 @@ class SettingsRepositoryTest {
     fun `saved values come back`() = runBlocking {
         repository.setWeekStartDay(DayOfWeek.SUNDAY)
         repository.setThemeMode(ThemeMode.DARK)
+        repository.setStyle(AppStyle.TET)
         repository.setDefaultRemindTime(LocalTime.of(7, 30))
         repository.setNotificationsEnabled(false)
 
         val settings = repository.settings.first()
         assertEquals(DayOfWeek.SUNDAY, settings.weekStartDay)
         assertEquals(ThemeMode.DARK, settings.themeMode)
+        assertEquals(AppStyle.TET, settings.style)
         assertEquals(LocalTime.of(7, 30), settings.defaultRemindTime)
         assertEquals(false, settings.notificationsEnabled)
         assertEquals(DayOfWeek.SUNDAY, repository.weekStartDay.first())
@@ -73,6 +76,7 @@ class SettingsRepositoryTest {
         val settings = repository.settings.first()
         assertEquals(DayOfWeek.MONDAY, settings.weekStartDay)
         assertEquals(ThemeMode.SYSTEM, settings.themeMode)
+        assertEquals(AppStyle.BASIC, settings.style)
         assertEquals(null, settings.defaultRemindTime)
     }
 }

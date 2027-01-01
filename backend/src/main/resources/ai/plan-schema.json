@@ -51,7 +51,7 @@
   "$defs": {
     "icon": {
       "type": "string",
-      "enum": ["book-open", "dumbbell", "droplets", "languages", "star", "moon", "notebook-pen", "flame", "list-checks", "clock", "house", "chart-column"]
+      "description": "Only one of: book-open, dumbbell, droplets, languages, star, moon, notebook-pen, flame, list-checks, clock, house, chart-column"
     }
   }
 }

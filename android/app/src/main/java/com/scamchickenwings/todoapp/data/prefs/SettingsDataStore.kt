@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.scamchickenwings.todoapp.core.time.DateTimeText
+import com.scamchickenwings.todoapp.domain.model.AppStyle
 import com.scamchickenwings.todoapp.domain.model.CalendarLink
 import com.scamchickenwings.todoapp.domain.model.CalendarProblem
 import com.scamchickenwings.todoapp.domain.model.ExportFormat
@@ -92,6 +93,7 @@ class SettingsDataStore @Inject constructor(
     /** F13: the settings a backup holds, in one write. */
     suspend fun setPreferences(settings: Settings) = set {
         it[THEME_MODE] = settings.themeMode.name
+        it[STYLE] = settings.style.name
         it[NOTIFICATIONS_ENABLED] = settings.notificationsEnabled
         it.putOrRemove(DEFAULT_REMIND_TIME, settings.defaultRemindTime?.let(DateTimeText::formatTime))
         it[WEEK_START_DAY] = settings.weekStartDay.value
@@ -99,6 +101,8 @@ class SettingsDataStore @Inject constructor(
     }
 
     suspend fun setThemeMode(mode: ThemeMode) = set { it[THEME_MODE] = mode.name }
+
+    suspend fun setStyle(style: AppStyle) = set { it[STYLE] = style.name }
 
     suspend fun setNotificationsEnabled(enabled: Boolean) = set { it[NOTIFICATIONS_ENABLED] = enabled }
 
@@ -137,6 +141,7 @@ class SettingsDataStore @Inject constructor(
         val defaults = Settings()
         return Settings(
             themeMode = this[THEME_MODE].toEnumOrNull<ThemeMode>() ?: defaults.themeMode,
+            style = this[STYLE].toEnumOrNull<AppStyle>() ?: defaults.style,
             notificationsEnabled = this[NOTIFICATIONS_ENABLED] ?: defaults.notificationsEnabled,
             defaultRemindTime = this[DEFAULT_REMIND_TIME]?.let { runCatching { DateTimeText.parseTime(it) }.getOrNull() },
             weekStartDay = this[WEEK_START_DAY]?.takeIf { it in 1..7 }?.let(DayOfWeek::of) ?: defaults.weekStartDay,
@@ -153,6 +158,7 @@ class SettingsDataStore @Inject constructor(
 
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val STYLE = stringPreferencesKey("style")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val DEFAULT_REMIND_TIME = stringPreferencesKey("default_remind_time")
         val WEEK_START_DAY = intPreferencesKey("week_start_day")

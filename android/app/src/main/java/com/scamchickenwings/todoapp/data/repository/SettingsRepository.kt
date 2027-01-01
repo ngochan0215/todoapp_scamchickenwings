@@ -1,6 +1,7 @@
 package com.scamchickenwings.todoapp.data.repository
 
 import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
+import com.scamchickenwings.todoapp.domain.model.AppStyle
 import com.scamchickenwings.todoapp.domain.model.Settings
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
 import com.scamchickenwings.todoapp.reminder.ReminderSync
@@ -30,7 +31,12 @@ class SettingsRepository @Inject constructor(
     /** F10: what TodoTheme follows; SYSTEM until the user picks Light or Dark. */
     val themeMode: Flow<ThemeMode> = settings.map { it.themeMode }.distinctUntilChanged()
 
+    /** G12, G13: also followed by TodoTheme. */
+    val style: Flow<AppStyle> = settings.map { it.style }.distinctUntilChanged()
+
     suspend fun setThemeMode(mode: ThemeMode) = store.setThemeMode(mode)
+
+    suspend fun setStyle(style: AppStyle) = store.setStyle(style)
 
     suspend fun setWeekStartDay(day: DayOfWeek) = store.setWeekStartDay(day)
 

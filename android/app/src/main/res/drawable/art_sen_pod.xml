@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma "sen/dai-sen" (page 03 Components). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp"
+    android:height="72dp"
+    android:viewportWidth="56"
+    android:viewportHeight="72">
+    <group android:translateX="28" android:translateY="36">
+        <path
+            android:pathData="M-20 -20C-20 -27 20 -27 20 -20C18 -8 8 0 5 6H-5C-8 0 -18 -8 -20 -20Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M0 4V26"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="11"
+            android:strokeLineCap="round" />
+    </group>
+    <group android:translateX="28" android:translateY="36">
+        <path
+            android:pathData="M0 4V26"
+            android:strokeColor="#FF3F8A55"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M-20 -20C-20 -27 20 -27 20 -20C18 -8 8 0 5 6H-5C-8 0 -18 -8 -20 -20Z"
+            android:fillColor="#FF8DBB5A" />
+        <path
+            android:pathData="M-20 -20a20 6.5 0 1 0 40 0a20 6.5 0 1 0 -40 0Z"
+            android:fillColor="#FFB9D67E" />
+        <path
+            android:pathData="M-13.4 -20a2.4 1.6 0 1 0 4.8 0a2.4 1.6 0 1 0 -4.8 0Z"
+            android:fillColor="#FF4C7A3A" />
+        <path
+            android:pathData="M-5.4 -22.5a2.4 1.6 0 1 0 4.8 0a2.4 1.6 0 1 0 -4.8 0Z"
+            android:fillColor="#FF4C7A3A" />
+        <path
+            android:pathData="M3.6 -22a2.4 1.6 0 1 0 4.8 0a2.4 1.6 0 1 0 -4.8 0Z"
+            android:fillColor="#FF4C7A3A" />
+        <path
+            android:pathData="M10.6 -19.5a2.4 1.6 0 1 0 4.8 0a2.4 1.6 0 1 0 -4.8 0Z"
+            android:fillColor="#FF4C7A3A" />
+        <path
+            android:pathData="M-1.4 -17.5a2.4 1.6 0 1 0 4.8 0a2.4 1.6 0 1 0 -4.8 0Z"
+            android:fillColor="#FF4C7A3A" />
+    </group>
+</vector>
