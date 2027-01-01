@@ -1,0 +1,804 @@
+<!-- Vietnamese. Same order as values/strings.xml, whose comments explain the placeholders. Vietnamese has one plural form. -->
+<resources>
+    <!-- Bottom navigation (S01); also the screen titles -->
+    <string name="nav_today">Hôm nay</string>
+    <string name="nav_habits">Thói quen</string>
+    <string name="nav_todos">Công việc</string>
+    <string name="nav_report">Báo cáo</string>
+    <string name="nav_settings">Cài đặt</string>
+
+    <!-- Shared -->
+    <string name="action_close">Đóng</string>
+    <string name="action_undo">Hoàn tác</string>
+    <string name="action_done">Xong</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_ok">OK</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_more">Tùy chọn khác</string>
+    <string name="action_edit">Sửa</string>
+    <string name="action_delete">Xóa</string>
+    <string name="action_archive">Lưu trữ</string>
+    <string name="counter">%1$d/%2$d</string>
+    <string name="error_not_saved">Chưa lưu được. Nội dung đã nhập vẫn còn đây, hãy thử lại.</string>
+    <string name="error_generic">Đã xảy ra lỗi. Hãy thử lại.</string>
+
+    <!-- Weekdays, Monday first (DayOfWeek order) -->
+    <string-array name="weekday_letters">
+        <item>T2</item>
+        <item>T3</item>
+        <item>T4</item>
+        <item>T5</item>
+        <item>T6</item>
+        <item>T7</item>
+        <item>CN</item>
+    </string-array>
+    <string-array name="weekday_names">
+        <item>Thứ Hai</item>
+        <item>Thứ Ba</item>
+        <item>Thứ Tư</item>
+        <item>Thứ Năm</item>
+        <item>Thứ Sáu</item>
+        <item>Thứ Bảy</item>
+        <item>Chủ Nhật</item>
+    </string-array>
+    <string-array name="weekday_short">
+        <item>T2</item>
+        <item>T3</item>
+        <item>T4</item>
+        <item>T5</item>
+        <item>T6</item>
+        <item>T7</item>
+        <item>CN</item>
+    </string-array>
+
+    <!-- Habit list (S03) -->
+    <plurals name="habits_active">
+        <item quantity="other">%d thói quen đang theo dõi.</item>
+    </plurals>
+    <string name="habit_add">Thói quen</string>
+    <string name="habit_add_description">Thêm thói quen</string>
+    <string name="habits_empty_title">Chưa có thói quen nào</string>
+    <string name="habits_empty_body">Thói quen là việc lặp lại vào những ngày đã chọn. Hãy bắt đầu với một việc nhỏ, như đọc 10 trang sách.</string>
+    <string name="habit_checked_in">Đã điểm danh %1$s</string>
+    <string name="habit_check_in_undone">Đã hoàn tác điểm danh</string>
+    <string name="habit_error_not_today">Ngày đó đã qua. Chỉ điểm danh được cho hôm nay.</string>
+    <string name="habit_error_not_scheduled">Thói quen này không có lịch hôm nay.</string>
+    <string name="habit_error_not_found">Thói quen này không còn nữa.</string>
+    <string name="habit_error_note_too_long">Ghi chú tối đa 200 ký tự</string>
+    <string name="habit_skipped">Đã bỏ qua %1$s hôm nay</string>
+    <string name="habits_reorder_hint">%1$s Chạm giữ một thẻ để kéo, hoặc dùng Chuyển lên và Chuyển xuống trong menu của thẻ.</string>
+    <string name="habit_move_up">Chuyển lên</string>
+    <string name="habit_move_down">Chuyển xuống</string>
+
+    <!-- Schedule text on a habit card -->
+    <string name="schedule_every_day">Mỗi ngày</string>
+    <string name="schedule_weekdays">T2–T6</string>
+    <string name="schedule_weekends">T7 và CN</string>
+    <string name="schedule_starts">Bắt đầu %1$s</string>
+    <plurals name="schedule_n_a_day">
+        <item quantity="other">%d lần/ngày</item>
+    </plurals>
+    <plurals name="schedule_times_a_day">
+        <item quantity="other">%d lần mỗi ngày</item>
+    </plurals>
+
+    <!-- Stamp and week marks: spoken labels -->
+    <string name="stamp_due">%1$s, hôm nay chưa làm. Chạm để điểm danh</string>
+    <string name="stamp_done">%1$s, hôm nay đã xong. Chạm để hoàn tác</string>
+    <string name="stamp_skipped">%1$s, hôm nay bỏ qua</string>
+    <string name="stamp_not_today">%1$s, hôm nay không có lịch</string>
+    <string name="stamp_partial">%1$s, hôm nay %2$d trên %3$d. Chạm để thêm một lần</string>
+    <string name="stamp_count">%1$d/%2$d</string>
+    <string name="week_mark_done">%1$s: đã xong</string>
+    <string name="week_mark_skipped">%1$s: bỏ qua</string>
+    <string name="week_mark_missed">%1$s: bỏ lỡ</string>
+    <string name="week_mark_today">%1$s: hôm nay, chưa làm</string>
+    <string name="week_mark_scheduled">%1$s: sắp tới</string>
+    <string name="week_mark_off">%1$s: không có lịch</string>
+
+    <!-- Habit form (S08) -->
+    <string name="habit_new">Thói quen mới</string>
+    <string name="habit_edit">Sửa thói quen</string>
+    <string name="habit_name">Tên</string>
+    <string name="habit_description">Mô tả (không bắt buộc)</string>
+    <string name="habit_description_hint">Vì sao quan trọng, hoặc sẽ làm thế nào</string>
+    <string name="habit_icon_colour">Biểu tượng và màu</string>
+    <string name="habit_icon_colour_value">%1$s, %2$s</string>
+    <string name="habit_every_day">Mỗi ngày</string>
+    <string name="habit_chosen_days">Chọn ngày</string>
+    <string name="habit_repeat_on">Lặp lại vào</string>
+    <string name="habit_start_date">Ngày bắt đầu</string>
+    <string name="habit_times_a_day">Số lần mỗi ngày</string>
+    <string name="habit_times_a_day_hint">Mỗi lần điểm danh tăng thêm một, như 5/8.</string>
+    <string name="stepper_less">Giảm: %1$s</string>
+    <string name="stepper_more">Tăng: %1$s</string>
+    <string name="habit_save">Lưu thói quen</string>
+    <plurals name="form_errors_banner">
+        <item quantity="other">Cần sửa %d chỗ trước khi lưu</item>
+    </plurals>
+    <string name="habit_today_unscheduled_warning">Hôm nay đã điểm danh nhưng sẽ không còn là ngày có lịch. Lần điểm danh vẫn được giữ.</string>
+    <string name="discard_title">Bỏ các thay đổi?</string>
+    <string name="discard_body">Nội dung đã nhập trong biểu mẫu này sẽ mất.</string>
+    <string name="discard_confirm">Bỏ</string>
+    <string name="discard_keep">Sửa tiếp</string>
+
+    <string name="habit_error_name_empty">Hãy đặt tên cho thói quen</string>
+    <string name="habit_error_name_too_long">Tên tối đa 50 ký tự</string>
+    <string name="habit_error_description_too_long">Mô tả tối đa 200 ký tự</string>
+    <string name="habit_error_no_days">Chọn ít nhất một ngày</string>
+    <string name="habit_error_start_in_past">Chọn hôm nay hoặc một ngày sau đó</string>
+    <string name="habit_error_start_after_check_in">Đã có điểm danh trước ngày này. Hãy chọn ngày sớm hơn.</string>
+
+    <!-- S11 New/Edit todo -->
+    <string name="todo_add">Công việc</string>
+    <string name="todo_add_description">Thêm công việc</string>
+    <string name="todo_new">Công việc mới</string>
+    <string name="todo_edit">Sửa công việc</string>
+    <string name="todo_title">Tiêu đề</string>
+    <string name="todo_title_hint">Cần làm gì?</string>
+    <string name="todo_description">Mô tả (không bắt buộc)</string>
+    <string name="todo_description_hint">Ghi chú, liên kết, chi tiết</string>
+    <string name="todo_date">Ngày</string>
+    <string name="todo_no_date">Không có ngày</string>
+    <string name="todo_remove_date">Không có ngày</string>
+    <string name="todo_time">Giờ</string>
+    <string name="todo_any_time">Lúc nào cũng được</string>
+    <string name="todo_remove_time">Lúc nào cũng được</string>
+    <string name="todo_end_time">Giờ kết thúc</string>
+    <string name="todo_no_end_time">Không có</string>
+    <string name="todo_remove_end_time">Không có giờ kết thúc</string>
+    <string name="todo_save">Lưu công việc</string>
+    <string name="todo_error_title_empty">Hãy ghi việc cần làm</string>
+    <string name="todo_error_title_too_long">Tiêu đề tối đa 100 ký tự</string>
+    <string name="todo_error_time_without_date">Hãy chọn ngày trước</string>
+    <string name="todo_error_end_without_time">Hãy chọn giờ bắt đầu trước</string>
+    <string name="todo_error_end_not_after_start">Chọn giờ sau giờ bắt đầu</string>
+    <string name="todo_error_date_in_past">Chọn hôm nay hoặc một ngày sau đó</string>
+    <string name="todo_error_time_in_past">Chọn giờ muộn hơn trong hôm nay</string>
+    <string name="todo_error_reminder_in_past">Chọn một thời điểm chưa qua</string>
+    <string name="todo_error_reminder_after_deadline">Chọn thời điểm trước thời hạn</string>
+
+    <!-- S04 Todos -->
+    <string name="todos_empty_title">Chưa có công việc nào</string>
+    <string name="todos_empty_body">Thêm việc cần làm tiếp theo. Không bắt buộc có thời hạn.</string>
+    <string name="todo_section_overdue">Quá hạn</string>
+    <string name="todo_section_today">Hôm nay · %1$s</string>
+    <string name="todo_section_no_deadline">Không có thời hạn</string>
+    <string name="todo_due_today">Hôm nay</string>
+    <string name="todo_due_today_at">Hôm nay, %1$s</string>
+    <string name="todo_due_on_at">%1$s, %2$s</string>
+    <string name="todo_time_range">%1$s – %2$s</string>
+    <string name="todo_overdue_since">Quá hạn, %1$s</string>
+    <string name="todo_done_at">Xong %1$s</string>
+    <string name="todo_marked_done">Đã xong: %1$s</string>
+    <string name="todo_marked_done_next">Đã xong: %1$s. Lần tới: %2$s</string>
+    <string name="todo_next_added">Lần tới: %1$s</string>
+    <string name="todo_marked_not_done">Đã đánh dấu chưa xong</string>
+    <string name="todo_filter_all">Tất cả</string>
+    <string name="todo_filter_today">Hôm nay</string>
+    <string name="todo_filter_overdue">Quá hạn</string>
+    <string name="todo_filter_done">Đã xong</string>
+    <string name="todo_section_tomorrow">Ngày mai · %1$s</string>
+    <string name="todo_section_yesterday">Hôm qua · %1$s</string>
+    <string name="todo_section_later_in">Còn lại trong %1$s</string>
+    <string name="todo_section_done_on">Xong vào %1$s</string>
+    <string name="todo_section_due_on">Hạn vào %1$s</string>
+    <plurals name="todo_show_all_overdue">
+        <item quantity="other">Xem cả %1$d việc quá hạn</item>
+    </plurals>
+    <string name="todo_jump_to_day">Đến một ngày</string>
+    <string name="todo_showing_day">Đang xem %1$s</string>
+    <string name="todo_back_to_latest">Về mới nhất</string>
+    <string name="todo_legend_done_day">Ngày có việc đã xong</string>
+    <string name="todo_day_has_done">%1$s, có việc đã xong</string>
+    <string name="todo_day_plain">%1$s</string>
+    <string name="todos_today_empty_title">Hôm nay không có việc đến hạn</string>
+    <string name="todos_today_empty_body">Công việc có thời hạn hôm nay sẽ hiện ở đây.</string>
+    <string name="todos_overdue_empty_title">Không có việc quá hạn</string>
+    <string name="todos_overdue_empty_body">Mọi công việc có thời hạn đều còn kịp.</string>
+    <string name="todos_done_empty_title">Chưa xong việc nào</string>
+    <string name="todos_done_empty_body">Công việc đã xong sẽ hiện ở đây, mới nhất ở trên.</string>
+    <string name="todos_day_empty_title">Không có gì vào %1$s</string>
+    <string name="todos_day_empty_body">Ngày đó không có việc nào xong hoặc đến hạn.</string>
+
+    <!-- B08 Priority -->
+    <string name="todo_priority">Ưu tiên</string>
+    <string name="todo_priority_high">Cao</string>
+    <string name="todo_priority_medium">Trung bình</string>
+    <string name="todo_priority_low">Thấp</string>
+    <string name="todo_priority_spoken">Ưu tiên: %1$s</string>
+    <string name="todo_section_priority_high">Ưu tiên cao</string>
+    <string name="todo_section_priority_medium">Ưu tiên trung bình</string>
+    <string name="todo_section_priority_low">Ưu tiên thấp</string>
+
+    <!-- B11 Sort sheet (P08) -->
+    <string name="todo_sort">Sắp xếp theo</string>
+    <string name="todo_sort_by">Sắp xếp. Đang theo %1$s</string>
+    <string name="todo_sort_deadline">Thời hạn</string>
+    <string name="todo_sort_deadline_support">Gần nhất trước, không có thời hạn ở cuối</string>
+    <string name="todo_sort_priority">Ưu tiên</string>
+    <string name="todo_sort_priority_support">Cao trước, rồi đến thời hạn</string>
+
+    <!-- B09 Search -->
+    <string name="todo_search">Tìm công việc</string>
+    <string name="todo_search_hint">Tìm theo tiêu đề</string>
+    <string name="search_close">Đóng tìm kiếm</string>
+    <string name="todo_search_clear">Xóa nội dung tìm</string>
+    <string name="todos_no_result_title">Không tìm thấy “%1$s”</string>
+    <string name="todos_no_result_body">Kiểm tra chính tả hoặc thử từ ngắn hơn. Không cần gõ dấu.</string>
+    <string name="todos_no_result_filter_body">Thử bộ lọc Tất cả hoặc từ ngắn hơn. Không cần gõ dấu.</string>
+
+    <!-- B13 Repeat -->
+    <string name="todo_repeat_none">Chọn ngày để lặp lại công việc này mỗi tuần.</string>
+    <string name="todo_repeat_hint">Khi đánh dấu xong, lần tiếp theo sẽ tự được thêm.</string>
+    <string name="todo_repeats_spoken">Lặp lại: %1$s</string>
+
+    <!-- B14, B15 Categories (S15, P14) -->
+    <string name="category">Danh mục</string>
+    <string name="categories">Danh mục</string>
+    <string name="category_none">Không có danh mục</string>
+    <string name="category_new">Danh mục mới</string>
+    <string name="category_edit">Sửa danh mục</string>
+    <string name="category_add_description">Thêm danh mục</string>
+    <string name="category_name">Tên</string>
+    <string name="category_name_hint">Chuyến đi Phú Quốc</string>
+    <string name="category_save">Lưu danh mục</string>
+    <string name="category_error_name_empty">Hãy đặt tên cho danh mục.</string>
+    <string name="category_error_name_too_long">Dùng tối đa 50 ký tự.</string>
+    <string name="category_error_name_taken">Đã có danh mục trùng tên này.</string>
+    <string name="category_error_gone">Danh mục này đã bị xóa.</string>
+    <string name="category_no_todos">Chưa có công việc</string>
+    <string name="category_progress">Xong %1$d trên %2$d</string>
+    <string name="category_all_done">Đã xong cả %1$d</string>
+    <string name="category_empty_title">Chưa có gì ở đây</string>
+    <string name="category_empty_body">Thêm công việc tại đây, hoặc chọn danh mục này cho một công việc đã có.</string>
+    <string name="categories_empty_title">Chưa có danh mục nào</string>
+    <string name="categories_empty_body">Gom các công việc liên quan, như một chuyến đi hay một môn học, và xem đã làm được đến đâu.</string>
+    <string name="category_delete_title">Xóa danh mục này?</string>
+    <string name="category_delete_body">“%1$s” sẽ bị xóa. Các công việc bên trong vẫn còn, nhưng không thuộc danh mục nào.</string>
+    <string name="category_delete_confirm">Xóa danh mục</string>
+
+    <!-- S10 Todo detail, P01 -->
+    <string name="todo_deadline">Thời hạn</string>
+    <string name="todo_details_description">Mô tả</string>
+    <string name="todo_overdue_banner">Quá hạn từ %1$s</string>
+    <string name="todo_done_today_banner">Đã xong hôm nay lúc %1$s</string>
+    <string name="todo_done_on_banner">Đã xong %1$s lúc %2$s</string>
+    <string name="todo_mark_done">Đánh dấu đã xong</string>
+    <string name="todo_mark_not_done">Đánh dấu chưa xong</string>
+    <string name="todo_delete_title">Xóa công việc này?</string>
+    <string name="todo_delete_body">“%1$s” và lời nhắc của nó sẽ bị xóa. Không thể hoàn tác.</string>
+    <string name="todo_delete_confirm">Xóa công việc</string>
+
+    <!-- Icon and colour sheet (P05) -->
+    <string name="colour">Màu</string>
+    <string name="icon">Biểu tượng</string>
+    <string name="colour_pink">hồng</string>
+    <string name="colour_orange">cam</string>
+    <string name="colour_lime">xanh chanh</string>
+    <string name="colour_teal">xanh ngọc</string>
+    <string name="colour_sky">xanh da trời</string>
+    <string name="colour_violet">tím</string>
+    <string name="colour_orchid">tím lan</string>
+    <string name="colour_pebble">xám</string>
+    <string name="icon_book">Sách</string>
+    <string name="icon_dumbbell">Tạ tay</string>
+    <string name="icon_water">Nước</string>
+    <string name="icon_languages">Ngôn ngữ</string>
+    <string name="icon_star">Ngôi sao</string>
+    <string name="icon_moon">Mặt trăng</string>
+    <string name="icon_notebook">Sổ tay</string>
+    <string name="icon_flame">Ngọn lửa</string>
+    <string name="icon_checklist">Danh sách</string>
+    <string name="icon_clock">Đồng hồ</string>
+    <string name="icon_house">Ngôi nhà</string>
+    <string name="icon_chart">Biểu đồ</string>
+
+    <!-- S07 Habit detail -->
+    <string name="habit_check_in_today">Điểm danh hôm nay</string>
+    <string name="habit_undo_today">Hoàn tác điểm danh hôm nay</string>
+    <string name="habit_checked_in_at">Đã điểm danh hôm nay lúc %1$s</string>
+    <string name="habit_skipped_today">Hôm nay bỏ qua</string>
+    <string name="habit_partial_today">Hôm nay %1$d trên %2$d</string>
+    <string name="habit_today_note">Ghi chú: %1$s</string>
+    <string name="habit_add_one">+1 (%1$d trên %2$d)</string>
+    <string name="habit_counted">Đã thêm một lần</string>
+    <string name="habit_skip_today">Bỏ qua hôm nay</string>
+    <string name="habit_undo_skip">Hoàn tác bỏ qua</string>
+    <plurals name="habit_streak_days">
+        <item quantity="other">Chuỗi %d ngày</item>
+    </plurals>
+
+    <!-- P04 Check-in sheet -->
+    <string name="check_in_note">Ghi chú (không bắt buộc)</string>
+    <string name="check_in_note_hint">Hôm nay thế nào?</string>
+    <string name="check_in_action">Điểm danh</string>
+    <string name="check_in_skip_hint">Bỏ qua vẫn giữ chuỗi ngày, nhưng không tăng thêm.</string>
+    <string name="check_in_today_subtitle">Hôm nay, %1$s</string>
+    <string name="check_in_today_streak_subtitle">Hôm nay, %1$s · %2$s</string>
+    <string name="check_in_open_sheet">Thêm ghi chú hoặc bỏ qua</string>
+
+    <!-- S09 Archived habits -->
+    <string name="archived_title">Thói quen đã lưu trữ</string>
+    <string name="archived_intro">Thói quen đã lưu trữ vẫn giữ lịch sử, nhưng không hiện ở Hôm nay và không tính vào tỷ lệ tuần.</string>
+    <string name="archived_on">Lưu trữ %1$s</string>
+    <string name="archived_restore">Khôi phục</string>
+    <string name="archived_delete">Xóa %1$s</string>
+    <string name="archived_restored">%1$s đã trở lại danh sách</string>
+    <string name="archived_empty_title">Chưa lưu trữ gì</string>
+    <string name="archived_empty_body">Thói quen được lưu trữ từ menu ⋮ sẽ nằm ở đây cùng lịch sử, cho đến khi được khôi phục.</string>
+    <string name="habit_stat_current_streak">Chuỗi hiện tại</string>
+    <string name="habit_stat_best_streak">Chuỗi dài nhất</string>
+    <string name="habit_stat_this_month">Tháng này</string>
+    <string name="habit_stat_percent">%1$d%%</string>
+    <string name="habit_stat_none">–</string>
+    <string name="month_previous">Tháng trước</string>
+    <string name="month_next">Tháng sau</string>
+    <string name="legend_done">Đã xong</string>
+    <string name="legend_skipped">Bỏ qua</string>
+    <string name="legend_missed">Bỏ lỡ</string>
+    <string name="day_done">%1$s, đã xong</string>
+    <string name="day_skipped">%1$s, bỏ qua</string>
+    <string name="day_missed">%1$s, bỏ lỡ</string>
+    <string name="day_today">%1$s, hôm nay, chưa làm</string>
+    <string name="day_scheduled">%1$s, ngày có lịch</string>
+    <string name="day_off">%1$s, ngày không có lịch</string>
+
+    <!-- P01 Delete habit dialog -->
+    <string name="habit_delete_title">Xóa thói quen này?</string>
+    <string name="habit_delete_body">“%1$s” cùng các lần điểm danh và lời nhắc sẽ bị xóa. Không thể hoàn tác.</string>
+    <string name="habit_delete_confirm">Xóa thói quen</string>
+
+    <!-- S02 Today -->
+    <string name="today_loading_status">Đang tải ngày hôm nay…</string>
+    <string name="today_failed_status">Đã xảy ra lỗi</string>
+    <string name="load_failed">Chưa tải được. Dữ liệu vẫn còn trên điện thoại này.</string>
+    <string name="action_try_again">Thử lại</string>
+    <string name="today_fresh_title">Một trang mới</string>
+    <string name="today_fresh_status">Hôm nay chưa có kế hoạch gì</string>
+    <plurals name="today_stickers_so_far">
+        <item quantity="other">Đã dán %d nhãn</item>
+    </plurals>
+    <plurals name="today_all_stickers_in">
+        <item quantity="other">Đã dán đủ %d nhãn!</item>
+    </plurals>
+    <plurals name="today_habits_left">
+        <item quantity="other">Còn %d thói quen hôm nay</item>
+    </plurals>
+    <plurals name="today_todos_left">
+        <item quantity="other">Còn %d công việc hôm nay</item>
+    </plurals>
+    <string name="today_both_left">Còn %1$s và %2$s</string>
+    <plurals name="today_n_habits">
+        <item quantity="other">%d thói quen</item>
+    </plurals>
+    <plurals name="today_n_todos">
+        <item quantity="other">%d công việc</item>
+    </plurals>
+    <string name="today_all_done_status">Đã xong mọi thói quen hôm nay</string>
+    <string name="today_all_done_status_todos">Đã xong mọi công việc hôm nay</string>
+    <string name="today_all_done_status_both">Đã xong mọi thói quen và công việc hôm nay</string>
+    <plurals name="today_overdue">
+        <item quantity="other">%d quá hạn</item>
+    </plurals>
+    <string name="today_overdue_and_left">%1$s · %2$s</string>
+    <plurals name="today_left">
+        <item quantity="other">Còn %d</item>
+    </plurals>
+    <string name="today_streak_open">%1$s · điểm danh hôm nay để giữ chuỗi</string>
+    <string name="today_all_done">Đã xong hết</string>
+    <string name="today_greeting_morning">Chào buổi sáng</string>
+    <string name="today_greeting_afternoon">Chào buổi chiều</string>
+    <string name="today_greeting_evening">Chào buổi tối</string>
+    <!-- G02 Lunar date on the date sticker -->
+    <string name="lunar_date">Âm lịch %1$d/%2$s</string>
+    <string name="lunar_full_moon">Rằm %1$d/%2$s</string>
+    <string name="lunar_new_moon">Mùng %1$d/%2$s</string>
+    <string name="lunar_month_leap">%1$d nhuận</string>
+    <string name="lunar_spoken">Âm lịch ngày %1$d tháng %2$s</string>
+    <string name="lunar_spoken_full_moon">Ngày rằm tháng %1$s âm lịch</string>
+    <string name="lunar_spoken_new_moon">Mùng một tháng %1$s âm lịch</string>
+    <string name="date_sticker_month">Tháng %3$d</string>
+    <string name="date_sticker_spoken">%1$s. %2$s</string>
+    <!-- G01 Evening tear-off -->
+    <string name="tear_off_open">Khép lại hôm nay</string>
+    <string name="tear_off_title">Khép lại hôm nay</string>
+    <string name="tear_off_stickers">%1$d trên %2$d nhãn dán</string>
+    <string name="tear_off_todos_done">%1$s đã xong</string>
+    <string name="tear_off_move_header">Chuyển sang ngày mai</string>
+    <string name="tear_off_move_at">Hôm nay, %1$s → ngày mai, %1$s</string>
+    <string name="tear_off_move">Hôm nay → ngày mai</string>
+    <plurals name="tear_off_and_move">
+        <item quantity="other">Xé lịch và chuyển %d công việc</item>
+    </plurals>
+    <string name="tear_off_just">Chỉ xé lịch</string>
+    <string name="tear_off_today">Xé tờ lịch hôm nay</string>
+    <string name="tear_off_hint">Công việc được chuyển vẫn giữ giờ cũ. Thói quen chưa làm hôm nay giữ nguyên.</string>
+    <string name="tear_off_nothing_left">Hôm nay không còn việc gì.</string>
+    <string name="tear_off_nothing_left_all_done">Hôm nay không còn việc gì. Mọi công việc đã xong.</string>
+    <string name="tear_off_wrapped_status">Đã khép lại hôm nay. Hẹn gặp ngày mai</string>
+    <plurals name="tear_off_moved">
+        <item quantity="other">Đã chuyển %d công việc sang ngày mai</item>
+    </plurals>
+    <string name="tear_off_done">Đã xé tờ lịch hôm nay</string>
+    <string name="today_empty_title">Trang còn trống</string>
+    <string name="today_empty_body">Hôm nay không có gì đến hạn. Thêm một công việc, hoặc một thói quen muốn duy trì.</string>
+    <string name="today_done_title">Hôm nay đã xong hết</string>
+    <string name="today_done_body_habits">Đã điểm danh %1$s. Trang ngày mai đã sẵn sàng.</string>
+    <string name="today_done_body_todos">Đã xong %1$s. Trang ngày mai đã sẵn sàng.</string>
+    <string name="today_done_body_both">Đã điểm danh %1$s và xong %2$s. Trang ngày mai đã sẵn sàng.</string>
+    <string name="tile_tap_to_stick">Chạm để dán</string>
+    <string name="tile_done_at">Xong lúc %1$s</string>
+    <string name="tile_skipped">Bỏ qua</string>
+    <string name="tile_count">%1$d trên %2$d</string>
+    <plurals name="week_frame_progress">
+        <item quantity="other">%1$s: xong %2$d trên %3$d thói quen</item>
+    </plurals>
+    <plurals name="week_frame_today">
+        <item quantity="other">%1$s, hôm nay: xong %2$d trên %3$d thói quen</item>
+    </plurals>
+    <string name="week_frame_nothing_due">%1$s: không có thói quen nào</string>
+
+    <!-- N01 Reminder notification -->
+    <string name="reminder_channel">Nhắc nhở</string>
+    <string name="reminder_channel_description">Lời nhắc đã đặt cho thói quen và công việc</string>
+    <string name="reminder_habit_text">Đến giờ điểm danh hôm nay</string>
+    <string name="reminder_todo_text">Vẫn còn trong danh sách</string>
+    <string name="reminder_due">Thời hạn: %1$s</string>
+    <string name="reminder_snooze">Nhắc lại sau 10 phút</string>
+
+    <!-- Reminder on S07, S08, S10 and S11 -->
+    <string name="reminder">Nhắc nhở</string>
+    <string name="reminder_date">Ngày nhắc</string>
+    <string name="reminder_time">Giờ nhắc</string>
+    <string name="reminder_none">Không nhắc</string>
+    <string name="habit_reminder_at">Nhắc lúc %1$s</string>
+    <string name="reminder_all_off">Mọi lời nhắc đang tắt, nên lời nhắc này sẽ không hiện.</string>
+    <string name="reminder_turn_on">Bật</string>
+    <string name="reminder_notifications_off">Thông báo đang tắt, nên lời nhắc này không thể hiện.</string>
+    <string name="reminder_may_be_late">Lời nhắc này có thể đến trễ vài phút.</string>
+
+    <!-- P02, P03: why, before Android asks -->
+    <string name="permission_notifications_title">Cho phép thông báo?</string>
+    <string name="permission_notifications_body">Lời nhắc hiện dưới dạng thông báo. Nếu không cho phép, ứng dụng không thể nhắc thói quen và công việc.</string>
+    <string name="permission_exact_title">Nhắc đúng giờ?</string>
+    <string name="permission_exact_body">Android có thể giữ lời nhắc lại vài phút để tiết kiệm pin. Ở màn hình tiếp theo, hãy bật “Chuông báo và lời nhắc” cho ứng dụng này để được nhắc đúng từng phút.</string>
+    <string name="permission_continue">Tiếp tục</string>
+    <string name="permission_open_settings">Mở cài đặt</string>
+    <string name="permission_settings">Cài đặt</string>
+    <string name="permission_allow">Cho phép</string>
+    <string name="permission_allow_notifications">Cho phép thông báo</string>
+    <string name="permission_allow_exact">Cho phép báo thức chính xác</string>
+    <string name="permission_allowed">Đã cho phép</string>
+    <string name="permission_not_allowed">Chưa cho phép</string>
+    <string name="dialog_not_now">Để sau</string>
+
+    <!-- S13 Reminders and permissions -->
+    <string name="permissions_title">Nhắc nhở</string>
+    <string name="permissions_all_reminders">Tất cả lời nhắc</string>
+    <string name="permissions_all_on">Mỗi thói quen và công việc cũng có công tắc riêng.</string>
+    <string name="permissions_all_off">Sẽ không có lời nhắc nào cho đến khi bật lại.</string>
+    <string name="permissions_notifications">Thông báo</string>
+    <string name="permissions_notifications_body">Hiện lời nhắc khi đến giờ.</string>
+    <string name="permissions_exact">Báo thức chính xác</string>
+    <string name="permissions_exact_body">Hiện đúng từng phút. Nếu không có, Android có thể nhắc trễ một chút.</string>
+    <string name="setting_on">Bật</string>
+    <string name="setting_off">Tắt</string>
+
+    <!-- S05 Report -->
+    <string name="report_this_week">Tuần này</string>
+    <string name="report_last_week">Tuần trước</string>
+    <string name="report_range">%1$s – %2$s</string>
+    <string name="report_habits_done">Thói quen đã làm</string>
+    <plurals name="report_done_of_due">
+        <item quantity="other">Đã điểm danh %1$d trên %2$d lượt</item>
+    </plurals>
+    <string name="report_nothing_due">Không có thói quen nào đến lịch</string>
+    <string name="report_open_month">Xem cả tháng</string>
+    <string name="report_todos_done">Công việc đã xong</string>
+    <string name="report_best_habit">Thói quen tốt nhất</string>
+    <plurals name="report_best_days">
+        <item quantity="other">Xong %1$d trên %2$d ngày</item>
+    </plurals>
+    <string name="report_streaks">Chuỗi ngày</string>
+    <string name="report_streaks_hint">Số ngày có lịch liên tiếp, tính đến hôm nay</string>
+    <string name="report_streak_values">Hiện tại %1$d · Dài nhất %2$d</string>
+    <string name="report_empty_title">Chưa có gì để báo cáo</string>
+    <string name="report_empty_body">Điểm danh một thói quen hoặc hoàn thành một công việc, tiến độ sẽ hiện ở đây.</string>
+
+    <!-- S12 Monthly heatmap -->
+    <string name="month_title">Tháng</string>
+    <string name="month_legend_all">Xong hết</string>
+    <string name="month_legend_part">Thanh là phần đã xong</string>
+    <string name="month_pick_day">Chạm vào một ngày để xem thói quen.</string>
+    <string name="month_not_done_yet">Chưa làm</string>
+    <string name="month_empty_body">Thêm một thói quen, mỗi ngày sẽ đầy dần khi điểm danh.</string>
+    <plurals name="month_day_done">
+        <item quantity="other">Xong %1$d trên %2$d thói quen</item>
+    </plurals>
+
+    <!-- S06 Settings -->
+    <string name="settings_appearance">Giao diện</string>
+    <string name="settings_theme">Chủ đề</string>
+    <string name="settings_theme_system">Hệ thống</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_dark">Tối</string>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="settings_language_system">Hệ thống</string>
+    <string name="settings_reminders">Nhắc nhở</string>
+    <string name="settings_your_data">Dữ liệu</string>
+    <string name="settings_week_start">Tuần bắt đầu vào</string>
+    <string name="settings_remind_time">Giờ nhắc mặc định</string>
+    <string name="settings_remind_time_support">Lời nhắc mới bắt đầu lúc %1$s</string>
+    <string name="settings_break_none">Tạm dừng mọi thói quen mà vẫn giữ chuỗi</string>
+    <string name="settings_archived_support">Khôi phục hoặc xóa</string>
+    <string name="settings_about">Giới thiệu</string>
+    <string name="settings_version">Phiên bản</string>
+
+    <!-- F09 (P09) and P10 -->
+    <string name="demo_title">Dữ liệu mẫu</string>
+    <string name="demo_support">Thói quen và công việc mẫu để dùng thử</string>
+    <string name="demo_support_loaded">Đã thêm</string>
+    <string name="demo_confirm_title">Thêm dữ liệu mẫu?</string>
+    <string name="demo_confirm_body">Thêm 5 thói quen với một tháng điểm danh và 15 công việc bên cạnh dữ liệu hiện có. Để gỡ, hãy xóa từng mục hoặc xóa toàn bộ dữ liệu.</string>
+    <string name="demo_confirm_again_body">Đã có dữ liệu mẫu. Thêm lần nữa sẽ tạo bản thứ hai.</string>
+    <string name="demo_confirm">Thêm dữ liệu mẫu</string>
+    <string name="demo_loaded">Đã thêm dữ liệu mẫu</string>
+    <string name="delete_all_title">Xóa toàn bộ dữ liệu</string>
+    <string name="delete_all_support">Thói quen, công việc, lời nhắc và cài đặt</string>
+    <string name="delete_all_confirm_title">Xóa toàn bộ dữ liệu?</string>
+    <string name="delete_all_confirm_body">Mọi thói quen cùng điểm danh, mọi công việc, danh mục, lời nhắc và cài đặt sẽ bị xóa khỏi điện thoại này. Không thể hoàn tác.</string>
+    <string name="delete_all_confirm">Xóa tất cả</string>
+    <string name="delete_all_export_first">Sao lưu trước</string>
+    <string name="delete_all_done">Đã xóa toàn bộ dữ liệu</string>
+    <string name="delete_all_calendar_failed">Chưa xóa gì, vì không xóa được lịch Google. Kiểm tra kết nối mạng, hoặc giữ lại lịch.</string>
+
+    <!-- S14 Backup and restore -->
+    <string name="backup_title">Sao lưu và khôi phục</string>
+    <string name="backup_never">Chưa có bản sao lưu</string>
+    <string name="backup_last">Sao lưu gần nhất %1$s</string>
+    <string name="backup_last_format">Xuất gần nhất %1$s (%2$s)</string>
+    <string name="backup_export_title">Xuất dữ liệu</string>
+    <string name="backup_export_body">Lưu mọi thứ vào một tệp tự chọn, để giữ an toàn hoặc chuyển sang điện thoại khác.</string>
+    <string name="backup_export_json">Xuất bản sao lưu (JSON)</string>
+    <string name="backup_export_csv">Xuất cho bảng tính (CSV)</string>
+    <string name="backup_csv_note">CSV là một tệp zip, mỗi bảng một tệp. Chỉ khôi phục được từ bản sao lưu JSON.</string>
+    <string name="backup_import_title">Khôi phục</string>
+    <string name="backup_import_body">Khôi phục từ bản sao lưu JSON. Dữ liệu hiện có trong ứng dụng sẽ bị thay thế.</string>
+    <string name="backup_import">Chọn tệp sao lưu</string>
+    <string name="backup_privacy">Tệp không được mã hóa: ai có tệp đều đọc được thói quen và công việc.</string>
+    <string name="backup_exported">Đã lưu tệp xuất</string>
+    <string name="backup_restored">Đã khôi phục bản sao lưu</string>
+    <string name="backup_restore_title">Thay thế toàn bộ dữ liệu?</string>
+    <string name="backup_restore_body">Bản sao lưu này có %1$s và %2$s. Mọi thứ trong ứng dụng hiện tại sẽ bị thay thế và không thể hoàn tác.</string>
+    <string name="backup_restore_body_dated">Bản sao lưu ngày %1$s có %2$s và %3$s. Mọi thứ trong ứng dụng hiện tại sẽ bị thay thế và không thể hoàn tác.</string>
+    <string name="backup_restore_confirm">Thay thế dữ liệu</string>
+    <plurals name="habits_count">
+        <item quantity="other">%1$d thói quen</item>
+    </plurals>
+    <plurals name="todos_count">
+        <item quantity="other">%1$d công việc</item>
+    </plurals>
+    <string name="backup_error_not_a_backup">Đây không phải bản sao lưu của ứng dụng này. Không có gì thay đổi.</string>
+    <string name="backup_error_newer">Bản sao lưu này từ phiên bản mới hơn. Hãy cập nhật ứng dụng rồi thử lại.</string>
+    <string name="backup_error_damaged">Bản sao lưu bị hỏng nên chưa được khôi phục. Dữ liệu vẫn như cũ.</string>
+    <string name="backup_error_file">Không mở được tệp. Hãy chọn nơi khác hoặc tệp khác.</string>
+    <string name="backup_error_no_picker">Điện thoại này không có ứng dụng để chọn tệp.</string>
+    <string name="settings_calendar_off">Chưa kết nối</string>
+    <string name="settings_calendar_on">Đã kết nối</string>
+    <string name="settings_calendar_problem">Cần kiểm tra</string>
+
+    <!-- S17 Google Calendar -->
+    <string name="calendar_title">Google Calendar</string>
+    <string name="calendar_off_title">Xem công việc trong Google Calendar</string>
+    <string name="calendar_off_body">Công việc có thời hạn sẽ hiện trong một lịch riêng tên “%1$s”, bên cạnh các kế hoạch khác.</string>
+    <string name="calendar_off_privacy">Tiêu đề và thời hạn công việc được gửi đến Google. Thói quen chỉ được gửi khi bật tùy chọn đó, còn mô tả không bao giờ được gửi. Chưa có gì được gửi trước khi kết nối.</string>
+    <string name="calendar_connect">Kết nối Google Calendar</string>
+    <string name="calendar_connecting">Đang kết nối…</string>
+    <string name="calendar_connected_title">Lịch “%1$s”</string>
+    <string name="calendar_up_to_date">Đã cập nhật</string>
+    <string name="calendar_syncing">Đang gửi…</string>
+    <string name="calendar_offline">Không có mạng</string>
+    <string name="calendar_paused">Tạm dừng</string>
+    <string name="calendar_last_synced">Cập nhật gần nhất %1$s</string>
+    <string name="calendar_never_synced">Chưa gửi công việc nào.</string>
+    <string name="calendar_offline_body">Thay đổi sẽ được gửi khi có mạng trở lại.</string>
+    <string name="calendar_one_way">Thay đổi chỉ đi một chiều, từ ứng dụng này sang Google Calendar. Chỉnh sửa bên đó không quay về đây và có thể bị ghi đè.</string>
+    <string name="calendar_problem_permission">Google cần được cấp quyền lại.</string>
+    <string name="calendar_problem_deleted">Lịch đã bị xóa trong Google Calendar. Kết nối lại để tạo lịch mới.</string>
+    <string name="calendar_problem_failed">Không cập nhật được Google Calendar. Công việc vẫn an toàn trên điện thoại này.</string>
+    <string name="calendar_habits">Hiện cả thói quen</string>
+    <string name="calendar_habits_support">Thói quen có giờ sẽ lặp lại vào các ngày của nó. Tên và giờ được gửi đến Google.</string>
+    <string name="calendar_reconnect">Kết nối lại</string>
+    <string name="calendar_disconnect">Ngắt kết nối</string>
+    <string name="calendar_disconnect_title">Ngắt kết nối Google Calendar?</string>
+    <string name="calendar_disconnect_body">Các thay đổi mới sẽ không được gửi nữa. Công việc vẫn còn trên điện thoại này.</string>
+    <string name="calendar_disconnect_delete">Xóa luôn lịch “%1$s” khỏi Google</string>
+    <string name="calendar_connect_failed">Không kết nối được với Google. Kiểm tra mạng rồi thử lại.</string>
+    <string name="calendar_disconnect_failed">Không xóa được lịch nên vẫn đang kết nối. Thử lại khi có mạng, hoặc giữ lại lịch.</string>
+
+    <!-- G10 Milestone stickers and G11 comeback line, on S07 -->
+    <string name="milestones_title">Số ngày liên tiếp</string>
+    <string name="milestone_earned">Đã đạt</string>
+    <plurals name="milestone_left">
+        <item quantity="other">Còn %d ngày</item>
+    </plurals>
+    <string name="milestone_spoken_earned">%1$d ngày liên tiếp, đã đạt</string>
+    <plurals name="milestone_spoken_left">
+        <item quantity="other">%1$d ngày liên tiếp, còn %2$d ngày</item>
+    </plurals>
+    <plurals name="comeback_best">
+        <item quantity="other">Dài nhất: %d ngày.</item>
+    </plurals>
+    <string name="comeback_today">Bắt đầu lại từ hôm nay.</string>
+    <string name="comeback_tomorrow">Bắt đầu lại từ ngày mai.</string>
+    <string name="comeback_on">Bắt đầu lại vào %1$s.</string>
+    <string name="comeback_line">%1$s %2$s</string>
+
+    <!-- Sticker page (G09) -->
+    <string name="stickers_title">Trang nhãn dán</string>
+    <string name="stickers_support">Nhãn dán thói quen theo từng tháng</string>
+    <string name="stickers_all_habits">Mọi thói quen</string>
+    <plurals name="stickers_this_page">
+        <item quantity="other">nhãn dán trên trang này</item>
+    </plurals>
+    <string name="sticker_day_more">+%1$d</string>
+    <string name="stickers_legend_missed">Ngày không làm gì</string>
+    <string name="stickers_pick_hint">Chạm vào một ngày để xem nhãn dán.</string>
+    <plurals name="stickers_day_done">
+        <item quantity="other">Xong %1$d trên %2$d thói quen</item>
+    </plurals>
+    <plurals name="stickers_day_so_far">
+        <item quantity="other">Đến giờ xong %1$d trên %2$d thói quen</item>
+    </plurals>
+    <string name="stickers_day_nothing_due">Ngày đó không có thói quen</string>
+    <string name="stickers_day_skipped">%1$s, bỏ qua</string>
+    <string name="stickers_day_spoken">%1$s, %2$s</string>
+    <string name="stickers_empty_title">Chưa có nhãn dán</string>
+    <string name="stickers_empty_body">Thêm một thói quen và điểm danh: mỗi ngày làm được sẽ dán một nhãn lên trang này.</string>
+
+    <!-- F09 Demo data -->
+    <string name="demo_category_university">Đại học</string>
+    <string name="demo_category_trip">Chuyến đi Phú Quốc</string>
+    <string name="demo_habit_read">Đọc sách 20 phút</string>
+    <string name="demo_habit_water">Uống 8 ly nước</string>
+    <string name="demo_habit_gym">Tập thể dục</string>
+    <string name="demo_habit_english">Học tiếng Anh</string>
+    <string name="demo_habit_sleep">Lên giường trước 23:00</string>
+    <string name="demo_skip_note">Đau đầu gối, nghỉ</string>
+    <string name="demo_todo_report">Nộp báo cáo thực hành</string>
+    <string name="demo_todo_library">Trả sách thư viện</string>
+    <string name="demo_todo_homework">Nộp bài tập nhóm</string>
+    <string name="demo_todo_groceries">Mua sữa và trứng</string>
+    <string name="demo_todo_meeting">Họp nhóm đồ án</string>
+    <string name="demo_todo_plants">Tưới cây</string>
+    <string name="demo_todo_ferry">Đặt vé tàu</string>
+    <string name="demo_todo_bus_pass">Gia hạn vé xe buýt</string>
+    <string name="demo_todo_packing">Lên danh sách đồ mang theo</string>
+    <string name="demo_todo_sunscreen">Mua kem chống nắng</string>
+    <string name="demo_todo_hotel">Đặt khách sạn</string>
+    <string name="demo_todo_slides">Làm xong slide thuyết trình</string>
+    <string name="demo_todo_electricity">Đóng tiền điện</string>
+    <string name="demo_todo_course">Đăng ký học phần kỳ sau</string>
+    <string name="demo_todo_bike">Sửa xe đạp</string>
+
+    <!-- G03 Break from habits -->
+    <string name="break_title">Tạm nghỉ</string>
+    <string name="break_intro">Dành cho Tết, chuyến đi hoặc những ngày ốm. Mọi thói quen tạm dừng trong các ngày này: không nhắc, chuỗi giữ nguyên và không tính vào tỷ lệ. Vẫn có thể điểm danh.</string>
+    <string name="break_first_day">Ngày đầu tiên</string>
+    <string name="break_last_day">Ngày cuối cùng</string>
+    <plurals name="break_length">
+        <item quantity="other">Nghỉ %d ngày</item>
+    </plurals>
+    <string name="break_range">%1$s – %2$s</string>
+    <string name="break_tet">Nghỉ Tết: %1$s</string>
+    <string name="break_use">Dùng</string>
+    <string name="break_on_until">Đang tạm nghỉ. Ngày cuối: %1$s</string>
+    <string name="break_planned">Sẽ tạm nghỉ: %1$s</string>
+    <string name="break_start">Bắt đầu nghỉ</string>
+    <string name="break_plan">Đặt lịch nghỉ</string>
+    <string name="break_save">Lưu thay đổi</string>
+    <string name="break_end_now">Kết thúc nghỉ ngay</string>
+    <string name="break_call_off">Hủy lịch nghỉ</string>
+    <string name="break_saved">Đã lưu lịch nghỉ. Các chuỗi ngày vẫn an toàn.</string>
+    <string name="break_ended">Các thói quen đã trở lại</string>
+    <string name="break_called_off">Đã hủy lịch nghỉ</string>
+    <string name="break_change">Thay đổi</string>
+    <string name="break_habit_today">Hôm nay đang nghỉ. Vẫn có thể điểm danh và vẫn được tính.</string>
+    <string name="break_error_start_in_past">Chọn hôm nay hoặc một ngày sau đó</string>
+    <string name="break_error_end">Chọn ngày không trước ngày đầu tiên</string>
+    <string name="break_error_end_in_past">Chọn hôm nay hoặc một ngày sau đó</string>
+    <string name="break_error_too_long">Nghỉ tối đa %1$d ngày. Nếu lâu hơn, hãy lưu trữ thói quen.</string>
+
+    <!-- G04 Focus timer -->
+    <string name="focus_title">Đồng hồ tập trung</string>
+    <string name="focus_channel_description">Khi một phiên tập trung hoặc giờ nghỉ kết thúc</string>
+    <string name="focus_row_support">Làm việc không bị xao nhãng</string>
+    <string name="focus_length">Trong bao lâu</string>
+    <string name="focus_minutes">%1$d phút</string>
+    <string name="focus_break_after">Sau đó có thể nghỉ %1$d phút.</string>
+    <string name="focus_counts_one">Mỗi phiên hoàn thành cộng thêm một lần cho hôm nay.</string>
+    <string name="focus_notifications_off">Thông báo đang tắt, nên sẽ không có tiếng báo khi hết giờ.</string>
+    <string name="focus_may_be_late">Android có thể báo hết giờ trễ vài phút.</string>
+    <string name="focus_turn_on">Bật</string>
+    <string name="focus_start">Bắt đầu</string>
+    <string name="focus_pause">Tạm dừng</string>
+    <string name="focus_resume">Tiếp tục</string>
+    <string name="focus_stop">Dừng</string>
+    <string name="focus_running">Đang tập trung</string>
+    <string name="focus_on_break">Nghỉ</string>
+    <string name="focus_paused">Đang tạm dừng</string>
+    <string name="focus_time_up">Hết giờ</string>
+    <string name="focus_break_up">Hết giờ nghỉ</string>
+    <string name="focus_left_spoken">Còn %1$s</string>
+    <string name="focus_over_title">Hết giờ: %1$s</string>
+    <string name="focus_over_body">Đã tập trung %1$d phút. Chạm để tiếp tục.</string>
+    <string name="focus_counted">Đã tính: hôm nay %1$d trên %2$d</string>
+    <string name="focus_break_over_title">Hết giờ nghỉ</string>
+    <string name="focus_break_over_body">Sẵn sàng cho phiên tiếp theo?</string>
+    <string name="focus_start_break">Nghỉ %1$d phút</string>
+    <string name="focus_again">Tập trung tiếp</string>
+    <string name="focus_finish">Kết thúc</string>
+    <string name="focus_other_running">Đồng hồ này vẫn đang chạy. Dừng lại để bắt đầu đồng hồ khác.</string>
+    <string name="focus_checked_in">Đã điểm danh hôm nay</string>
+    <string name="focus_todo_done">Đã đánh dấu xong</string>
+    <string name="focus_today_running">Đang tập trung: %1$s, đến %2$s</string>
+    <string name="focus_today_break">Đang nghỉ giữa phiên đến %1$s</string>
+    <string name="focus_today_paused">Tạm dừng tập trung: %1$s</string>
+    <string name="focus_today_over">Hết giờ tập trung: %1$s</string>
+    <string name="focus_open">Mở</string>
+
+    <!-- G05 Quick add -->
+    <string name="quick_add_found">%1$s: “%2$s”</string>
+    <string name="quick_add_use">Dùng</string>
+
+    <!-- G08 Habit time -->
+    <string name="habit_time_hint">Hiện trong Google Calendar khi bật thói quen ở đó</string>
+
+    <!-- S16 AI planner (H) -->
+    <string name="plan_title">Lập kế hoạch với AI</string>
+    <string name="plan_goal">Mục tiêu</string>
+    <string name="plan_goal_hint">4 ngày nữa tôi đi Phú Quốc, sẽ đi bơi và tham quan, giúp tôi lên kế hoạch</string>
+    <string name="plan_intro">Viết điều muốn làm và khi nào. AI sẽ soạn bản nháp công việc và thói quen, chưa có gì được thêm cho đến khi chọn.</string>
+    <string name="plan_privacy">Chỉ nội dung này được gửi đến dịch vụ AI, không gửi công việc hay thói quen. Đừng ghi thông tin riêng tư.</string>
+    <string name="plan_draft">Soạn kế hoạch</string>
+    <string name="plan_notice_title">Mục tiêu sẽ được gửi đến dịch vụ AI</string>
+    <string name="plan_notice_body">Nội dung đã nhập được gửi qua internet đến máy chủ của chúng tôi, rồi đến Groq, dịch vụ AI soạn bản nháp. Công việc, thói quen và điểm danh vẫn ở trên điện thoại này.</string>
+    <string name="plan_notice_accept">Tiếp tục</string>
+    <string name="plan_drafting">Đang soạn kế hoạch. Có thể mất đến một phút.</string>
+    <string name="plan_offline">Đang không có mạng. Lập kế hoạch cần internet, mọi chức năng khác vẫn dùng được.</string>
+    <string name="plan_unavailable">Hiện chưa lập kế hoạch được. Hãy thử lại sau ít phút.</string>
+    <string name="plan_daily_limit">Đã dùng hết lượt lập kế hoạch hôm nay. Hãy thử lại vào ngày mai.</string>
+    <string name="plan_too_vague">Hãy viết rõ hơn một chút về điều muốn làm.</string>
+    <string name="plan_refused">AI không thể lập kế hoạch cho việc này. Hãy thử mục tiêu khác.</string>
+    <string name="plan_review_title">Xem lại bản nháp</string>
+    <string name="plan_review_body">Bỏ chọn những gì không cần. Chạm vào một mục để sửa. AI có thể sai, nên hãy kiểm tra ngày giờ.</string>
+    <string name="plan_assumed">AI tự đoán: %1$s</string>
+    <string name="plan_category">Danh mục cho công việc (không bắt buộc)</string>
+    <string name="plan_kept">%1$d trên %2$d</string>
+    <string name="plan_keep_spoken">Thêm %1$s</string>
+    <plurals name="plan_add">
+        <item quantity="other">Thêm %1$d mục</item>
+    </plurals>
+    <string name="plan_add_none">Chọn ít nhất một mục để thêm</string>
+    <string name="plan_fix_first">Hãy sửa hoặc bỏ chọn các mục màu đỏ trước.</string>
+    <string name="plan_discard_title">Bỏ bản nháp này?</string>
+    <string name="plan_discard_body">Soạn bản nháp khác sẽ tính thêm một lượt của hôm nay.</string>
+    <string name="plan_edit_todo">Sửa công việc</string>
+    <string name="plan_edit_habit">Sửa thói quen</string>
+    <string name="plan_edit_save">Lưu thay đổi</string>
+    <string name="plan_added_title">Đã thêm kế hoạch</string>
+    <string name="plan_added_todos_in">%1$s trong “%2$s”</string>
+    <string name="plan_added_both">%1$s và %2$s.</string>
+    <string name="plan_added_one">%1$s.</string>
+    <string name="plan_open_category">Mở “%1$s”</string>
+    <string name="plan_undo">Hoàn tác tất cả</string>
+    <string name="plan_undone">Không giữ lại gì. Bản nháp vẫn còn ở đây.</string>
+
+    <!-- W01 home screen widget -->
+    <string name="widget_name">Thói quen hôm nay</string>
+    <string name="widget_description">Điểm danh thói quen ngay từ màn hình chính</string>
+    <string name="widget_progress">Xong %1$d trên %2$d</string>
+    <string name="widget_empty">Hôm nay không có thói quen</string>
+    <string name="widget_failed">Chưa tải được. Chạm để mở ứng dụng.</string>
+</resources>

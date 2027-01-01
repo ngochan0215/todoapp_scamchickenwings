@@ -1,11 +1,11 @@
 package com.scamchickenwings.todoapp.ui.todo
 
 import android.content.res.Resources
-import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.core.time.shortDate
 import com.scamchickenwings.todoapp.domain.model.TodoPriority
 import com.scamchickenwings.todoapp.ui.components.DeadlineTone
 import com.scamchickenwings.todoapp.ui.habit.currentLocale
@@ -20,15 +20,13 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** A deadline as the design writes it, "Thu 17 Dec", in the phone's language; with the year when it is not this year. */
+/** A deadline as the design writes it, "Thu 17 Dec", in the app's language; with the year when it is not this year. */
 @Composable
 fun formatDueDate(date: LocalDate, today: LocalDate): String = formatDueDate(date, today, currentLocale())
 
 /** The same outside composition, for snackbars. */
-fun formatDueDate(date: LocalDate, today: LocalDate, locale: Locale): String {
-    val skeleton = if (date.year == today.year) "EEEdMMM" else "EEEdMMMyyyy"
-    return date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale))
-}
+fun formatDueDate(date: LocalDate, today: LocalDate, locale: Locale): String =
+    shortDate(date, locale, withYear = date.year != today.year)
 
 /** "14:00", or "14:00 – 15:30" with an end time. */
 @Composable

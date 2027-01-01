@@ -9,7 +9,9 @@ import com.scamchickenwings.todoapp.data.local.CheckConstraints
 import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
 import com.scamchickenwings.todoapp.data.repository.InMemoryDataStore
+import com.scamchickenwings.todoapp.data.repository.LanguageRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
+import com.scamchickenwings.todoapp.domain.model.AppLanguage
 import com.scamchickenwings.todoapp.domain.model.HabitDraft
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
 import com.scamchickenwings.todoapp.reminder.FakeReminders
@@ -38,6 +40,7 @@ class WidgetSourceTest {
     private lateinit var db: AppDatabase
     private lateinit var habits: HabitRepository
     private lateinit var settings: SettingsRepository
+    private val languages = LanguageRepository(RuntimeEnvironment.getApplication())
     private lateinit var source: WidgetSource
 
     @Before fun setUp() {
@@ -47,7 +50,7 @@ class WidgetSourceTest {
         val reminders = FakeReminders(db, clock)
         habits = HabitRepository(db, TodayProvider(clock), clock, reminders.repository, FakeCalendarSyncScheduler())
         settings = SettingsRepository(SettingsDataStore(InMemoryDataStore())) { }
-        source = WidgetSource(habits, settings, TodayTicker(clock) { emptyFlow() })
+        source = WidgetSource(habits, settings, languages, TodayTicker(clock) { emptyFlow() })
     }
 
     @After fun tearDown() = db.close()
@@ -58,12 +61,14 @@ class WidgetSourceTest {
         HabitDraft(name = name, icon = "star", color = "#FF5C93", startDate = monday, targetCount = target),
     )
 
-    @Test fun `it shows today's habits in the theme of the app`() = runBlocking {
+    @Test fun `it shows today's habits in the theme and language of the app`() = runBlocking {
         create("Read")
         settings.setThemeMode(ThemeMode.DARK)
+        languages.set(AppLanguage.VIETNAMESE)
         val state = shown()
         assertEquals(monday, state.date)
         assertEquals(ThemeMode.DARK, state.theme)
+        assertEquals(AppLanguage.VIETNAMESE, state.language)
         assertEquals(listOf("Read" to TileState.Due), state.habits.map { it.habit.name to it.state })
     }
 

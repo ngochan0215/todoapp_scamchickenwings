@@ -8,7 +8,6 @@ import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
 import com.scamchickenwings.todoapp.domain.model.AddedPlan
 import com.scamchickenwings.todoapp.domain.model.Plan
 import java.time.Clock
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +24,7 @@ class PlanRepository @Inject constructor(
     private val categories: CategoryRepository,
     private val todos: TodoRepository,
     private val habits: HabitRepository,
+    private val languages: LanguageRepository,
     private val today: TodayProvider,
     private val clock: Clock,
 ) {
@@ -35,7 +35,7 @@ class PlanRepository @Inject constructor(
 
     /** H01, H06. Changes nothing in the app. Throws PlanException when there is no draft. */
     suspend fun draft(goal: String): Plan =
-        api.draft(goal.trim(), today.today(), clock.zone, Locale.getDefault().toLanguageTag(), store.plannerDeviceId())
+        api.draft(goal.trim(), today.today(), clock.zone, languages.currentTag(), store.plannerDeviceId())
 
     /**
      * H03: adds the ticked items, all of them or none. A category that already has the name is used

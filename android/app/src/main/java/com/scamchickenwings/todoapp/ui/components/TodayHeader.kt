@@ -161,7 +161,7 @@ fun DateSticker(date: LocalDate, modifier: Modifier = Modifier, onTearOff: (() -
             ) {
                 val month = date.month.getDisplayName(TextStyle.SHORT, locale).trimEnd('.')
                 Text(
-                    "$month ${date.year}".uppercase(locale),
+                    stringResource(R.string.date_sticker_month, month, date.year, date.monthValue).uppercase(locale),
                     style = TodoTheme.type.stickerMonth,
                     color = TodoTheme.colors.onBrandField,
                     maxLines = 1,

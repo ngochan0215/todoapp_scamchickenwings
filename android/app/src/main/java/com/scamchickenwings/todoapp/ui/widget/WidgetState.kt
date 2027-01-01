@@ -4,7 +4,9 @@ import android.database.SQLException
 import android.util.Log
 import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.HabitRepository
+import com.scamchickenwings.todoapp.data.repository.LanguageRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
+import com.scamchickenwings.todoapp.domain.model.AppLanguage
 import com.scamchickenwings.todoapp.domain.model.HabitRuleException
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
 import com.scamchickenwings.todoapp.ui.dashboard.TodayHabit
@@ -25,7 +27,8 @@ import kotlinx.coroutines.flow.retryWhen
 /** What the home screen widget shows (W01). */
 sealed interface WidgetState {
     /** [habits] are the tiles of the Today screen, in the same order. */
-    data class Loaded(val date: LocalDate, val habits: List<TodayHabit>, val theme: ThemeMode) : WidgetState
+    data class Loaded(val date: LocalDate, val habits: List<TodayHabit>, val theme: ThemeMode, val language: AppLanguage) :
+        WidgetState
     data object Failed : WidgetState
 }
 
@@ -35,17 +38,19 @@ class WidgetSource
 constructor(
     private val habits: HabitRepository,
     private val settings: SettingsRepository,
+    private val languages: LanguageRepository,
     private val ticker: TodayTicker,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observe(): Flow<WidgetState> =
         ticker.observe()
             .flatMapLatest { today ->
-                combine<_, _, _, WidgetState>(
+                combine<_, _, _, _, WidgetState>(
                     habits.observeHabits(),
                     habits.observeLogsOn(today),
                     settings.themeMode,
-                ) { list, logs, theme -> WidgetState.Loaded(today, todayHabits(list, logs, today), theme) }
+                    languages.language,
+                ) { list, logs, theme, language -> WidgetState.Loaded(today, todayHabits(list, logs, today), theme, language) }
             }
             .distinctUntilChanged()
             // F12: no "Try again" here, so it tries by itself.

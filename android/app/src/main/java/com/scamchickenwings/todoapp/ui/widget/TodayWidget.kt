@@ -2,8 +2,8 @@ package com.scamchickenwings.todoapp.ui.widget
 
 import android.content.Context
 import android.content.Intent
-import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,6 +46,9 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.scamchickenwings.todoapp.MainActivity
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.core.language.inAppLanguage
+import com.scamchickenwings.todoapp.core.language.inLanguage
+import com.scamchickenwings.todoapp.core.time.shortDate
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
 import com.scamchickenwings.todoapp.reminder.ReminderLink
 import com.scamchickenwings.todoapp.ui.components.HabitIcon
@@ -59,7 +62,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.first
 
 /** Glance builds the widget and its actions itself, so they ask Hilt for what they need. */
@@ -86,7 +88,12 @@ class TodayWidget : GlanceAppWidget() {
         val first = states.first() // read before drawing, so the widget never shows an empty frame
         provideContent {
             val state by remember { states }.collectAsState(first)
-            WidgetContent(state)
+            val context = LocalContext.current
+            // The launcher's context is in the phone's language, not the app's.
+            val texts = remember(context, state) {
+                (state as? WidgetState.Loaded)?.let { context.inLanguage(it.language) } ?: context.inAppLanguage()
+            }
+            CompositionLocalProvider(LocalContext provides texts) { WidgetContent(state) }
         }
     }
 }
@@ -138,7 +145,7 @@ internal fun WidgetContent(state: WidgetState) {
 private fun Header(state: WidgetState.Loaded, colors: WidgetColors) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0]
-    val date = state.date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale))
+    val date = shortDate(state.date, locale)
     val progress = progressOf(state.habits)
     Row(
         GlanceModifier.fillMaxWidth().padding(vertical = Spacing.x8).clickable(actionStartActivity(openApp(context))),

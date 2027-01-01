@@ -34,6 +34,7 @@ import androidx.compose.ui.text.toUpperCase
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.domain.model.AppLanguage
 import com.scamchickenwings.todoapp.domain.model.CalendarStatus
 import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import com.scamchickenwings.todoapp.domain.model.Settings
@@ -69,6 +70,7 @@ fun SettingsRoute(
 ) {
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
     val habitBreak by viewModel.habitBreak.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val reminders by reminderViewModel.status.collectAsStateWithLifecycle()
@@ -89,6 +91,7 @@ fun SettingsRoute(
     SettingsScreen(
         calendar = calendar,
         settings = settings,
+        language = language,
         habitBreak = habitBreak,
         remindersOn = reminders?.remindersOn,
         busy = busy,
@@ -100,6 +103,7 @@ fun SettingsRoute(
             openArchived = onOpenArchived,
             openBreak = onOpenBreak,
             themeMode = viewModel::setThemeMode,
+            language = viewModel::setLanguage,
             weekStart = viewModel::setWeekStart,
             defaultRemindTime = viewModel::setDefaultRemindTime,
             loadDemoData = viewModel::loadDemoData,
@@ -115,6 +119,7 @@ class SettingsActions(
     val openArchived: () -> Unit,
     val openBreak: () -> Unit,
     val themeMode: (ThemeMode) -> Unit,
+    val language: (AppLanguage) -> Unit,
     val weekStart: (DayOfWeek) -> Unit,
     val defaultRemindTime: (LocalTime) -> Unit,
     val loadDemoData: () -> Unit,
@@ -128,6 +133,7 @@ private enum class SettingsDialog { RemindTime, Demo, DeleteAll }
 fun SettingsScreen(
     calendar: CalendarStatus?,
     settings: Settings?,
+    language: AppLanguage,
     habitBreak: HabitBreak?,
     remindersOn: Boolean?,
     busy: Boolean,
@@ -153,6 +159,8 @@ fun SettingsScreen(
             RootTopBar(stringResource(R.string.nav_settings))
             SettingsGroup(stringResource(R.string.settings_appearance)) {
                 ThemeChoice(settings?.themeMode, actions.themeMode)
+                RowDivider()
+                LanguageChoice(language, actions.language)
                 RowDivider()
                 WeekStartChoice(settings?.weekStartDay, actions.weekStart)
             }
@@ -341,6 +349,18 @@ private fun ThemeChoice(themeMode: ThemeMode?, onThemeMode: (ThemeMode) -> Unit)
     )
 }
 
+/** Not in Figma: follows "Theme". Each language is written in itself, so it can be found from any other. */
+@Composable
+private fun LanguageChoice(language: AppLanguage, onLanguage: (AppLanguage) -> Unit) {
+    val languages = AppLanguage.entries
+    LabelledSegment(
+        label = stringResource(R.string.settings_language),
+        options = languages.map { stringResource(it.label) },
+        selectedIndex = languages.indexOf(language),
+        onSelect = { onLanguage(languages[it]) },
+    )
+}
+
 /** The two first days in use; the week rows, the calendars and the report follow it. */
 @Composable
 private fun WeekStartChoice(weekStart: DayOfWeek?, onWeekStart: (DayOfWeek) -> Unit) {
@@ -370,4 +390,11 @@ private val ThemeMode.label: Int
         ThemeMode.SYSTEM -> R.string.settings_theme_system
         ThemeMode.LIGHT -> R.string.settings_theme_light
         ThemeMode.DARK -> R.string.settings_theme_dark
+    }
+
+private val AppLanguage.label: Int
+    get() = when (this) {
+        AppLanguage.SYSTEM -> R.string.settings_language_system
+        AppLanguage.ENGLISH -> R.string.settings_language_english
+        AppLanguage.VIETNAMESE -> R.string.settings_language_vietnamese
     }

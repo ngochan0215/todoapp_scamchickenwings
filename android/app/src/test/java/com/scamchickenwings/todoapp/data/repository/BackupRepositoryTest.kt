@@ -79,7 +79,7 @@ class BackupRepositoryTest {
         categories = CategoryRepository(db, clock)
         calendar = CalendarRepository(db, store, FakeCalendarAccess(), google, calendarSync, TodayProvider(clock), clock)
         backup = BackupRepository(context, db, store, reminders.repository, calendarSync, focus.repository, clock)
-        userData = UserDataRepository(db, store, reminders.repository, calendar, calendarSync, DemoContent(context), focus.repository, clock)
+        userData = UserDataRepository(db, store, reminders.repository, calendar, calendarSync, DemoContent(context), focus.repository, LanguageRepository(context), clock)
     }
 
     @After fun tearDown() = db.close()

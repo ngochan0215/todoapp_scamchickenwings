@@ -1,6 +1,8 @@
 package com.scamchickenwings.todoapp
 
+import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -13,7 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.scamchickenwings.todoapp.core.language.activityLanguageOverride
 import com.scamchickenwings.todoapp.data.calendar.CalendarSyncScheduler
+import com.scamchickenwings.todoapp.data.repository.LanguageRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.domain.model.ThemeMode
 import com.scamchickenwings.todoapp.reminder.ReminderLink
@@ -21,18 +25,30 @@ import com.scamchickenwings.todoapp.ui.navigation.AppNavHost
 import com.scamchickenwings.todoapp.ui.theme.TodoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var calendarSync: CalendarSyncScheduler
     @Inject lateinit var settingsRepository: SettingsRepository
+    @Inject lateinit var languages: LanguageRepository
 
     /** D04: from the notification that was tapped, until the app has opened it. */
     private var link by mutableStateOf<ReminderLink?>(null)
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        newBase.activityLanguageOverride()?.let(::applyOverrideConfiguration)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        languages.refresh()
+        // From Android 13 the system restarts the activity when the language changes.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            lifecycleScope.launch { languages.language.drop(1).collect { recreate() } }
+        }
         enableEdgeToEdge()
         // After a rotation the back stack is restored, with the link already in it.
         if (savedInstanceState == null) link = ReminderLink.from(intent)

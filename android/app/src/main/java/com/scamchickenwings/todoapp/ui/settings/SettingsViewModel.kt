@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.scamchickenwings.todoapp.core.time.TodayTicker
 import com.scamchickenwings.todoapp.data.repository.CalendarRepository
 import com.scamchickenwings.todoapp.data.repository.HabitBreakRepository
+import com.scamchickenwings.todoapp.data.repository.LanguageRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.UserDataRepository
+import com.scamchickenwings.todoapp.domain.model.AppLanguage
 import com.scamchickenwings.todoapp.domain.model.CalendarStatus
 import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import com.scamchickenwings.todoapp.domain.model.Settings
@@ -37,6 +39,7 @@ enum class SettingsEvent { DEMO_LOADED, ALL_DELETED, CALENDAR_NOT_DELETED, FAILE
 class SettingsViewModel @Inject constructor(
     calendarRepository: CalendarRepository,
     private val settingsRepository: SettingsRepository,
+    private val languages: LanguageRepository,
     private val userData: UserDataRepository,
     breaks: HabitBreakRepository,
     ticker: TodayTicker,
@@ -46,6 +49,8 @@ class SettingsViewModel @Inject constructor(
 
     val settings: StateFlow<Settings?> =
         settingsRepository.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val language: StateFlow<AppLanguage> = languages.language
 
     /** G03: the break under way or ahead. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,6 +70,8 @@ class SettingsViewModel @Inject constructor(
     val events: Flow<SettingsEvent> = _events.receiveAsFlow()
 
     fun setThemeMode(mode: ThemeMode) = run { settingsRepository.setThemeMode(mode); null }
+
+    fun setLanguage(language: AppLanguage) = languages.set(language)
 
     fun setWeekStart(day: DayOfWeek) = run { settingsRepository.setWeekStartDay(day); null }
 

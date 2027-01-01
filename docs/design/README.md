@@ -102,7 +102,9 @@ themed M3 pickers), import preview, onboarding, phase-2 accounts and sync.
 - Build the custom pieces as composables: `TodoCheckbox`, `HabitSticker`, `DateSticker`, `WeekStrip`, `DeadlineTag`,
   `PriorityTag`, `DayCell`, `TodoRow`, `HabitRow`. Everything else is a themed M3 component.
 - Map repository errors (`HabitError`) to the messages shown in S08 and S11.
-- Strings in the designs are English; put them in `strings.xml` so a Vietnamese translation can follow.
+- Strings in the designs are English. The app also has Vietnamese: every new text goes in both
+  `values/strings.xml` and `values-vi/strings.xml`, with the words of the "Vietnamese text check" frame.
+- The language choice in Settings (S06) is not drawn: it follows the "Theme" segment.
 - Respect `themeMode` and `weekStartDay` from settings in every screen.
 
 ## 8. Limitations and unresolved decisions
@@ -117,4 +119,4 @@ themed M3 pickers), import preview, onboarding, phase-2 accounts and sync.
 - v2 was chosen through Impeccable's direction round; its finish review results are in the final
   report of that change, not here.
 - Open: Settings as a tab or a top-bar icon; how weekly repeating todos appear when done; import
-  replace vs merge; first-run experience; final UI language(s).
+  replace vs merge; first-run experience.

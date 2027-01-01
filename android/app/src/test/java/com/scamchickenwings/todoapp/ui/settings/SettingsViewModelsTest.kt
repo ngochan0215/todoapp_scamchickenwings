@@ -9,7 +9,9 @@ import android.net.Uri
 import com.scamchickenwings.todoapp.data.calendar.AccessResult
 import com.scamchickenwings.todoapp.data.demo.DemoContent
 import com.scamchickenwings.todoapp.data.repository.BackupRepository
+import com.scamchickenwings.todoapp.data.repository.LanguageRepository
 import com.scamchickenwings.todoapp.data.repository.UserDataRepository
+import com.scamchickenwings.todoapp.domain.model.AppLanguage
 import com.scamchickenwings.todoapp.domain.model.BackupError
 import com.scamchickenwings.todoapp.domain.model.CalendarStatus
 import com.scamchickenwings.todoapp.domain.model.ExportFormat
@@ -41,13 +43,15 @@ import org.robolectric.shadows.ShadowAlarmManager
 class SettingsViewModelsTest : ViewModelTest() {
     private val app: Application = RuntimeEnvironment.getApplication()
 
+    private val languages = LanguageRepository(app)
+
     private fun userData() =
-        UserDataRepository(db, reminders.settings, reminders.repository, calendar, sync, DemoContent(app), focus.repository, clock)
+        UserDataRepository(db, reminders.settings, reminders.repository, calendar, sync, DemoContent(app), focus.repository, languages, clock)
 
     // S06
 
     @Test fun `settings are written and read back`() {
-        val vm = SettingsViewModel(calendar, settings, userData(), breaks, ticker)
+        val vm = SettingsViewModel(calendar, settings, languages, userData(), breaks, ticker)
         val state = vm.settings.watch()
         assertEquals(CalendarStatus.NotConnected, vm.calendar.watch().await { it != null })
         vm.setThemeMode(ThemeMode.DARK)
@@ -58,8 +62,19 @@ class SettingsViewModelsTest : ViewModelTest() {
         assertEquals(DayOfWeek.SUNDAY, saved.weekStartDay)
     }
 
+    @Test fun `the language is the phone's until one is chosen, and again after everything is deleted`() {
+        val vm = SettingsViewModel(calendar, settings, languages, userData(), breaks, ticker)
+        assertEquals(AppLanguage.SYSTEM, vm.language.value)
+        vm.setLanguage(AppLanguage.VIETNAMESE)
+        assertEquals(AppLanguage.VIETNAMESE, vm.language.value)
+        val events = vm.events.record()
+        vm.deleteAll(deleteCalendar = false)
+        assertEquals(SettingsEvent.ALL_DELETED, events.next())
+        assertEquals(AppLanguage.SYSTEM, vm.language.value)
+    }
+
     @Test fun `demo data goes in once, however often it is tapped, and everything can be deleted`() {
-        val vm = SettingsViewModel(calendar, settings, userData(), breaks, ticker)
+        val vm = SettingsViewModel(calendar, settings, languages, userData(), breaks, ticker)
         val state = vm.settings.watch()
         val events = vm.events.record()
         vm.loadDemoData()
@@ -78,7 +93,7 @@ class SettingsViewModelsTest : ViewModelTest() {
     }
 
     @Test fun `delete all says when the Google calendar stayed, and when the database refused`() {
-        val vm = SettingsViewModel(calendar, settings, userData(), breaks, ticker)
+        val vm = SettingsViewModel(calendar, settings, languages, userData(), breaks, ticker)
         val events = vm.events.record()
         assertTrue(await { calendar.connect(AccessResult.Granted("good"), "Todo App") })
         google.offline = true

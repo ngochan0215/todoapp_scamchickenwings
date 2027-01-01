@@ -1,7 +1,6 @@
 package com.scamchickenwings.todoapp.ui.habit
 
 import android.text.format.DateFormat
-import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -52,9 +51,10 @@ fun daysText(mask: Int): String {
     }
 }
 
-/** A date as people read it, in the device's language, e.g. "Dec 14, 2026". */
+/** A date as people read it, in the app's language, e.g. "Dec 14, 2026". */
+@Composable
 fun formatDate(date: LocalDate): String =
-    date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(currentLocale()))
 
 /** The message for a failed check-in or undo (S03, S07). */
 val HabitError?.checkInMessage: Int
@@ -82,10 +82,11 @@ fun formatTime(time: LocalTime): String {
 @Composable
 fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
 
-/** "25 Dec, 14:05" in the phone's language and 12 or 24 hour setting. */
+/** "25 Dec, 14:05" in the app's language and the phone's 12 or 24 hour setting. */
 @Composable
-fun formatMoment(millis: Long): String = DateUtils.formatDateTime(
-    LocalContext.current,
-    millis,
-    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR,
-)
+fun formatMoment(millis: Long): String {
+    val locale = currentLocale()
+    val skeleton = if (DateFormat.is24HourFormat(LocalContext.current)) "dMMMHHmm" else "dMMMhmm"
+    val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
+    return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(pattern, locale))
+}

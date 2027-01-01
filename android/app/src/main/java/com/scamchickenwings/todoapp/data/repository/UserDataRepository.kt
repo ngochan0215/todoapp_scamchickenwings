@@ -7,6 +7,7 @@ import com.scamchickenwings.todoapp.data.demo.DemoData
 import com.scamchickenwings.todoapp.data.export.TableRows
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.prefs.SettingsDataStore
+import com.scamchickenwings.todoapp.domain.model.AppLanguage
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,6 +27,7 @@ constructor(
     private val calendarSync: CalendarSyncScheduler,
     private val demo: DemoContent,
     private val focus: FocusRepository,
+    private val languages: LanguageRepository,
     private val clock: Clock,
 ) {
     /** P09: adds to what is already there. Past check-ins are written directly, because check-in is for today only. */
@@ -51,6 +53,7 @@ constructor(
         old.forEach { reminders.cancel(it) }
         focus.clear()
         store.clear()
+        languages.set(AppLanguage.SYSTEM)
         true
     }
 }

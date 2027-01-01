@@ -9,6 +9,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.scamchickenwings.todoapp.MainActivity
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.core.language.inAppLanguage
+import com.scamchickenwings.todoapp.core.time.shortDate
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.LocalTime
@@ -38,12 +40,15 @@ interface ReminderNotifier {
 class SystemReminderNotifier @Inject constructor(@ApplicationContext private val context: Context) : ReminderNotifier {
     private val manager = NotificationManagerCompat.from(context)
 
+    /** In the language chosen in the app. */
+    private val texts get() = context.inAppLanguage()
+
     /** D11: without a channel Android 8+ shows nothing. Creating it again changes nothing. */
     fun createChannel() {
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(REMINDER_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_HIGH)
-                .setName(context.getString(R.string.reminder_channel))
-                .setDescription(context.getString(R.string.reminder_channel_description))
+                .setName(texts.getString(R.string.reminder_channel))
+                .setDescription(texts.getString(R.string.reminder_channel_description))
                 .build(),
         )
     }
@@ -54,9 +59,9 @@ class SystemReminderNotifier @Inject constructor(@ApplicationContext private val
         val target = notice.target
         val done = when (target) {
             is NoticeTarget.Habit ->
-                if (target.targetCount > 1) context.getString(R.string.habit_add_one, target.count, target.targetCount)
-                else context.getString(R.string.check_in_action)
-            is NoticeTarget.Todo -> context.getString(R.string.todo_mark_done)
+                if (target.targetCount > 1) texts.getString(R.string.habit_add_one, target.count, target.targetCount)
+                else texts.getString(R.string.check_in_action)
+            is NoticeTarget.Todo -> texts.getString(R.string.todo_mark_done)
         }
         val notification = NotificationCompat.Builder(context, REMINDER_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bell)
@@ -67,7 +72,7 @@ class SystemReminderNotifier @Inject constructor(@ApplicationContext private val
             .setAutoCancel(true)
             .setContentIntent(openIntent(notice))
             .addAction(0, done, actionIntent(ACTION_COMPLETE, notice))
-            .addAction(0, context.getString(R.string.reminder_snooze), actionIntent(ACTION_SNOOZE, notice))
+            .addAction(0, texts.getString(R.string.reminder_snooze), actionIntent(ACTION_SNOOZE, notice))
             .build()
         try {
             manager.notify(notice.reminderId, notification)
@@ -79,29 +84,27 @@ class SystemReminderNotifier @Inject constructor(@ApplicationContext private val
     override fun cancel(reminderId: Int) = manager.cancel(reminderId)
 
     private fun text(target: NoticeTarget): String = when (target) {
-        is NoticeTarget.Habit -> context.getString(R.string.reminder_habit_text)
+        is NoticeTarget.Habit -> texts.getString(R.string.reminder_habit_text)
         is NoticeTarget.Todo -> {
             val today = LocalDate.now()
             val date = target.dueDate
-            val time = target.dueTime?.let { format(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a").format(it) }
+            val time = target.dueTime?.let { it.format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a", locale)) }
             when {
-                date == null -> context.getString(R.string.reminder_todo_text)
-                date == today && time != null -> context.getString(R.string.reminder_due, context.getString(R.string.todo_due_today_at, time))
-                date == today -> context.getString(R.string.reminder_due, context.getString(R.string.todo_due_today))
+                date == null -> texts.getString(R.string.reminder_todo_text)
+                date == today && time != null -> texts.getString(R.string.reminder_due, texts.getString(R.string.todo_due_today_at, time))
+                date == today -> texts.getString(R.string.reminder_due, texts.getString(R.string.todo_due_today))
                 else -> {
-                    val day = format(DateFormat.getBestDateTimePattern(locale, "EEEdMMM")).format(date)
-                    context.getString(
+                    val day = shortDate(date, locale)
+                    texts.getString(
                         R.string.reminder_due,
-                        if (time == null) day else context.getString(R.string.todo_due_on_at, day, time),
+                        if (time == null) day else texts.getString(R.string.todo_due_on_at, day, time),
                     )
                 }
             }
         }
     }
 
-    private val locale: Locale get() = context.resources.configuration.locales[0]
-
-    private fun format(pattern: String): DateTimeFormatter = DateTimeFormatter.ofPattern(pattern, locale)
+    private val locale: Locale get() = texts.resources.configuration.locales[0]
 
     /** D04: the notification opens S07 or S10; [MainActivity] puts Today under it. */
     private fun openIntent(notice: ReminderNotice): PendingIntent = PendingIntent.getActivity(

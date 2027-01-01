@@ -2,6 +2,7 @@ package com.scamchickenwings.todoapp.ui.plan
 
 import androidx.lifecycle.SavedStateHandle
 import com.scamchickenwings.todoapp.data.plan.PlanApi
+import com.scamchickenwings.todoapp.data.repository.LanguageRepository
 import com.scamchickenwings.todoapp.data.repository.PlanRepository
 import com.scamchickenwings.todoapp.domain.model.Plan
 import com.scamchickenwings.todoapp.domain.model.PlanException
@@ -22,6 +23,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
 
 /** H01, H03, H06 on a real database; only the server is replaced. */
 class PlanViewModelTest : ViewModelTest() {
@@ -55,7 +57,7 @@ class PlanViewModelTest : ViewModelTest() {
 
     private fun model(handle: SavedStateHandle = SavedStateHandle()) = PlanViewModel(
         handle,
-        PlanRepository(db, api, reminders.settings, categories, todos, habits, today, clock),
+        PlanRepository(db, api, reminders.settings, categories, todos, habits, LanguageRepository(RuntimeEnvironment.getApplication()), today, clock),
         today,
         settings,
     )

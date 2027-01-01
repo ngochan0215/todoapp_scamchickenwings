@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">TodoApp</string>
+    <string name="app_name" translatable="false">TodoApp</string>
 
     <!-- Bottom navigation (S01); also the screen titles -->
     <string name="nav_today">Today</string>
@@ -428,6 +428,8 @@
     <string name="lunar_spoken">Lunar day %1$d, month %2$s</string>
     <string name="lunar_spoken_full_moon">Full moon, lunar month %1$s</string>
     <string name="lunar_spoken_new_moon">New moon, lunar month %1$s</string>
+    <!-- The red strip, in capitals: "DEC 2026". %1$s is the short month name, %2$d the year, %3$d the month's number, for languages that count months -->
+    <string name="date_sticker_month" tools:ignore="StringFormatCount">%1$s %2$d</string>
     <!-- TalkBack for the date sticker: the date, then lunar_spoken -->
     <string name="date_sticker_spoken">%1$s. %2$s</string>
     <!-- G01 Evening tear-off: the sticker's tap action and the "Wrap up today" sheet (P12) -->
@@ -566,6 +568,11 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System</string>
+    <!-- Each language in itself -->
+    <string name="settings_language_english" translatable="false">English</string>
+    <string name="settings_language_vietnamese" translatable="false">Tiếng Việt</string>
     <string name="settings_reminders">Reminders</string>
     <string name="settings_your_data">Your data</string>
     <string name="settings_week_start">Week starts on</string>
@@ -634,7 +641,8 @@
 
     <!-- S17 Google Calendar -->
     <string name="calendar_title">Google Calendar</string>
-    <string name="calendar_name">Todo App</string>
+    <!-- The name given to the calendar in Google, which stays when the language changes -->
+    <string name="calendar_name" translatable="false">Todo App</string>
     <string name="calendar_off_title">See your todos in Google Calendar</string>
     <string name="calendar_off_body">Todos with a deadline appear in a separate “%1$s” calendar, next to your other plans.</string>
     <string name="calendar_off_privacy">Todo titles and deadlines are sent to Google. Habits are sent only if you turn that on, and descriptions never are. Nothing is sent until you connect.</string>

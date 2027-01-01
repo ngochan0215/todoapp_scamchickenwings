@@ -47,7 +47,8 @@ exact alarms are denied by default on Android 14+.
   `docs/PLAN.md`); projects are out of scope.
   Showing todos and habits in Google Calendar (G06 to G08) is planned as opt-in, one way.
 - Theme modes: system, light, dark. Week start configurable, default Monday.
-- Undecided: final UI language set, Settings as tab vs top-bar icon, weekly-repeat display, first-run
+- UI languages: English and Vietnamese, following the phone unless one is chosen in Settings.
+- Undecided: Settings as tab vs top-bar icon, weekly-repeat display, first-run
   experience.
 
 ## Brand Commitments

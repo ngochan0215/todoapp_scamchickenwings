@@ -198,6 +198,7 @@ Settings and quality
 - [x] **F12** Friendly message on database errors, no crash (P12): a screen that can't be read shows a banner with "Try again", and a form that can't be saved keeps what was typed (`ui/DataLoading.kt`)
 - [x] **F13** Import from JSON (S14): checks `schema_version`, shows what is in the file, then replaces everything in one transaction and sets the alarms again. A damaged file changes nothing
 - [x] **F15** Accessibility pass: icon descriptions, system font size (chips, stickers and calendar cells grow with it), no meaning by color alone
+- [x] Vietnamese, and a language choice in Settings (S06): System, English or Tiếng Việt. Notifications, the widget, dates, demo data and the planner follow it. Not in the feature sheet. New text goes in both `strings.xml` files
 
 ---
 

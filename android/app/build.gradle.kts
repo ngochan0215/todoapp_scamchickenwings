@@ -35,6 +35,11 @@ android {
         }
     }
 
+    bundle {
+        // Both languages are always installed, because Settings can choose one the phone does not use
+        language { enableSplit = false }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

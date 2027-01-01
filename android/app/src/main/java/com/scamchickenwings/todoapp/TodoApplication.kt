@@ -1,11 +1,13 @@
 package com.scamchickenwings.todoapp
 
 import android.app.Application
+import android.content.res.Configuration as SystemConfiguration
 import android.util.Log
 import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.scamchickenwings.todoapp.data.repository.FocusRepository
+import com.scamchickenwings.todoapp.data.repository.LanguageRepository
 import com.scamchickenwings.todoapp.reminder.ReconcileWorker
 import com.scamchickenwings.todoapp.reminder.ReminderSync
 import com.scamchickenwings.todoapp.reminder.SystemReminderNotifier
@@ -18,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp
@@ -28,6 +31,7 @@ class TodoApplication : Application(), Configuration.Provider {
     @Inject lateinit var reminders: ReminderSync
     @Inject lateinit var focus: FocusRepository
     @Inject lateinit var widget: WidgetSource
+    @Inject lateinit var languages: LanguageRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -47,7 +51,7 @@ class TodoApplication : Application(), Configuration.Provider {
                 Log.e("Reminders", "Could not refresh reminders at start", e)
             }
         }
-        // F14: any change to today's habits, the date or the theme redraws the widget; without one it does nothing.
+        // F14: any change to today's habits, the date, the theme or the language redraws the widget; without one it does nothing.
         scope.launch {
             widget.observe().collectLatest {
                 try {
@@ -58,5 +62,14 @@ class TodoApplication : Application(), Configuration.Provider {
                 }
             }
         }
+        // The channel's name is shown in Android's settings.
+        scope.launch { languages.language.drop(1).collect { notifier.createChannel() } }
+    }
+
+    /** The phone's language changed, or the app's in Android's own settings. */
+    override fun onConfigurationChanged(newConfig: SystemConfiguration) {
+        super.onConfigurationChanged(newConfig)
+        languages.refresh()
+        notifier.createChannel()
     }
 }

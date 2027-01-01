@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.scamchickenwings.todoapp.MainActivity
 import com.scamchickenwings.todoapp.R
+import com.scamchickenwings.todoapp.core.language.inAppLanguage
 import com.scamchickenwings.todoapp.data.repository.FocusRepository
 import com.scamchickenwings.todoapp.domain.model.FocusPhase
 import com.scamchickenwings.todoapp.domain.model.FocusSession
@@ -59,21 +60,24 @@ interface FocusNotifier {
 class SystemFocusNotifier @Inject constructor(@ApplicationContext private val context: Context) : FocusNotifier {
     private val manager = NotificationManagerCompat.from(context)
 
+    /** In the language chosen in the app. */
+    private val texts get() = context.inAppLanguage()
+
     override fun show(session: FocusSession) {
         if (!manager.areNotificationsEnabled()) return
         // Its own channel, so the timer can be silenced without the reminders.
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_HIGH)
-                .setName(context.getString(R.string.focus_title))
-                .setDescription(context.getString(R.string.focus_channel_description))
+                .setName(texts.getString(R.string.focus_title))
+                .setDescription(texts.getString(R.string.focus_channel_description))
                 .build(),
         )
         val focusOver = session.phase == FocusPhase.FOCUS_OVER
         val text = when {
-            !focusOver -> context.getString(R.string.focus_break_over_body)
+            !focusOver -> texts.getString(R.string.focus_break_over_body)
             session.count != null && session.targetCount != null ->
-                context.getString(R.string.focus_counted, session.count, session.targetCount)
-            else -> context.getString(R.string.focus_over_body, session.minutes)
+                texts.getString(R.string.focus_counted, session.count, session.targetCount)
+            else -> texts.getString(R.string.focus_over_body, session.minutes)
         }
         val open = PendingIntent.getActivity(
             context,
@@ -85,8 +89,8 @@ class SystemFocusNotifier @Inject constructor(@ApplicationContext private val co
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_clock)
             .setContentTitle(
-                if (focusOver) context.getString(R.string.focus_over_title, session.target.name)
-                else context.getString(R.string.focus_break_over_title),
+                if (focusOver) texts.getString(R.string.focus_over_title, session.target.name)
+                else texts.getString(R.string.focus_break_over_title),
             )
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
