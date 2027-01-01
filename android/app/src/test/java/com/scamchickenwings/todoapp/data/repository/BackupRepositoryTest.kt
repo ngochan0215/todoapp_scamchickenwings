@@ -10,6 +10,7 @@ import com.scamchickenwings.todoapp.data.calendar.AccessResult
 import com.scamchickenwings.todoapp.data.demo.DemoContent
 import com.scamchickenwings.todoapp.data.local.AppDatabase
 import com.scamchickenwings.todoapp.data.local.CheckConstraints
+import com.scamchickenwings.todoapp.domain.model.AppStyle
 import com.scamchickenwings.todoapp.domain.model.BackupError
 import com.scamchickenwings.todoapp.domain.model.BackupException
 import com.scamchickenwings.todoapp.domain.model.ExportFormat
@@ -100,6 +101,7 @@ class BackupRepositoryTest {
         )
         habits.checkIn(db.habitDao().getAll().single().id, monday)
         store.setThemeMode(ThemeMode.DARK)
+        store.setStyle(AppStyle.SEN)
         store.setWeekStartDay(DayOfWeek.SUNDAY)
     }
 
@@ -140,6 +142,7 @@ class BackupRepositoryTest {
         assertEquals(listOf("Mua vé, \"tàu\""), todos.search("mua ve").first().map { it.title })
         val settings = store.settings.first()
         assertEquals(ThemeMode.DARK to DayOfWeek.SUNDAY, settings.themeMode to settings.weekStartDay)
+        assertEquals(AppStyle.SEN, settings.style)
     }
 
     @Test fun `the summary says what is in the file`() = runBlocking {

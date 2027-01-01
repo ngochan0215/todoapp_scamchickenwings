@@ -5,6 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import com.scamchickenwings.todoapp.domain.model.AppStyle
 
 // Values from DESIGN.md and docs/design/design-system.md §1 ("Calendar sticker book").
 // Screens never use these hex values directly: they read MaterialTheme.colorScheme or TodoTheme.colors.
@@ -21,6 +22,7 @@ data class TodoColors(
     val onBrandField: Color,
     /** Month strip of the date sticker only. */
     val calendarStrip: Color,
+    val onCalendarStrip: Color,
     /** White die-cut edge of a sticker; body of the date sticker and today's week frame. */
     val stickerEdge: Color,
     /** Ticks and text on every sticker colour, in both modes. */
@@ -121,7 +123,7 @@ private object Palette {
 
 internal val LightTodoColors = with(Palette) {
     TodoColors(
-        brandField = blue500, onBrandField = white, calendarStrip = red500,
+        brandField = blue500, onBrandField = white, calendarStrip = red500, onCalendarStrip = white,
         stickerEdge = white, stickerOn = ink850, stickerSlot = graphite500, stickerInkBlue = blue500,
         fabFill = ink850, fabOn = lime, sunken = paper200, textDisabled = graphite400,
         highlightFill = lime, highlightOn = ink850,
@@ -137,7 +139,7 @@ internal val LightTodoColors = with(Palette) {
 
 internal val DarkTodoColors = with(Palette) {
     TodoColors(
-        brandField = blue600, onBrandField = white, calendarStrip = red600,
+        brandField = blue600, onBrandField = white, calendarStrip = red600, onCalendarStrip = white,
         stickerEdge = ink50, stickerOn = ink850, stickerSlot = graphite500, stickerInkBlue = blue600,
         fabFill = lime, fabOn = ink850, sunken = ink950, textDisabled = graphite600,
         highlightFill = lime, highlightOn = ink850,
@@ -149,6 +151,26 @@ internal val DarkTodoColors = with(Palette) {
         // The date sticker is light paper in both modes, so its holes keep the light rule colour.
         weekFrame = frameTint, weekFrameFuture = frameTintFuture,
         perforation = paper300, stickerIconWash = iconWash, stickerFold = paper300,
+    )
+}
+
+/**
+ * G12, G13 (design-system.md §1.3 and §1.4): a style changes only the "you are here" colours. Its red or
+ * teal is a field like the brand blue, never a status.
+ */
+internal fun TodoColors.withStyle(style: AppStyle, dark: Boolean): TodoColors = when (style) {
+    AppStyle.BASIC -> this
+    AppStyle.TET -> copy(
+        brandField = Color(if (dark) 0xFF6E1A20 else 0xFF96262C),
+        calendarStrip = Color(if (dark) 0xFFF2B632 else 0xFFFFCB4D),
+        onCalendarStrip = Color(0xFF5A1B22),
+        stickerInkBlue = Color(0xFF96262C),
+    )
+    AppStyle.SEN -> copy(
+        brandField = Color(if (dark) 0xFF184642 else 0xFF24625D),
+        calendarStrip = Color(if (dark) 0xFFE59DB6 else 0xFFF4B3C8),
+        onCalendarStrip = Color(0xFF4E1A33),
+        stickerInkBlue = Color(0xFF24625D),
     )
 }
 

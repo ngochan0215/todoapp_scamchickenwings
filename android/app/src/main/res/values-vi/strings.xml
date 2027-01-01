@@ -523,6 +523,10 @@
     <string name="settings_theme_system">Hệ thống</string>
     <string name="settings_theme_light">Sáng</string>
     <string name="settings_theme_dark">Tối</string>
+    <string name="settings_style">Phong cách</string>
+    <string name="settings_style_basic">Cơ bản</string>
+    <string name="settings_style_tet">Tết</string>
+    <string name="settings_style_sen">Sen</string>
     <string name="settings_language">Ngôn ngữ</string>
     <string name="settings_language_system">Hệ thống</string>
     <string name="settings_reminders">Nhắc nhở</string>

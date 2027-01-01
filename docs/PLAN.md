@@ -232,6 +232,15 @@ Pick in any order.
 - [x] **G04** Focus timer (from S07 and S10): 15, 25 or 50 minutes, then a break if wanted. A finished session adds one to a habit counted more than once a day; other habits and todos get a button instead. One timer at a time. It keeps running when the app is closed, and a notification says when the time is up
 - [x] **G05** Natural-language quick add (S11): typing "nộp bài thứ 6 9h-11h" as the title of a new todo suggests the date and times; nothing changes until "Use" is tapped. Vietnamese (with or without accents) and English, worked out offline (`core/util/QuickAdd`)
 
+### Styles (G12, G13)
+
+- [x] Design the Tết style in Figma (section "G12 Tết style"): Today light, dark and all done, and the choice in Settings
+- [x] **G12** Tết style: "Style" in Settings (S06), Basic, Tết or Sen, next to Theme. It changes the header, active tab and date sticker, adds a branch with hoa mai and hoa đào to the Today header, lets petals fall slowly behind Today's content, and shows bánh chưng, bánh tét, lì xì and a firework burst on "All done". The app never switches by itself. The choice is part of a backup
+- [ ] Maybe later: offer the Tết style in the weeks before Tết (6 Feb 2027)
+- [x] Design the Sen (lotus) style in Figma (section "G13 Sen style"), with the same screens
+- [x] **G13** Sen style, the third choice, on the same setup as G12 and usable all year: teal header, lotus and dragonfly artwork, pink petals falling, and a lotus that opens on "All done"
+- [ ] Maybe later: Trung Thu and Christmas styles. Not designed yet
+
 ### Stickers and streaks (G09 to G11)
 
 Light rewards for habits, built on the stickers and streaks the app already has. All three are worked out from the saved check-ins, with no database change.
@@ -328,6 +337,7 @@ Made after the sheet and design doc were written; where they differ, these apply
 1. **UUID primary keys (before any release):** phase 2 needs them, and migrating is much easier before the app has real user data.
 2. **AI budget (before step 10):** whose Groq account is used, on which plan (its own limits may be lower than ours), where the server runs, and whether the limits of 10 and 300 plans a day are right.
 3. **UI for S15, S16, S17, P14, G03 to G05, G08 and G09 to G11:** not in Figma yet. Draw them before building. S12 is still drawn as a year heatmap; the app has the monthly sticker page, built from that frame's chips and day card and S07's month card. The milestones and comeback line on S07 follow the habit stamp and stats card. The break screen, focus timer, quick-add banner, habit time fields and the banners on Today follow S07, S08, S11 and S13. S16 follows the todo and habit forms and the Todos list, and S17 the patterns of S13 and S14; draw them in Figma to match, or change the app to the drawings.
+4. **Styles (G12, G13):** what the falling petals cost in battery, measured on a phone; whether and when the app offers the Tết style; whether the home screen widget changes too (it keeps the basic colours for now).
 
 ## Technical notes
 

@@ -70,6 +70,40 @@ Rules:
   slot outline 4.07:1 light / 4.13:1 dark.
 - Missed days use a grey ×, never red: red is only overdue and destructive.
 
+### 1.3 Seasonal style: Tết (collection `Style · Tết`, modes Light / Dark; G12)
+
+An optional style. Each token replaces one `Color` token while the style is on; all others stay.
+
+| Token | Light | Dark | Replaces |
+|---|---|---|---|
+| tet/field | #96262C | #6E1A20 | brand/field |
+| tet/on-field | #FFFFFF | #FFFFFF | brand/on-field |
+| tet/calendar-strip | #FFCB4D | #F2B632 | brand/calendar-strip |
+| tet/on-strip | #5A1B22 | #5A1B22 | brand/on-field, for the month text only |
+| tet/ink | #96262C | #96262C | sticker/ink-blue |
+
+Artwork (page 03, "Tết style artwork"): `tet/branch-both` (hoa mai and hoa đào), `tet/hoa-mai`, `tet/hoa-dao`,
+`tet/petal-mai`, `tet/petal-dao`, `tet/li-xi`, `tet/banh-chung`, `tet/banh-tet`, `tet/firework`. They are decoration, so TalkBack skips them.
+Contrast, calculated from the values above: white on the field 8.04:1 light / 11.47:1 dark, month on
+the strip 8.61:1 / 7.13:1, numeral on the paper 8.04:1 / 7.08:1.
+
+### 1.4 Sen (lotus) style (collection `Style · Sen`, modes Light / Dark; G13)
+
+Works like the Tết style, but fits all year.
+
+| Token | Light | Dark | Replaces |
+|---|---|---|---|
+| sen/field | #24625D | #184642 | brand/field |
+| sen/on-field | #FFFFFF | #FFFFFF | brand/on-field |
+| sen/calendar-strip | #F4B3C8 | #E59DB6 | brand/calendar-strip |
+| sen/on-strip | #4E1A33 | #4E1A33 | brand/on-field, for the month text only |
+| sen/ink | #24625D | #24625D | sticker/ink-blue |
+
+Artwork (page 03, "Sen style artwork"): `sen/pond-corner`, `sen/hoa-sen`, `sen/nu-sen`, `sen/la-sen`,
+`sen/dai-sen`, `sen/chuon-chuon`, `sen/petal-dam`, `sen/petal-nhat`. Decoration too, so TalkBack skips them.
+Contrast, calculated from the values above: white on the field 7.05:1 light / 10.53:1 dark, month on
+the strip 7.98:1 / 6.47:1, numeral on the paper 7.05:1 / 6.2:1.
+
 ## 2. Typography
 
 Fonts: **Baloo 2** (display) and **Be Vietnam Pro** (everything else). Both ship a Vietnamese subset;
@@ -129,6 +163,16 @@ the sticker appears in place.
 
 While the AI planner drafts (S16, up to a minute), blank slots become draft cards one by one: each line
 is written in one motion/move, and the pauses between cards grow. It does not claim real progress.
+
+Tết style (G12): on Today, about 10 hoa mai and hoa đào petals fall behind all text and cards,
+16 s from top to bottom with a slight sway. They stop when Today is not on screen, and with "remove
+animations" there are none. On "All done" fireworks take their place: one short burst when the last habit
+or todo of the day is done, then still, never looping; with "remove animations" they are simply there.
+The burst takes 900 ms (motion/celebrate), the second firework starting a little after the first.
+
+Sen style (G13): the same falling petals, in two pinks. On "All done" the lotus opens once, then
+stays still; with "remove animations" it is already open. Opening takes
+900 ms too. With text larger than 1.15 times, the corner artwork of both styles makes room for the text.
 
 ## 6. Icons
 

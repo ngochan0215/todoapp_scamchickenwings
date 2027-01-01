@@ -74,4 +74,6 @@ object Motion {
     const val MOVE = 250
     /** Dismissals; exit is faster than enter. */
     const val EXIT = 150
+    /** G12, G13: the one-time firework or opening lotus when the day is done. */
+    const val CELEBRATE = 900
 }

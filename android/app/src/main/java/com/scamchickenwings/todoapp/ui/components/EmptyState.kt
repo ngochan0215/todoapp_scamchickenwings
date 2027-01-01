@@ -32,7 +32,7 @@ import com.scamchickenwings.todoapp.ui.theme.TodoTheme
  * one action stays where it always is (the screen's add button), so it is not repeated here.
  */
 @Composable
-fun EmptyState(title: String, body: String, modifier: Modifier = Modifier) {
+fun EmptyState(title: String, body: String, modifier: Modifier = Modifier, art: @Composable () -> Unit = { BlankPage() }) {
     val shape = TodoTheme.shapes.page
     Column(
         modifier
@@ -43,7 +43,7 @@ fun EmptyState(title: String, body: String, modifier: Modifier = Modifier) {
             .padding(horizontal = Spacing.x24, vertical = Spacing.x32),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BlankPage()
+        art()
         Spacer(Modifier.height(Spacing.x20))
         Text(
             title,

@@ -57,7 +57,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Null until DataStore is read: drawing nothing for that moment avoids a flash of the wrong theme
             val themeMode by settingsRepository.themeMode.collectAsStateWithLifecycle(initialValue = null)
+            val savedStyle by settingsRepository.style.collectAsStateWithLifecycle(initialValue = null)
             val mode = themeMode ?: return@setContent
+            val style = savedStyle ?: return@setContent
             val dark = when (mode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -71,7 +73,7 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose {}
             }
-            TodoTheme(darkTheme = dark) {
+            TodoTheme(darkTheme = dark, style = style) {
                 AppNavHost(link = link, onLinkOpened = { link = null })
             }
         }

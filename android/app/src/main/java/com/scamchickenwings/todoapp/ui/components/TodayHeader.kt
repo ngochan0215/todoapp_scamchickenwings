@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,7 +55,8 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 
 // The blue Today header (Figma "Sticker header"): the date sticker, the headline and a status line,
-// then the week strip. Electric Field Blue is allowed here and on the active tab only.
+// then the week strip. Electric Field Blue, or the field of the chosen style (G12, G13), is allowed here
+// and on the active tab only.
 
 private const val DATE_TILT = -4f
 
@@ -66,6 +68,7 @@ private const val TODAY_FRAME_TILT = -6f
 /**
  * The header. [greeting] (C01) sits above the headline in the status line's style. [topInset] is the status bar height: the field runs up behind it, as in the design.
  * [week] is null while loading or after an error, which draws blank frames around today.
+ * [behind] draws between the field and the text (the falling petals of a style).
  * [onTearOff] is set in the evening (G01): the sticker's corner peels and a tap opens "Wrap up today".
  */
 @Composable
@@ -78,12 +81,28 @@ fun TodayHeader(
     topInset: Dp,
     modifier: Modifier = Modifier,
     onTearOff: (() -> Unit)? = null,
+    behind: @Composable BoxScope.() -> Unit = {},
+) {
+    Box(modifier.fillMaxWidth().clip(TodoTheme.shapes.header).background(TodoTheme.colors.brandField)) {
+        behind()
+        StyleCorner(Modifier.align(Alignment.TopEnd).padding(top = topInset))
+        HeaderContent(today, greeting, headline, status, week, topInset, onTearOff)
+    }
+}
+
+@Composable
+private fun HeaderContent(
+    today: LocalDate,
+    greeting: String,
+    headline: String,
+    status: String,
+    week: List<WeekFrameDay>?,
+    topInset: Dp,
+    onTearOff: (() -> Unit)?,
 ) {
     Column(
-        modifier
+        Modifier
             .fillMaxWidth()
-            .clip(TodoTheme.shapes.header)
-            .background(TodoTheme.colors.brandField)
             .padding(PaddingValues(start = Spacing.x20, end = Spacing.x20, top = topInset + Spacing.x12, bottom = 22.dp)),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
@@ -163,7 +182,7 @@ fun DateSticker(date: LocalDate, modifier: Modifier = Modifier, onTearOff: (() -
                 Text(
                     stringResource(R.string.date_sticker_month, month, date.year, date.monthValue).uppercase(locale),
                     style = TodoTheme.type.stickerMonth,
-                    color = TodoTheme.colors.onBrandField,
+                    color = TodoTheme.colors.onCalendarStrip,
                     maxLines = 1,
                 )
             }

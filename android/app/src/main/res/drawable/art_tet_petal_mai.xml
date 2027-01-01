@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma "tet/petal-mai" (page 03 Components). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <group android:translateX="8" android:translateY="15" android:scaleX="0.68" android:scaleY="0.68">
+        <path
+            android:pathData="M0 0C-12 -5 -11 -20 0 -20C11 -20 12 -5 0 0Z"
+            android:fillColor="#FFFFCB4D" />
+        <path
+            android:pathData="M0 -3V-11"
+            android:strokeColor="#FF8A4B00"
+            android:strokeWidth="1.4"
+            android:strokeAlpha="0.45"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

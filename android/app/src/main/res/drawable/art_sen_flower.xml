@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma "sen/hoa-sen" (page 03 Components). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="64dp"
+    android:viewportWidth="96"
+    android:viewportHeight="64">
+    <group android:translateX="48" android:translateY="54" android:rotation="-78" android:scaleX="0.896" android:scaleY="0.896">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="78" android:scaleX="0.896" android:scaleY="0.896">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="-26" android:scaleX="1.142" android:scaleY="1.142">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="26" android:scaleX="1.142" android:scaleY="1.142">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="-54" android:scaleX="1.053" android:scaleY="1.053">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="54" android:scaleX="1.053" android:scaleY="1.053">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="0" android:scaleX="1.187" android:scaleY="1.187">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="-32" android:scaleX="0.806" android:scaleY="0.806">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="32" android:scaleX="0.806" android:scaleY="0.806">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="0" android:scaleX="0.739" android:scaleY="0.739">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="-78" android:scaleX="0.896" android:scaleY="0.896">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFE87FA6"
+            android:strokeColor="#FFB8426F"
+            android:strokeWidth="1"
+            android:strokeAlpha="0.35" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="78" android:scaleX="0.896" android:scaleY="0.896">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFE87FA6"
+            android:strokeColor="#FFB8426F"
+            android:strokeWidth="1"
+            android:strokeAlpha="0.35" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="-26" android:scaleX="1.142" android:scaleY="1.142">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFEE8FB2"
+            android:strokeColor="#FFB8426F"
+            android:strokeWidth="1"
+            android:strokeAlpha="0.35" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="26" android:scaleX="1.142" android:scaleY="1.142">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFEE8FB2"
+            android:strokeColor="#FFB8426F"
+            android:strokeWidth="1"
+            android:strokeAlpha="0.35" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="-54" android:scaleX="1.053" android:scaleY="1.053">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFF7A9C4"
+            android:strokeColor="#FFB8426F"
+            android:strokeWidth="1"
+            android:strokeAlpha="0.35" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="54" android:scaleX="1.053" android:scaleY="1.053">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFF7A9C4"
+            android:strokeColor="#FFB8426F"
+            android:strokeWidth="1"
+            android:strokeAlpha="0.35" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="0" android:scaleX="1.187" android:scaleY="1.187">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFBC6D8"
+            android:strokeColor="#FFB8426F"
+            android:strokeWidth="1"
+            android:strokeAlpha="0.35" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="-32" android:scaleX="0.806" android:scaleY="0.806">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFBC6D8"
+            android:strokeColor="#FFB8426F"
+            android:strokeWidth="1"
+            android:strokeAlpha="0.35" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="32" android:scaleX="0.806" android:scaleY="0.806">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFBC6D8"
+            android:strokeColor="#FFB8426F"
+            android:strokeWidth="1"
+            android:strokeAlpha="0.35" />
+    </group>
+    <group android:translateX="48" android:translateY="54" android:rotation="0" android:scaleX="0.739" android:scaleY="0.739">
+        <path
+            android:pathData="M0 0C-12 -9 -11 -27 0 -37C11 -27 12 -9 0 0Z"
+            android:fillColor="#FFFFE3EC"
+            android:strokeColor="#FFB8426F"
+            android:strokeWidth="1"
+            android:strokeAlpha="0.35" />
+    </group>
+</vector>

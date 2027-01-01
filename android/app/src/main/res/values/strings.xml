@@ -568,6 +568,10 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="settings_style">Style</string>
+    <string name="settings_style_basic">Basic</string>
+    <string name="settings_style_tet">Tết</string>
+    <string name="settings_style_sen">Sen</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System</string>
     <!-- Each language in itself -->

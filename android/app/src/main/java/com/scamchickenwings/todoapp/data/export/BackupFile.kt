@@ -1,5 +1,6 @@
 package com.scamchickenwings.todoapp.data.export
 
+import com.scamchickenwings.todoapp.domain.model.AppStyle
 import com.scamchickenwings.todoapp.domain.model.BackupError
 import com.scamchickenwings.todoapp.domain.model.BackupException
 import com.scamchickenwings.todoapp.domain.model.BackupSummary
@@ -80,6 +81,7 @@ data class BackupFile(
 @Serializable
 data class BackupSettings(
     @SerialName("theme_mode") val themeMode: String? = null,
+    @SerialName("style") val style: String? = null,
     @SerialName("notifications_enabled") val notificationsEnabled: Boolean? = null,
     @SerialName("default_remind_time") val defaultRemindTime: String? = null,
     @SerialName("week_start_day") val weekStartDay: Int? = null,
@@ -91,6 +93,7 @@ data class BackupSettings(
         val defaults = Settings()
         return Settings(
             themeMode = ThemeMode.entries.firstOrNull { it.name == themeMode } ?: defaults.themeMode,
+            style = AppStyle.entries.firstOrNull { it.name == style } ?: defaults.style,
             notificationsEnabled = notificationsEnabled ?: defaults.notificationsEnabled,
             defaultRemindTime = defaultRemindTime?.let { runCatching { DateTimeText.parseTime(it) }.getOrNull() },
             weekStartDay = weekStartDay?.takeIf { it in 1..7 }?.let(DayOfWeek::of) ?: defaults.weekStartDay,
@@ -101,6 +104,7 @@ data class BackupSettings(
     companion object {
         fun of(settings: Settings) = BackupSettings(
             themeMode = settings.themeMode.name,
+            style = settings.style.name,
             notificationsEnabled = settings.notificationsEnabled,
             defaultRemindTime = settings.defaultRemindTime?.let(DateTimeText::formatTime),
             weekStartDay = settings.weekStartDay.value,

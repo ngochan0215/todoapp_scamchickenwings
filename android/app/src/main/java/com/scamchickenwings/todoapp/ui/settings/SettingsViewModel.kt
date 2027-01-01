@@ -9,6 +9,7 @@ import com.scamchickenwings.todoapp.data.repository.LanguageRepository
 import com.scamchickenwings.todoapp.data.repository.SettingsRepository
 import com.scamchickenwings.todoapp.data.repository.UserDataRepository
 import com.scamchickenwings.todoapp.domain.model.AppLanguage
+import com.scamchickenwings.todoapp.domain.model.AppStyle
 import com.scamchickenwings.todoapp.domain.model.CalendarStatus
 import com.scamchickenwings.todoapp.domain.model.HabitBreak
 import com.scamchickenwings.todoapp.domain.model.Settings
@@ -70,6 +71,8 @@ class SettingsViewModel @Inject constructor(
     val events: Flow<SettingsEvent> = _events.receiveAsFlow()
 
     fun setThemeMode(mode: ThemeMode) = run { settingsRepository.setThemeMode(mode); null }
+
+    fun setStyle(style: AppStyle) = run { settingsRepository.setStyle(style); null }
 
     fun setLanguage(language: AppLanguage) = languages.set(language)
 

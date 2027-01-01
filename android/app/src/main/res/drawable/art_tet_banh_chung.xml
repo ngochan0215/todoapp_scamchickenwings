@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma "tet/banh-chung" (page 03 Components). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="84dp"
+    android:height="84dp"
+    android:viewportWidth="84"
+    android:viewportHeight="84">
+    <path
+        android:pathData="M16 0h52a16 16 0 0 1 16 16v52a16 16 0 0 1 -16 16h-52a16 16 0 0 1 -16 -16v-52a16 16 0 0 1 16 -16Z"
+        android:fillColor="#FFFFFFFF" />
+    <path
+        android:pathData="M16 5h52a11 11 0 0 1 11 11v52a11 11 0 0 1 -11 11h-52a11 11 0 0 1 -11 -11v-52a11 11 0 0 1 11 -11Z"
+        android:fillColor="#FF3F8F2C" />
+    <path
+        android:pathData="M5 16C5 9.9 9.9 5 16 5H68L5 68Z"
+        android:fillColor="#FF55A83C" />
+    <path
+        android:pathData="M14 40L40 14M14 58L58 14M30 70L70 30M48 70L70 48"
+        android:strokeColor="#FF2F7A12"
+        android:strokeWidth="1.6"
+        android:strokeAlpha="0.7"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M29 5V79M55 5V79M5 29H79M5 55H79"
+        android:strokeColor="#FF2F6A18"
+        android:strokeWidth="7" />
+    <path
+        android:pathData="M29 5V79M55 5V79M5 29H79M5 55H79"
+        android:strokeColor="#FFF7E3A8"
+        android:strokeWidth="4.5" />
+</vector>

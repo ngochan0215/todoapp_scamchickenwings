@@ -227,6 +227,8 @@ A cool paper ground and ink text carry the screen; one electric blue field and e
 
 **The One Red Rule.** Red on a screen means overdue or destructive. Calendar red appears only in the date sticker's month strip, and missed days are a grey ×, never red.
 
+**The Style Rule (G12 and G13).** A style is a choice in Settings; the basic look stays the default. It may change only the "you are here" colours: header, active tab and date sticker. Cards, buttons, status colours and habit stickers never change. Tết is the first: lacquer red #96262C (dark #6E1A20) field, gold #FFCB4D month strip. This red is a field, not a message, so the One Red Rule still holds for everything else on the screen. Sen (lotus) is the second and fits all year: pond teal #24625D (dark #184642) field, lotus pink #F4B3C8 month strip. The teal never means "done"; done stays green with a tick.
+
 **The Colour Plus Shape Rule.** No state is carried by colour alone: done stickers carry an ink tick, empty slots are dashed, skipped shows a skip icon, overdue shows a clock or alert icon and the word.
 
 ## Typography
@@ -331,6 +333,6 @@ Text and picker fields (Empty, Focus, Filled, Error, Disabled) with Control Outl
 - **Don't** use red anywhere except overdue, errors, destructive actions and the date sticker's month strip; missed days are grey.
 - **Don't** tilt, shadow or colour anything that is not a sticker; cards, rows, chips and buttons stay flat and straight.
 - **Don't** use Electric Field Blue to mean "scheduled"; that is Schedule Blue #2346E0.
-- **Don't** add a mascot, character illustrations or decorative animation; the play is colour, the die-cut edge and the tilt.
+- **Don't** add a mascot, character illustrations or decorative animation; the play is colour, the die-cut edge and the tilt. A style (Tết, Sen) may add its own stickers, such as a blossom branch, bánh chưng or a lotus: one on the Today header, the rest only on "All done". It may also add one slow background effect on Today, such as falling petals, always behind text and cards and gone when animations are removed.
 - **Don't** return to a white list with a single accent or a grey planner page.
 - **Don't** set text below Label/Small (12sp) or let layouts clip at large font scale.

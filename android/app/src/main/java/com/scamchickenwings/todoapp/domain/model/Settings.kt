@@ -7,6 +7,8 @@ import java.time.LocalTime
 /** User settings stored in DataStore (section 5). Defaults match the table in the design doc. */
 data class Settings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** G12, G13 */
+    val style: AppStyle = AppStyle.BASIC,
     val notificationsEnabled: Boolean = true,
     val defaultRemindTime: LocalTime? = null,
     val weekStartDay: DayOfWeek = DayOfWeek.MONDAY,
@@ -27,5 +29,8 @@ data class Settings(
 }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** The look of the header, the active tab and the date sticker, with its own artwork; apart from light and dark. */
+enum class AppStyle { BASIC, TET, SEN }
 
 enum class ExportFormat { JSON, CSV }
