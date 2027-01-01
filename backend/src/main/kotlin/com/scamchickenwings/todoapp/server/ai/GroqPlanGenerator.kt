@@ -53,7 +53,7 @@ class GroqPlanGenerator(private val properties: AiProperties, private val json: 
         return plan
     }
 
-    /** Tries once more when Groq fails or cannot be reached. */
+    /** Tries once more when Groq fails, cannot be reached or throws its own draft away. */
     private fun ask(goal: PlanGoal): HttpResponse<String> {
         val request = HttpRequest.newBuilder(URI.create(properties.baseUrl.trimEnd('/') + "/chat/completions"))
             .timeout(properties.timeout)
@@ -66,7 +66,7 @@ class GroqPlanGenerator(private val properties: AiProperties, private val json: 
         } catch (_: IOException) {
             null
         }
-        if (first != null && first.statusCode() < 500) return first
+        if (first != null && first.statusCode() < 500 && !first.isBadDraft()) return first
         return try {
             send(request)
         } catch (e: IOException) {
@@ -74,6 +74,9 @@ class GroqPlanGenerator(private val properties: AiProperties, private val json: 
             throw PlanException(PlanError.AI_UNAVAILABLE, cause = e)
         }
     }
+
+    /** The AI's draft did not fit the schema, so Groq kept it back. The next draft is usually fine. */
+    private fun HttpResponse<String>.isBadDraft() = statusCode() == 400 && "json_validate_failed" in body()
 
     private fun send(request: HttpRequest): HttpResponse<String> = try {
         client.send(request, HttpResponse.BodyHandlers.ofString())

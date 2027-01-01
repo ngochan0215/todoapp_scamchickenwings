@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App icon: the date sticker (DESIGN.md "Date sticker") with a habit sticker on it. Figma "app-icon" (page 03 Components). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-4">
+        <path
+            android:pathData="M39 30.5h30a8 8 0 0 1 8 8v34a8 8 0 0 1 -8 8h-30a8 8 0 0 1 -8 -8v-34a8 8 0 0 1 8 -8Z"
+            android:fillColor="#33101B5C" />
+        <path
+            android:pathData="M39 28h30a8 8 0 0 1 8 8v34a8 8 0 0 1 -8 8h-30a8 8 0 0 1 -8 -8v-34a8 8 0 0 1 8 -8Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M31 38v-2a8 8 0 0 1 8 -8h30a8 8 0 0 1 8 8v6h-46Z"
+            android:fillColor="#FFE0303F" />
+        <path
+            android:pathData="M40.8 35a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0ZM62.8 35a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z"
+            android:fillColor="#FFFFFFFF" />
+    </group>
+    <group android:pivotX="54" android:pivotY="61" android:rotation="-6">
+        <path
+            android:pathData="M48.5 48.5h11.0a7.5 7.5 0 0 1 7.5 7.5v11.0a7.5 7.5 0 0 1 -7.5 7.5h-11.0a7.5 7.5 0 0 1 -7.5 -7.5v-11.0a7.5 7.5 0 0 1 7.5 -7.5Z"
+            android:fillColor="#FFC8F03C" />
+        <path
+            android:pathData="M45.5 61.5l6.2 6.2L63.5 55.5"
+            android:strokeColor="#FF16161D"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

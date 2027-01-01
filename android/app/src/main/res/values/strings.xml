@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name" translatable="false">TodoApp</string>
+    <string name="app_name" translatable="false">HabitTodo</string>
 
     <!-- Bottom navigation (S01); also the screen titles -->
     <string name="nav_today">Today</string>
@@ -646,7 +646,7 @@
     <!-- S17 Google Calendar -->
     <string name="calendar_title">Google Calendar</string>
     <!-- The name given to the calendar in Google, which stays when the language changes -->
-    <string name="calendar_name" translatable="false">Todo App</string>
+    <string name="calendar_name" translatable="false">HabitTodo</string>
     <string name="calendar_off_title">See your todos in Google Calendar</string>
     <string name="calendar_off_body">Todos with a deadline appear in a separate “%1$s” calendar, next to your other plans.</string>
     <string name="calendar_off_privacy">Todo titles and deadlines are sent to Google. Habits are sent only if you turn that on, and descriptions never are. Nothing is sent until you connect.</string>

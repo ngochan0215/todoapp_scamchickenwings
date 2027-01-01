@@ -303,6 +303,9 @@ The reward object. Done: habit colour fill, white die-cut edge, ink tick or name
 ### Date sticker (signature)
 A torn lịch bloc page: red month strip ("DEC 2026"), binding holes, a 60sp Baloo blue numeral, the weekday below, on light paper in both modes, rotated -4°.
 
+### App icon
+The date sticker on Electric Field Blue: a light page tilted -4° with the red month strip and two binding holes, and a lime habit sticker (-6°) with an ink tick on it. No letters or numbers, so it reads at 48dp. Android 13 themed icons use the same page and tick in one colour. Files: `mipmap-anydpi/ic_launcher.xml` and `drawable/ic_launcher_*.xml`; Figma "app-icon" on page 03 Components. Launchers show the app as **HabitTodo**.
+
 ### Week frame and week mark
 Seven frames in the header: past days hold the last sticker earned that day and a count ("3/4"); today has a white body with a dashed edge; future frames are empty tinted blue. Week marks on Habits cards are small 7dp stickers per weekday: done in the habit colour with a tick, missed a grey ×, today dashed blue, off a dash.
 

@@ -22,6 +22,8 @@ class GroqPlanGeneratorTest {
     private val keys = mutableListOf<String?>()
     private var status = 200
     private var stop = "stop"
+    private var errorCode: String? = null
+    private var failures = Int.MAX_VALUE
     private var text = """{"refused":false,"question":null,"category":{"name":"Phú Quốc","icon":"star"},"assumptions":[],
         "todos":[{"title":"Đặt vé","description":"","dueDate":"2027-01-01","dueTime":null,"priority":"high"}],"habits":[]}"""
 
@@ -29,8 +31,9 @@ class GroqPlanGeneratorTest {
         createContext("/openai/v1/chat/completions") { call ->
             keys.add(call.requestHeaders.getFirst("Authorization"))
             requests.add(json.readTree(call.requestBody.readBytes()))
+            val status = if (requests.size > failures) 200 else status
             val body = json.writeValueAsBytes(
-                if (status != 200) mapOf("error" to mapOf("type" to "api_error", "message" to "no"))
+                if (status != 200) mapOf("error" to mapOf("type" to "api_error", "message" to "no", "code" to errorCode))
                 else mapOf(
                     "id" to "chatcmpl-1", "object" to "chat.completion", "model" to MODEL,
                     "choices" to listOf(mapOf("index" to 0, "message" to mapOf("role" to "assistant", "content" to text), "finish_reason" to stop)),
@@ -65,7 +68,14 @@ class GroqPlanGeneratorTest {
         val format = sent["response_format"]["json_schema"]
         assertTrue(format["strict"].asBoolean())
         assertEquals("object", format["schema"]["type"].asString())
-        assertEquals(12, format["schema"]["\$defs"]["icon"]["enum"].size())
+    }
+
+    /** Groq throws the whole plan away for a value outside an enum. PlanChecker replaces an unknown icon instead. */
+    @Test fun `icons are described, not enforced`() {
+        generator.generate(goal)
+        val icon = requests.single()["response_format"]["json_schema"]["schema"]["\$defs"]["icon"]
+        assertFalse(icon.has("enum"))
+        assertTrue("notebook-pen" in icon["description"].asString())
     }
 
     @Test fun `every object in the schema is closed and names all its fields, as strict mode asks`() {
@@ -112,6 +122,20 @@ class GroqPlanGeneratorTest {
         status = 401
         assertEquals(PlanError.AI_UNAVAILABLE, failure())
         assertEquals(3, requests.size)
+    }
+
+    @Test fun `a draft Groq threw away is asked for once more, other bad requests are not`() {
+        status = 400
+        errorCode = "json_validate_failed"
+        failures = 1
+        assertEquals("Đặt vé", generator.generate(goal).todos.single().title)
+        assertEquals(2, requests.size)
+        failures = Int.MAX_VALUE
+        assertEquals(PlanError.AI_UNAVAILABLE, failure())
+        assertEquals(4, requests.size)
+        errorCode = "model_decommissioned"
+        assertEquals(PlanError.AI_UNAVAILABLE, failure())
+        assertEquals(5, requests.size)
     }
 
     @Test fun `a service that cannot be reached is reported`() {

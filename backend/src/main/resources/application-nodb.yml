@@ -1,4 +1,5 @@
-# Runs only the AI planner, without PostgreSQL. For trying it out, not for a real server.
+# Runs only the AI planner, without PostgreSQL: for trying it out, and for the class demo on Render (render.yaml).
+# The daily counts are lost when the server restarts.
 spring:
   autoconfigure:
     exclude:
